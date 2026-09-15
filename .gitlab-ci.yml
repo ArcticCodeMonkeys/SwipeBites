@@ -6,4 +6,10 @@
 # Note that environment variables can be set in several places
 # See https://docs.gitlab.com/ci/variables/#cicd-variable-precedence
 stages:
-- test
+- build
+
+
+build-job:
+    stage: build
+    script:
+        - echo "Compiling"
