@@ -1,0 +1,37 @@
+sequenceDiagram
+    participant User
+    participant App as Client (Android/iOS)
+    participant OS as OS / Deep Link Handler
+    participant API as Server (REST)
+    participant WS as Server (WebSocket Gateway)
+    participant Cache as Lobby Store (DB/Redis)
+    participant Others as Other Clients in Lobby
+
+    alt Join via code
+        User->>App: Enter lobby code manually
+    else Join via share link
+        User->>OS: Tap share link
+        OS->>App: Launch app with deep link (contains lobby code)
+        App->>App: Parse code from link URI
+    end
+
+    App->>API: GET /lobby/validate?code=XXXX
+    API->>Cache: Lookup lobby by code
+    Cache->>API: Lobby metadata (id, status, host, max players)
+
+    alt Invalid or expired code
+        API->>App: 404 / error "lobby not found or closed"
+        App->>User: Show error, prompt retry
+    else Valid lobby
+        API->>App: 200 OK (lobbyId, wsEndpoint, joinToken)
+
+        App->>WS: Open WebSocket connection (wsEndpoint + joinToken)
+        WS->>WS: Verify joinToken / auth
+        WS->>Cache: Register client in lobby session
+        Cache->>WS: Ack (current member list, lobby state)
+
+        WS->>App: CONNECTED + lobby state (members, settings)
+        WS->>Others: Broadcast "user_joined" event
+
+        App->>User: Show lobby screen with current members
+    end

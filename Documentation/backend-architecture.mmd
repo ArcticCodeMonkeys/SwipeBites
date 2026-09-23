@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Client
+    participant ServerThread as Server Thread
+    participant DB
+
+    loop for each user
+        Client->>ServerThread: websocket connect
+        Client->>ServerThread: POST userid, geolocation data
+        ServerThread->>DB: get profile data (restrictions, past selections, etc)
+        DB->>ServerThread: profile data
+        ServerThread->>ServerThread: build upon the "hard filter"
+    end
+
+    ServerThread->>DB: GET location options (hard filtered)
+    DB->>ServerThread: location options
+    ServerThread->>ServerThread: run recommendation algorithm
+
+    loop for each user
+        ServerThread->>Client: return curated list
+    end
