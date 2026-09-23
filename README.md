@@ -10,10 +10,10 @@ TODO
 
 ## Team Contract
 
-Josh: Database, Data Collection
-Savit: Algorithm, Server
-Carter: Web Session + Profiles, Geolocation
-Bright: UI/UX 
+- Josh: Database, Data Collection
+- Savit: Algorithm, Server
+- Carter: Web Session + Profiles, Geolocation
+- Bright: UI/UX 
 
 
 ## Installation
