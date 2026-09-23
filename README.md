@@ -5,6 +5,17 @@
 ## Description
 SwipeBites is an app designed to solve the classic dilemma of being unable to decide where to eat out with friends. Join a session and the algorithm will present places to based on your current location, dietary restrictions, and past preferences. Swipe left to Skip and right to Eat. As your friends do the same, the app will automatically match you when you have all agreed on a location. See menu options, pricing, and reviews for each location and leave your own ratings to affect future suggestions.
 
+## Project Requirements:
+- Present nearby, preferable dining options to streamline the process of looking for restaurants.
+- Display food options in an enticing manner and make the decision making process simple (swipe left or right).
+- Allow friends to join a session and automatically confirm any shared matches that occur.
+- Include key information such as a location's distance, dietary options, and price range.
+- Filter presented options by allergies and dietary restrictions of members of the group.
+- Allow user's to customize their profiles and share options about their favorite food places
+- Include rating system, allowing users to rate certain dishes and locations to refine their algorithm and display to friends.
+- For each user, present a curated list of food options (1-3 meals) based on previously enjoyed meals and/or locations.
+- Make the login / sign up process simple and quick to set up (Google, Apple, Facebook login methods)
+
 ## Visuals
 TODO
 
