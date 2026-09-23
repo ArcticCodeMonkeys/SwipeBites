@@ -8,6 +8,14 @@ SwipeBites is an app designed to solve the classic dilemma of being unable to de
 ## Visuals
 TODO
 
+## Team Contract
+
+Josh: Database, Data Collection
+Savit: Algorithm, Server
+Carter: Web Session + Profiles, Geolocation
+Bright: UI/UX 
+
+
 ## Installation
 TODO
 
