@@ -5,6 +5,14 @@
 ## Description
 SwipeBites is an app designed to solve the classic dilemma of being unable to decide where to eat out with friends. Join a session and the algorithm will present places to based on your current location, dietary restrictions, and past preferences. Swipe left to Skip and right to Eat. As your friends do the same, the app will automatically match you when you have all agreed on a location. See menu options, pricing, and reviews for each location and leave your own ratings to affect future suggestions.
 
+(Revised description)
+
+
+SwipeBites is a collaborative restaurant-discovery app for indecisive friend groups and foodies who struggle to agree on where to eat.
+
+Unlike standard map and review apps that just provide overwhelming lists, SwipeBites gamifies the group decision process. Users join a shared session where our algorithm presents local restaurants tailored to the group's combined dietary restrictions and past preferences. Users simply swipe right to "Eat" or left to "Skip". As the group swipes, the app completely eliminates the social friction of arguing in a group chat by automatically declaring a "Match" the moment everyone agrees on a location.
+
+
 ## Project Requirements:
 - Present nearby, preferable dining options to streamline the process of looking for restaurants.
 - Display food options in an enticing manner and make the decision making process simple (swipe left or right).
@@ -32,30 +40,60 @@ TODO
 
 ## Roadmap
 ### Sprint 1
-- Pitch Presentation
-- Figma / Architecture Design Docs
+  - Pitch Presentation 
+    - As required  in the rubric
+- Figma / Architecture Design Docs    
+    - As required in the rubric
+    - Sketches of product screens
 - Timeline
-### Sprint 2:
+  - Tasks assigned to each member of the team using a Gantt chart
+### Sprint 2: MVP
 - Basic Functionality (Solo Version at Least)
+  - This mode will present you places based on your preferences. You would swipe left for "Dont Like" and swipe right for "Would Eat"
+  - Users should be able to view a card with a restaurant photo, name, and basic info.
 - Basic UI
-- Profile Logins
+  - Basic implementation of the mockups, should be able to traverse through most of the menus. Users can swipe right ("Would Eat") or left ("Don't Like").
+- Profile Logins  
+  - Users should be able to register and login. Account session persistence, (Google, Apple, Facebook login methods for session token)
 - Data / Database (Just Locations)
+  - We restrict our MVP to the Kitchener-Waterloo area. Pre-fetch restaurant data (names, photos, basic hours) using the Google Places API or Yelp Fusion API and store it in our database.
 - Algorithm (Beginning)
-### Sprint 3:
-- Group Mode Functionality
+### Sprint 3: Group Collaboration / Advanced Matching
+- Group Mode Functionality:  
+  - Users can generate a lobby code and join the session. Use a websocket library to sync the lobby state across the multiple clients
+  - The queue of locations presented to the lobby is shaped by joint preferences (e.g., filtering out sushi if no one likes it, filtering out dietary restrictions)
+  
+  - The goal is to get everyone to agree to a location, knowing users can order different meals.  
 - More UI Screens (profile viewer, etc)
+  - Examples could be profile viewer (for setting dietary restrictions), Friends/Lobby list, and a "Match Found" celebration screen. Refine previous UI if needed
 - Sessions
-- Server
-- Database ( Include Meals + Maybe Tags for Meals and Locations)
-### Launch:
-- Geolocation
-- Algorithm
-- UI/UX
-- Database (Finished Tagging)
-### Stretch Goal:
-- Meetups Mode
-- Offline Mode
+- Server  
+  - The backend tracks active swiping in a session. Once an intersection is found (everyone swiped right), blast a WebSocket event to trigger the Match screen.
+- Database (Include Meals + Maybe Tags for Meals and Locations)  
+    - Expand the database to include restaurant-level tags (e.g., `Vegan`, `Halal`, `Expensive`). 
+### Launch: Discover Mode & Polish
 
+- Discover Mode (Social Profiles):
+    - Users curate public profiles with their "Would Eat" locations.
+    - Users can browse profiles of friends or strangers. The recommendation engine surfaces people with similar tastes or overlapping wishlist locations to facilitate social connections over food.
+- Automated Data Maintenance (Cron Jobs):  
+  - Implement backend cron jobs (scheduled scripts) to run periodically (e.g., weekly) to ping Google/Yelp APIs and update our cached database with fresh open/close times, pricing, and ratings. 
+- Geolocation (Distance Sorting):  
+    - Request Android location permissions via Google Play Services Location API. Use the user's coordinates to sort the pre-cached KW database by distance, rather than doing real-time external API searches. 
+- Algorithm
+- UI/UX polishing  
+  - Finalize UI, add graceful error handling
+- Database (Finished Tagging & Reviews)  
+  -   Allow users to submit post-meal ratings that feed back into the algorithm to influence future profile suggestions.
+### Stretch Goals:
+- Meetups Mode  
+    - Calendar integration for future sessions 
+- Offline Mode
+    - Local Room Database caching for offline swiping
+- Global Geolocation
+    - Move beyond the KW area by implementing real-time, radius-based fetching for users traveling outside pre-cached zones.
+- Menu Integration 
+    - Pull structured menu items using scraping APIs to display directly on the swipe cards
 ## Authors and acknowledgment
 TODO
 
