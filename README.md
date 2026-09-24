@@ -16,7 +16,7 @@ SwipeBites is an app designed to solve the classic dilemma of being unable to de
 - For each user, present a curated list of food options (1-3 meals) based on previously enjoyed meals and/or locations.
 - Make the login / sign up process simple and quick to set up (Google, Apple, Facebook login methods)
 
-## Visuals
+## [Visuals](https://git.uwaterloo.ca/cereid/SwipeBites/-/tree/bf5a27670b02fa8d2677cd3ea67fc5b8e298a1fb/UX/UI/Sketches)
 TODO
 
 ## Team Contract
