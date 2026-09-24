@@ -25,7 +25,8 @@ Unlike standard map and review apps that just provide overwhelming lists, SwipeB
 - Make the login / sign up process simple and quick to set up (Google, Apple, Facebook login methods)
 
 ## [Visuals](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Visuals)
-TODO
+- Visuals have been added, which are simple sketches of the features of the application
+- These will be better implemented later on
 
 ## Team Contract
 
