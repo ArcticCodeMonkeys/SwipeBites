@@ -2,7 +2,7 @@
 
 ## [Meeting Minutes](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Meeting-Minutes)
 
-## Description
+## Project Vision
 SwipeBites is a collaborative restaurant-discovery app for indecisive friend groups and foodies who struggle to agree on where to eat.
 
 Unlike standard map and review apps that just provide overwhelming lists, SwipeBites gamifies the group decision process. Users join a shared session where our algorithm presents local restaurants tailored to the group's combined dietary restrictions and past preferences. Users simply swipe right to "Eat" or left to "Skip". As the group swipes, the app completely eliminates the social friction of arguing in a group chat by automatically declaring a "Match" the moment everyone agrees on a location.
@@ -28,17 +28,7 @@ Unlike standard map and review apps that just provide overwhelming lists, SwipeB
 - Josh: Database, Data Collection
 - Savit: Algorithm, Server
 - Carter: Web Session + Profiles, Geolocation
-- Bright: UI/UX 
-
-## Project Vision
-
-SwipeBites is a collaborative restaurant-discovery app for indecisive friend groups and
-foodies who struggle to agree on where to eat. Unlike standard map and review apps that just
-provide overwhelming lists, SwipeBites gamifies the group decision process: users join a
-shared session where the algorithm presents local restaurants tailored to the group's
-combined dietary restrictions and past preferences, and users simply swipe right to "Eat" or
-left to "Skip." As the group swipes, the app eliminates the social friction of arguing in a group
-chat by automatically declaring a "Match" the moment everyone agrees on a location.
+- Bright: UI/UX
 
 ## Installation
 TODO
