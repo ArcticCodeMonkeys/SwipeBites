@@ -5,8 +5,6 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="51ab2ce9-f3b7-46e2-9082-3ac028a360d5" name="Changes" comment="Deleted gitlab-ci.yml">
-      <change afterPath="$PROJECT_DIR$/Documentation/backend-architecture.mmd" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/Documentation/websocket-design.mmd" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -46,23 +44,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0000000000000007" />
-      <entry key="S2" value="1.0013095150438316" />
-      <entry key="S5" value="1.493254098248778" />
-      <entry key="S10" value="4.77686078742895" />
-      <entry key="S30" value="16.13806507443282" />
-      <entry key="S60" value="23.89877082914948" />
-      <entry key="M2" value="34.39282686746005" />
-      <entry key="M5" value="81.78342278494306" />
-      <entry key="M10" value="176.53914637728744" />
-      <entry key="M15" value="247.1959487482122" />
-      <entry key="M30" value="364.36376839171425" />
-      <entry key="H1" value="455.9886570580586" />
-      <entry key="H2" value="516.2929608902825" />
-      <entry key="H4" value="551.5382376267568" />
-      <entry key="D1" value="584.0985907300588" />
-      <entry key="W1" value="590.0056822558555" />
+      <entry key="MS100" value="1.2029410016133761" />
+      <entry key="MS500" value="2.674997892462942" />
+      <entry key="S2" value="3.6985085456129485" />
+      <entry key="S5" value="8.016796767351547" />
+      <entry key="S10" value="21.145403163901275" />
+      <entry key="S30" value="52.19063143145012" />
+      <entry key="S60" value="67.10260664451258" />
+      <entry key="M2" value="76.93922230000925" />
+      <entry key="M5" value="98.90566020026834" />
+      <entry key="M10" value="163.70799163685294" />
+      <entry key="M15" value="230.06939120417954" />
+      <entry key="M30" value="364.89942029268235" />
+      <entry key="H1" value="485.3901531248815" />
+      <entry key="H2" value="569.6246677336374" />
+      <entry key="H4" value="620.2616947518939" />
+      <entry key="D1" value="667.8286196118094" />
+      <entry key="W1" value="676.5327170969056" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -84,23 +82,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.8705505632961241" />
-      <entry key="MS500" value="0.9726549474122862" />
-      <entry key="S2" value="0.9943859479230073" />
-      <entry key="S5" value="1.4873648256076653" />
-      <entry key="S10" value="4.76295097619478" />
-      <entry key="S30" value="16.120726722668895" />
-      <entry key="S60" value="23.886379629687518" />
-      <entry key="M2" value="34.38506464842784" />
-      <entry key="M5" value="81.7779512828655" />
-      <entry key="M10" value="176.533511350828" />
-      <entry key="M15" value="247.19066836749874" />
-      <entry key="M30" value="364.3598782123799" />
-      <entry key="H1" value="455.9862489947722" />
-      <entry key="H2" value="516.2916127192483" />
-      <entry key="H4" value="551.5375229596339" />
-      <entry key="D1" value="584.0984655332222" />
-      <entry key="W1" value="590.005664215191" />
+      <entry key="MS100" value="1.0202837459744694" />
+      <entry key="MS500" value="2.6256508047786915" />
+      <entry key="S2" value="3.68420171630903" />
+      <entry key="S5" value="8.007769116623935" />
+      <entry key="S10" value="21.135488581121642" />
+      <entry key="S30" value="52.18281728935215" />
+      <entry key="S60" value="67.09758216472656" />
+      <entry key="M2" value="76.9362249947383" />
+      <entry key="M5" value="98.90332776538058" />
+      <entry key="M10" value="163.7048354570458" />
+      <entry key="M15" value="230.06587525814228" />
+      <entry key="M30" value="364.8962294931809" />
+      <entry key="H1" value="485.38793892088756" />
+      <entry key="H2" value="569.6233527085287" />
+      <entry key="H4" value="620.2609764770474" />
+      <entry key="D1" value="667.8284905805577" />
+      <entry key="W1" value="676.5326984231174" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -112,28 +110,28 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "CidrDebugProfileConversion": "true",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.MCP Project settings loaded": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "main",
-    "kotlin-language-version-configured": "true",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.jshint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.jshint": "",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
-    "settings.editor.selected.configurable": "preferences.pluginManager"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;CidrDebugProfileConversion&quot;: &quot;true&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;
   }
-}]]></component>
+}</component>
   <component name="RunManager">
     <configuration default="true" type="JetRunConfigurationType">
       <module name="SwipeBites" />

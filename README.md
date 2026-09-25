@@ -3,11 +3,6 @@
 ## [Meeting Minutes](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Meeting-Minutes)
 
 ## Description
-SwipeBites is an app designed to solve the classic dilemma of being unable to decide where to eat out with friends. Join a session and the algorithm will present places to based on your current location, dietary restrictions, and past preferences. Swipe left to Skip and right to Eat. As your friends do the same, the app will automatically match you when you have all agreed on a location. See menu options, pricing, and reviews for each location and leave your own ratings to affect future suggestions.
-
-(Revised description)
-
-
 SwipeBites is a collaborative restaurant-discovery app for indecisive friend groups and foodies who struggle to agree on where to eat.
 
 Unlike standard map and review apps that just provide overwhelming lists, SwipeBites gamifies the group decision process. Users join a shared session where our algorithm presents local restaurants tailored to the group's combined dietary restrictions and past preferences. Users simply swipe right to "Eat" or left to "Skip". As the group swipes, the app completely eliminates the social friction of arguing in a group chat by automatically declaring a "Match" the moment everyone agrees on a location.
@@ -35,6 +30,15 @@ Unlike standard map and review apps that just provide overwhelming lists, SwipeB
 - Carter: Web Session + Profiles, Geolocation
 - Bright: UI/UX 
 
+## Project Vision
+
+SwipeBites is a collaborative restaurant-discovery app for indecisive friend groups and
+foodies who struggle to agree on where to eat. Unlike standard map and review apps that just
+provide overwhelming lists, SwipeBites gamifies the group decision process: users join a
+shared session where the algorithm presents local restaurants tailored to the group's
+combined dietary restrictions and past preferences, and users simply swipe right to "Eat" or
+left to "Skip." As the group swipes, the app eliminates the social friction of arguing in a group
+chat by automatically declaring a "Match" the moment everyone agrees on a location.
 
 ## Installation
 TODO
