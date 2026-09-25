@@ -1,0 +1,50 @@
+---
+title: SwipeBites Timeline (CS 346 F26)
+---
+gantt
+    dateFormat  YYYY-MM-DD
+    axisFormat  %b %d
+    tickInterval 1week
+    todayMarker stroke-width:2px,stroke:#d33
+
+    section Milestones
+    Demo 1 - Proposal               :milestone, m1, 2026-09-25, 0d
+    Reading Week                    :rw, 2026-10-12, 2026-10-17
+    Demo 2 - MVP                    :milestone, m2, 2026-10-23, 0d
+    Demo 3 - Group Mode             :milestone, m3, 2026-11-13, 0d
+    Demo 4 - Wrap-up                :milestone, m4, 2026-12-04, 0d
+    Final Submission                :milestone, m5, 2026-12-07, 0d
+
+    section Sprint 1 - Planning
+    Pitch presentation (All)                     :s1a, 2026-09-08, 2026-09-26
+    Sketches + architecture docs (Bright, All)   :s1b, 2026-09-14, 2026-09-26
+    Timeline / Gantt chart (All)                 :s1c, 2026-09-21, 2026-09-26
+
+    section Sprint 2 - MVP
+    KW restaurant DB via Places/Yelp (Josh)      :s2a, 2026-09-28, 2026-10-10
+    Profile logins + OAuth (Carter)              :s2b, 2026-09-28, 2026-10-10
+    Basic UI + swipe cards (Bright)              :s2c, 2026-09-28, 2026-10-24
+    Solo swipe mode (Savit, Bright)              :s2d, 2026-10-05, 2026-10-24
+    Algorithm - initial (Savit)                  :s2e, 2026-10-05, 2026-10-24
+
+    section Sprint 3 - Group Mode
+    Lobby codes + WebSocket sync (Carter, Savit) :s3a, 2026-10-26, 2026-11-07
+    Sessions (Carter)                            :s3b, 2026-10-26, 2026-11-14
+    Joint-preference queue (Savit)               :s3c, 2026-10-26, 2026-11-07
+    Match detection + WS broadcast (Savit)       :s3d, 2026-11-02, 2026-11-14
+    Meals + restaurant tags in DB (Josh)         :s3e, 2026-10-26, 2026-11-14
+    Profile, lobby, Match Found screens (Bright) :s3f, 2026-10-26, 2026-11-14
+
+    section Launch - Discover & Polish
+    Discover mode / social profiles (Carter)     :l1, 2026-11-16, 2026-12-05
+    Geolocation distance sorting (Carter)        :l2, 2026-11-16, 2026-11-28
+    Cron jobs for data refresh (Josh)            :l3, 2026-11-16, 2026-11-28
+    Tagging + post-meal reviews (Josh)           :l4, 2026-11-23, 2026-12-05
+    Algorithm - ratings feedback (Savit)         :l5, 2026-11-16, 2026-12-05
+    UI/UX polish + error handling (Bright)       :l6, 2026-11-16, 2026-12-05
+
+    section Stretch (optional)
+    Meetups mode / calendar                      :x1, 2026-11-23, 2026-12-05
+    Offline mode (Room cache)                    :x2, 2026-11-23, 2026-12-05
+    Global geolocation                           :x3, 2026-11-23, 2026-12-05
+    Menu integration                             :x4, 2026-11-23, 2026-12-05
