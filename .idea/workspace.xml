@@ -5,7 +5,37 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="51ab2ce9-f3b7-46e2-9082-3ac028a360d5" name="Changes" comment="Deleted gitlab-ci.yml">
+      <change afterPath="$PROJECT_DIR$/App/module.yaml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/App/src/App.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/App/src/NetworkClient.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/App/src/User.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/DesktopApp/module.yaml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/DesktopApp/src/main.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Server/module.yaml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Server/src/Server.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Server/src/Session.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Server/src/SessionManager.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Server/src/main.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Shared/module.yaml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Shared/src/Message.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Shared/src/SessionInfo.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Shared/src/User.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/project.yaml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/UX/UI/.gitkeep" beforeDir="false" afterPath="$PROJECT_DIR$/App/UX/UI/.gitkeep" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/UX/UI/Sketches/.gitkeep" beforeDir="false" afterPath="$PROJECT_DIR$/App/UX/UI/Sketches/.gitkeep" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/UX/UI/Sketches/createsession.png" beforeDir="false" afterPath="$PROJECT_DIR$/App/UX/UI/Sketches/createsession.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/UX/UI/Sketches/filter.png" beforeDir="false" afterPath="$PROJECT_DIR$/App/UX/UI/Sketches/filter.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/UX/UI/Sketches/login.png" beforeDir="false" afterPath="$PROJECT_DIR$/App/UX/UI/Sketches/login.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/UX/UI/Sketches/profile.png" beforeDir="false" afterPath="$PROJECT_DIR$/App/UX/UI/Sketches/profile.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/UX/UI/Sketches/restaurants.png" beforeDir="false" afterPath="$PROJECT_DIR$/App/UX/UI/Sketches/restaurants.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/UX/UI/Sketches/sessionpage.png" beforeDir="false" afterPath="$PROJECT_DIR$/App/UX/UI/Sketches/sessionpage.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/module.yaml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/World.kt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src@android/World.kt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src@ios/World.kt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src@jvm/World.kt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/test/LibWorldTest.kt" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -34,7 +64,7 @@
 }</component>
   <component name="GitLabMergeRequestsSettings">{
   &quot;selectedUrlAndAccountId&quot;: {
-    &quot;first&quot;: &quot;https://git.uwaterloo.ca/cereid/SwipeBites&quot;,
+    &quot;first&quot;: &quot;https://git.uwaterloo.ca/cereid/SwipeBites.git&quot;,
     &quot;second&quot;: &quot;2cb79f0e-6fb2-4e45-825f-f77c764a66ea&quot;
   }
 }</component>
@@ -44,62 +74,65 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.2029410016133761" />
-      <entry key="MS500" value="2.674997892462942" />
-      <entry key="S2" value="3.6985085456129485" />
-      <entry key="S5" value="8.016796767351547" />
-      <entry key="S10" value="21.145403163901275" />
-      <entry key="S30" value="52.19063143145012" />
-      <entry key="S60" value="67.10260664451258" />
-      <entry key="M2" value="76.93922230000925" />
-      <entry key="M5" value="98.90566020026834" />
-      <entry key="M10" value="163.70799163685294" />
-      <entry key="M15" value="230.06939120417954" />
-      <entry key="M30" value="364.89942029268235" />
-      <entry key="H1" value="485.3901531248815" />
-      <entry key="H2" value="569.6246677336374" />
-      <entry key="H4" value="620.2616947518939" />
-      <entry key="D1" value="667.8286196118094" />
-      <entry key="W1" value="676.5327170969056" />
+      <entry key="MS100" value="1.7892094714252407" />
+      <entry key="MS500" value="4.411698270504738" />
+      <entry key="S2" value="7.651636840152558" />
+      <entry key="S5" value="11.805385525598616" />
+      <entry key="S10" value="16.25571196004548" />
+      <entry key="S30" value="21.80918293797576" />
+      <entry key="S60" value="23.75078266290837" />
+      <entry key="M2" value="24.864860974198926" />
+      <entry key="M5" value="29.623191454206925" />
+      <entry key="M10" value="57.31026196138705" />
+      <entry key="M15" value="99.15167505139297" />
+      <entry key="M30" value="258.21762525245765" />
+      <entry key="H1" value="588.0115599848153" />
+      <entry key="H2" value="1027.4169365021137" />
+      <entry key="H4" value="1418.1878400608155" />
+      <entry key="D1" value="1898.0513460936106" />
+      <entry key="W1" value="1999.4600881009185" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
-      <entry key="MS500" value="0.0" />
-      <entry key="S2" value="0.0" />
-      <entry key="S5" value="0.0" />
-      <entry key="S10" value="0.0" />
-      <entry key="S30" value="0.0" />
-      <entry key="S60" value="0.0" />
-      <entry key="M2" value="0.0" />
-      <entry key="M5" value="0.0" />
-      <entry key="M10" value="0.0" />
-      <entry key="M15" value="0.0" />
-      <entry key="M30" value="0.0" />
-      <entry key="H1" value="0.0" />
-      <entry key="H2" value="0.0" />
-      <entry key="H4" value="0.0" />
-      <entry key="D1" value="0.0" />
-      <entry key="W1" value="0.0" />
+      <entry key="MS500" value="1.1899601573196528E-182" />
+      <entry key="S2" value="3.3028063059285134E-46" />
+      <entry key="S5" value="6.420269255472372E-19" />
+      <entry key="S10" value="8.012658270182476E-10" />
+      <entry key="S30" value="9.288071296795247E-4" />
+      <entry key="S60" value="0.03047704944074285" />
+      <entry key="M2" value="0.17576993237200714" />
+      <entry key="M5" value="0.6128263281827326" />
+      <entry key="M10" value="1.376695074237018" />
+      <entry key="M15" value="2.132241563352423" />
+      <entry key="M30" value="4.033829709180839" />
+      <entry key="H1" value="6.5473506345920685" />
+      <entry key="H2" value="8.959219025310537" />
+      <entry key="H4" value="10.709835297558985" />
+      <entry key="D1" value="12.57329812663167" />
+      <entry key="W1" value="12.937825440441015" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.0202837459744694" />
-      <entry key="MS500" value="2.6256508047786915" />
-      <entry key="S2" value="3.68420171630903" />
-      <entry key="S5" value="8.007769116623935" />
-      <entry key="S10" value="21.135488581121642" />
-      <entry key="S30" value="52.18281728935215" />
-      <entry key="S60" value="67.09758216472656" />
-      <entry key="M2" value="76.9362249947383" />
-      <entry key="M5" value="98.90332776538058" />
-      <entry key="M10" value="163.7048354570458" />
-      <entry key="M15" value="230.06587525814228" />
-      <entry key="M30" value="364.8962294931809" />
-      <entry key="H1" value="485.38793892088756" />
-      <entry key="H2" value="569.6233527085287" />
-      <entry key="H4" value="620.2609764770474" />
-      <entry key="D1" value="667.8284905805577" />
-      <entry key="W1" value="676.5326984231174" />
+      <entry key="MS100" value="1.6929277190172576" />
+      <entry key="MS500" value="4.366146740064301" />
+      <entry key="S2" value="7.632477593616976" />
+      <entry key="S5" value="11.792230775863175" />
+      <entry key="S10" value="16.243009618325463" />
+      <entry key="S30" value="21.80082274160372" />
+      <entry key="S60" value="23.7749870132567" />
+      <entry key="M2" value="25.03616290283391" />
+      <entry key="M5" value="30.23180501532163" />
+      <entry key="M10" value="58.67801665906622" />
+      <entry key="M15" value="101.27047454266133" />
+      <entry key="M30" value="262.2318685233087" />
+      <entry key="H1" value="594.5389815633462" />
+      <entry key="H2" value="1036.3609506968319" />
+      <entry key="H4" value="1428.8880924437537" />
+      <entry key="D1" value="1910.6226852241002" />
+      <entry key="W1" value="2012.3976234018412" />
     </decayedShown>
+  </component>
+  <component name="ProblemsViewState">
+    <option name="selectedTabId" value="CurrentFile" />
   </component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 2,
@@ -110,28 +143,39 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;CidrDebugProfileConversion&quot;: &quot;true&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "CidrDebugProfileConversion": "true",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.MCP Project settings loaded": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "carter/websockets",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "/Users/carter/IdeaProjects/SwipeBites/Shared/src",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.jshint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.jshint": "",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
+    "settings.editor.selected.configurable": "preferences.pluginManager"
   }
-}</component>
+}]]></component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/Shared/src" />
+    </key>
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/App" />
+      <recent name="$PROJECT_DIR$/app" />
+      <recent name="$PROJECT_DIR$/Documentation" />
+    </key>
+  </component>
   <component name="RunManager">
     <configuration default="true" type="JetRunConfigurationType">
       <module name="SwipeBites" />

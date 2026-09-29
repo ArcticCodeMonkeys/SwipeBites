@@ -1,0 +1,12 @@
+product: jvm/app
+
+dependencies:
+  - //App
+  - $compose.desktop.currentOs
+
+settings:
+  compose:
+    enabled: true
+
+  jvm:
+    mainClass: MainKt
