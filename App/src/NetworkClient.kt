@@ -12,12 +12,13 @@ class NetworkClient(
 
     private var session: DefaultClientWebSocketSession? = null
 
-    suspend fun connect(sessionId: String) {
+    suspend fun connect(sessionId: String, username: String) {
         val url = "$serverUrl/session/$sessionId"
 
         println("Connecting to $url")
 
         session = client.webSocketSession(url)
+        send(username)
 
         println("Connected!")
     }
@@ -47,6 +48,5 @@ class NetworkClient(
     suspend fun disconnect() {
         session?.close()
         session = null
-        client.close()
     }
 }

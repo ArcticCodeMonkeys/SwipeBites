@@ -15,14 +15,18 @@ import kotlinx.coroutines.launch
 @Composable
 fun App() {
     var sessionId by remember {
-        mutableStateOf("6ILA67YG")
+        mutableStateOf("")
     }
 
     var status by remember {
         mutableStateOf("Disconnected")
     }
 
-    var message by remember {
+    var connected by remember {
+        mutableStateOf(false)
+    }
+
+    var username by remember {
         mutableStateOf("")
     }
 
@@ -64,12 +68,19 @@ fun App() {
                 onClick = {
                     scope.launch {
                         try {
+                            if (sessionId.isBlank() || username.isBlank()) {
+                                status = "Session ID and username are required"
+                                return@launch
+                            }
+
                             status = "Connecting..."
 
-                            client.connect(sessionId)
+                            client.connect(sessionId.trim(), username.trim())
 
+                            connected = true
                             status = "Connected!"
                         } catch (e: Exception) {
+                            connected = false
                             status = "Connection failed: ${e.message}"
                         }
                     }
@@ -79,13 +90,31 @@ fun App() {
                 Text("Connect")
             }
 
+            Button(
+                onClick = {
+                    scope.launch {
+                        try {
+                            client.disconnect()
+                            connected = false
+                            status = "Disconnected"
+                        } catch (e: Exception) {
+                            status = "Disconnect failed: ${e.message}"
+                        }
+                    }
+                },
+                modifier = Modifier.padding(16.dp),
+                enabled = connected
+            ) {
+                Text("Disconnect")
+            }
+
             TextField(
-                value = message,
+                value = username,
                 onValueChange = {
-                    message = it
+                    username = it
                 },
                 label = {
-                    Text("Message")
+                    Text("Username")
                 }
             )
 
@@ -93,16 +122,36 @@ fun App() {
                 onClick = {
                     scope.launch {
                         try {
-                            client.send(message)
-                            status = "Sent: $message"
+                            client.send("Yes")
+                            status = "Sent: Yes"
                         } catch (e: Exception) {
+                            connected = false
                             status = "Send failed: ${e.message}"
                         }
                     }
                 },
-                modifier = Modifier.padding(16.dp)
+                modifier = Modifier.padding(16.dp),
+                enabled = connected
             ) {
-                Text("Send")
+                Text("Yes")
+            }
+
+            Button(
+                onClick = {
+                    scope.launch {
+                        try {
+                            client.send("No")
+                            status = "Sent: No"
+                        } catch (e: Exception) {
+                            connected = false
+                            status = "Send failed: ${e.message}"
+                        }
+                    }
+                },
+                modifier = Modifier.padding(16.dp),
+                enabled = connected
+            ) {
+                Text("No")
             }
         }
     }

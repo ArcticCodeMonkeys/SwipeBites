@@ -9,8 +9,6 @@ fun Application.module() {
     install(WebSockets)
 
     val sessionManager = SessionManager()
-    // TODO: Remove
-
     val testSession = sessionManager.createSession()
 
     println("Test session created: ${testSession.id}")
@@ -27,17 +25,40 @@ fun Application.module() {
                     ?: return@webSocket
 
             session.connections.add(this)
+            var userId: String? = null
+            var username: String? = null
 
             try {
                 for (frame in incoming) {
                     when (frame) {
                         is Frame.Text -> {
                             val message = frame.readText()
-                            println("Recieved from session $sessionId: $message")
+                            if (userId == null) {
+                                val joinedUsername = message.trim()
+                                if (joinedUsername.isEmpty()) {
+                                    send("Username is required to join the session")
+                                    return@webSocket
+                                }
+
+                                username = joinedUsername
+                                userId = sessionManager.addUser(session, joinedUsername)
+                                println(
+                                    "User $userId ($joinedUsername) joined session $sessionId. " +
+                                        "Users: ${sessionManager.listUsers(session)}"
+                                )
+                            } else {
+                                println("Received from $userId in session $sessionId: $message")
+                            }
                         } else -> {}
                     }
                 }
             } finally {
+                userId?.let {
+                    sessionManager.removeUser(session, it)
+                    println("User $userId ($joinedUsername) disconnected from session $sessionId. " +
+                            "Users: ${sessionManager.listUsers(session)}"
+                    )
+                }
                 session.connections.remove(this)
             }
         }
