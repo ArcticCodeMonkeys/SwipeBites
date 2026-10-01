@@ -55,7 +55,7 @@ fun Application.module() {
             } finally {
                 userId?.let {
                     sessionManager.removeUser(session, it)
-                    println("User $userId ($joinedUsername) disconnected from session $sessionId. " +
+                    println("User $userId ($username) disconnected from session $sessionId. " +
                             "Users: ${sessionManager.listUsers(session)}"
                     )
                 }
