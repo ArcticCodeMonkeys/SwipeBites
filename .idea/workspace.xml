@@ -34,7 +34,7 @@
 }</component>
   <component name="GitLabMergeRequestsSettings">{
   &quot;selectedUrlAndAccountId&quot;: {
-    &quot;first&quot;: &quot;https://git.uwaterloo.ca/cereid/SwipeBites&quot;,
+    &quot;first&quot;: &quot;https://git.uwaterloo.ca/cereid/SwipeBites.git&quot;,
     &quot;second&quot;: &quot;2cb79f0e-6fb2-4e45-825f-f77c764a66ea&quot;
   }
 }</component>
@@ -44,62 +44,65 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.2029410016133761" />
-      <entry key="MS500" value="2.674997892462942" />
-      <entry key="S2" value="3.6985085456129485" />
-      <entry key="S5" value="8.016796767351547" />
-      <entry key="S10" value="21.145403163901275" />
-      <entry key="S30" value="52.19063143145012" />
-      <entry key="S60" value="67.10260664451258" />
-      <entry key="M2" value="76.93922230000925" />
-      <entry key="M5" value="98.90566020026834" />
-      <entry key="M10" value="163.70799163685294" />
-      <entry key="M15" value="230.06939120417954" />
-      <entry key="M30" value="364.89942029268235" />
-      <entry key="H1" value="485.3901531248815" />
-      <entry key="H2" value="569.6246677336374" />
-      <entry key="H4" value="620.2616947518939" />
-      <entry key="D1" value="667.8286196118094" />
-      <entry key="W1" value="676.5327170969056" />
+      <entry key="MS100" value="1.4892943534546017" />
+      <entry key="MS500" value="3.474527058604651" />
+      <entry key="S2" value="8.55204203103375" />
+      <entry key="S5" value="19.905031831912133" />
+      <entry key="S10" value="35.237376110292296" />
+      <entry key="S30" value="77.9972842756735" />
+      <entry key="S60" value="113.36922944995077" />
+      <entry key="M2" value="167.7998338679516" />
+      <entry key="M5" value="306.19104109093274" />
+      <entry key="M10" value="466.72228398954775" />
+      <entry key="M15" value="577.3412801699325" />
+      <entry key="M30" value="817.8300768209886" />
+      <entry key="H1" value="1196.6633726547004" />
+      <entry key="H2" value="1690.6113842195405" />
+      <entry key="H4" value="2141.5747119820803" />
+      <entry key="D1" value="2711.288424215496" />
+      <entry key="W1" value="2833.7500046755413" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
-      <entry key="S2" value="0.0" />
-      <entry key="S5" value="0.0" />
-      <entry key="S10" value="0.0" />
-      <entry key="S30" value="0.0" />
-      <entry key="S60" value="0.0" />
-      <entry key="M2" value="0.0" />
-      <entry key="M5" value="0.0" />
-      <entry key="M10" value="0.0" />
-      <entry key="M15" value="0.0" />
-      <entry key="M30" value="0.0" />
-      <entry key="H1" value="0.0" />
-      <entry key="H2" value="0.0" />
-      <entry key="H4" value="0.0" />
-      <entry key="D1" value="0.0" />
-      <entry key="W1" value="0.0" />
+      <entry key="S2" value="1.5300678469401974E-249" />
+      <entry key="S5" value="2.977722863737163E-100" />
+      <entry key="S10" value="1.7256079693073707E-50" />
+      <entry key="S30" value="2.5841281441054893E-17" />
+      <entry key="S60" value="5.083550853109072E-9" />
+      <entry key="M2" value="7.178632354894628E-5" />
+      <entry key="M5" value="0.02702565732024838" />
+      <entry key="M10" value="0.2891060524927365" />
+      <entry key="M15" value="0.753325534206832" />
+      <entry key="M30" value="2.3976771364516907" />
+      <entry key="H1" value="5.047800362458461" />
+      <entry key="H2" value="7.866624843629286" />
+      <entry key="H4" value="10.035567462455013" />
+      <entry key="D1" value="12.43776662556966" />
+      <entry key="W1" value="12.917809803987062" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.0202837459744694" />
-      <entry key="MS500" value="2.6256508047786915" />
-      <entry key="S2" value="3.68420171630903" />
-      <entry key="S5" value="8.007769116623935" />
-      <entry key="S10" value="21.135488581121642" />
-      <entry key="S30" value="52.18281728935215" />
-      <entry key="S60" value="67.09758216472656" />
-      <entry key="M2" value="76.9362249947383" />
-      <entry key="M5" value="98.90332776538058" />
-      <entry key="M10" value="163.7048354570458" />
-      <entry key="M15" value="230.06587525814228" />
-      <entry key="M30" value="364.8962294931809" />
-      <entry key="H1" value="485.38793892088756" />
-      <entry key="H2" value="569.6233527085287" />
-      <entry key="H4" value="620.2609764770474" />
-      <entry key="D1" value="667.8284905805577" />
-      <entry key="W1" value="676.5326984231174" />
+      <entry key="MS100" value="1.4385314014957054" />
+      <entry key="MS500" value="3.4432678709153772" />
+      <entry key="S2" value="8.532719149494223" />
+      <entry key="S5" value="19.887066849228873" />
+      <entry key="S10" value="35.22137705016409" />
+      <entry key="S30" value="77.98441411266276" />
+      <entry key="S60" value="113.35799677013561" />
+      <entry key="M2" value="167.78930973486405" />
+      <entry key="M5" value="306.2083637109345" />
+      <entry key="M10" value="467.00192585982296" />
+      <entry key="M15" value="578.0836824707901" />
+      <entry key="M30" value="820.2122351235391" />
+      <entry key="H1" value="1201.6936106033315" />
+      <entry key="H2" value="1698.4634848352507" />
+      <entry key="H4" value="2151.6006929096325" />
+      <entry key="D1" value="2723.724148882589" />
+      <entry key="W1" value="2846.66750984713" />
     </decayedShown>
+  </component>
+  <component name="ProblemsViewState">
+    <option name="selectedTabId" value="CurrentFile" />
   </component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 2,
@@ -119,8 +122,9 @@
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
     &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;carter/websockets&quot;,
     &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/Users/carter/IdeaProjects/SwipeBites/Shared/src&quot;,
     &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
     &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
     &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
@@ -132,6 +136,16 @@
     &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;
   }
 }</component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/Shared/src" />
+    </key>
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/App" />
+      <recent name="$PROJECT_DIR$/app" />
+      <recent name="$PROJECT_DIR$/Documentation" />
+    </key>
+  </component>
   <component name="RunManager">
     <configuration default="true" type="JetRunConfigurationType">
       <module name="SwipeBites" />
