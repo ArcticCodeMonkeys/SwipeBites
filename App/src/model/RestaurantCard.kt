@@ -1,4 +1,4 @@
-package com.example.cs346_project.model
+package model
 
 data class RestaurantCard(
     val restaurantId: String,

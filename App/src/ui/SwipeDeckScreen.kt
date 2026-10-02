@@ -1,4 +1,4 @@
-package com.example.cs346_project.ui
+package ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,10 +9,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.example.cs346_project.viewmodel.SwipeViewModel
+import viewModel.SwipeViewModel
 
 @Composable
-fun SwipeDeckScreen(viewModel: SwipeViewModel) {
+fun SwipeDeckScreen(
+    viewModel: SwipeViewModel,
+    onSwipe: (restaurantId: String, isLiked: Boolean) -> Unit
+) {
     // This automatically recomposes the UI whenever the deck state changes
     val uiState by viewModel.uiState.collectAsState()
 
@@ -37,10 +40,16 @@ fun SwipeDeckScreen(viewModel: SwipeViewModel) {
                         card = card,
                         modifier = Modifier,
                         onSwipeRight = {
-                            if (isTopCard) viewModel.onSwipe(card.restaurantId, true)
+                            if (isTopCard) {
+                                onSwipe(card.restaurantId, true)
+                                viewModel.onSwipe(card.restaurantId, true)
+                            }
                         },
                         onSwipeLeft = {
-                            if (isTopCard) viewModel.onSwipe(card.restaurantId, false)
+                            if (isTopCard) {
+                                onSwipe(card.restaurantId, false)
+                                viewModel.onSwipe(card.restaurantId, false)
+                            }
                         }
                     )
                 }

@@ -1,4 +1,4 @@
-package com.example.cs346_project.ui
+package ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
@@ -21,11 +21,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import com.example.cs346_project.model.RestaurantCard
+import model.RestaurantCard
 import kotlinx.coroutines.launch
 
 @Composable
@@ -95,11 +93,10 @@ fun RestaurantCardView(
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            AsyncImage(
-                model = card.imageUrls.firstOrNull(),
-                contentDescription = "Photo of ${card.name}",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF5E4636))
             )
 
             Box(

@@ -1,7 +1,6 @@
-package com.example.cs346_project.viewmodel
+package viewModel
 
-import androidx.lifecycle.ViewModel
-import com.example.cs346_project.model.RestaurantCard
+import model.RestaurantCard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -12,7 +11,7 @@ data class SwipeUiState(
     val isDeckEmpty: Boolean = true
 )
 
-class SwipeViewModel : ViewModel() {
+class SwipeViewModel {
     fun onSwipe(restaurantId: String, isLiked: Boolean) {
         _uiState.update { currentState ->
             // Remove the top card from the deck
