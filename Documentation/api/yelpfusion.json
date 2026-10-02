@@ -1,0 +1,239 @@
+{
+  "businesses": [{
+    "id": "G9hV4H2iGpWD8RoUpjtokg",
+    "alias": "l-industrie-pizzeria-new-york",
+    "name": "L\u2019industrie Pizzeria",
+    "image_url": "https://s3-media0.fl.yelpcdn.com/bphoto/VQO7moX7jsJ2Ggfvb8cm5g/o.jpg",
+    "is_closed": false,
+    "url": "https://www.yelp.com/biz/l-industrie-pizzeria-new-york?adjust_creative=H61PFionkDPu3bQOaRnMNg&utm_campaign=yelp_api_v3&utm_medium=api_v3_business_search&utm_source=H61PFionkDPu3bQOaRnMNg",
+    "review_count": 1227,
+    "categories": [{
+      "alias": "pizza",
+      "title": "Pizza"
+    }],
+    "rating": 4.5,
+    "coordinates": {
+      "latitude": 40.73323443774397,
+      "longitude": -74.0049081
+    },
+    "transactions": [],
+    "price": "$$",
+    "location": {
+      "address1": "104 Christopher St",
+      "address2": "",
+      "address3": "",
+      "city": "New York",
+      "zip_code": "10014",
+      "country": "US",
+      "state": "NY",
+      "display_address": ["104 Christopher St", "New York, NY 10014"]
+    },
+    "phone": "+12122560648",
+    "display_phone": "(212) 256-0648",
+    "distance": 3216.943100434747,
+    "business_hours": [{
+      "open": [{
+        "is_overnight": false,
+        "start": "1200",
+        "end": "2200",
+        "day": 0
+      }, {
+        "is_overnight": false,
+        "start": "1200",
+        "end": "2200",
+        "day": 1
+      }, {
+        "is_overnight": false,
+        "start": "1200",
+        "end": "2200",
+        "day": 2
+      }, {
+        "is_overnight": false,
+        "start": "1200",
+        "end": "2200",
+        "day": 3
+      }, {
+        "is_overnight": false,
+        "start": "1200",
+        "end": "2200",
+        "day": 4
+      }, {
+        "is_overnight": false,
+        "start": "1200",
+        "end": "2200",
+        "day": 5
+      }, {
+        "is_overnight": false,
+        "start": "1200",
+        "end": "2200",
+        "day": 6
+      }],
+      "hours_type": "REGULAR",
+      "is_open_now": true
+    }],
+    "attributes": {}
+  }, {
+    "id": "zj8Lq1T8KIC5zwFief15jg",
+    "alias": "prince-street-pizza-new-york-2",
+    "name": "Prince Street Pizza",
+    "image_url": "https://s3-media0.fl.yelpcdn.com/bphoto/Jo9jBP5y6G_bG_g3H31fiw/o.jpg",
+    "is_closed": false,
+    "url": "https://www.yelp.com/biz/prince-street-pizza-new-york-2?adjust_creative=H61PFionkDPu3bQOaRnMNg&utm_campaign=yelp_api_v3&utm_medium=api_v3_business_search&utm_source=H61PFionkDPu3bQOaRnMNg",
+    "review_count": 5719,
+    "categories": [{
+      "alias": "pizza",
+      "title": "Pizza"
+    }, {
+      "alias": "pizza",
+      "title": "Pizza"
+    }, {
+      "alias": "pizza",
+      "title": "Pizza"
+    }],
+    "rating": 4.3,
+    "coordinates": {
+      "latitude": 40.723084,
+      "longitude": -73.99452
+    },
+    "transactions": ["delivery", "pickup"],
+    "price": "$",
+    "location": {
+      "address1": "27 Prince St",
+      "address2": "",
+      "address3": "",
+      "city": "New York",
+      "zip_code": "10012",
+      "country": "US",
+      "state": "NY",
+      "display_address": ["27 Prince St", "New York, NY 10012"]
+    },
+    "phone": "+12129664100",
+    "display_phone": "(212) 966-4100",
+    "distance": 1960.7939746319564,
+    "business_hours": [{
+      "open": [{
+        "is_overnight": true,
+        "start": "1000",
+        "end": "0300",
+        "day": 0
+      }, {
+        "is_overnight": true,
+        "start": "1000",
+        "end": "0300",
+        "day": 1
+      }, {
+        "is_overnight": false,
+        "start": "1000",
+        "end": "0000",
+        "day": 2
+      }, {
+        "is_overnight": true,
+        "start": "1000",
+        "end": "0500",
+        "day": 3
+      }, {
+        "is_overnight": true,
+        "start": "1000",
+        "end": "0500",
+        "day": 4
+      }, {
+        "is_overnight": true,
+        "start": "1000",
+        "end": "0500",
+        "day": 5
+      }, {
+        "is_overnight": true,
+        "start": "1000",
+        "end": "0300",
+        "day": 6
+      }],
+      "hours_type": "REGULAR",
+      "is_open_now": true
+    }],
+    "attributes": {
+      "menu_url": "https://princestreetpizza.com/menu/"
+    }
+  }, {
+    "id": "KEEXuHCYhsQJ-zpJhu98bA",
+    "alias": "joes-pizza-new-york-148",
+    "name": "Joe's Pizza",
+    "image_url": "https://s3-media0.fl.yelpcdn.com/bphoto/FluVgKezP5ifs7greHV8Qg/o.jpg",
+    "is_closed": false,
+    "url": "https://www.yelp.com/biz/joes-pizza-new-york-148?adjust_creative=H61PFionkDPu3bQOaRnMNg&utm_campaign=yelp_api_v3&utm_medium=api_v3_business_search&utm_source=H61PFionkDPu3bQOaRnMNg",
+    "review_count": 2864,
+    "categories": [{
+      "alias": "pizza",
+      "title": "Pizza"
+    }],
+    "rating": 4.2,
+    "coordinates": {
+      "latitude": 40.7547,
+      "longitude": -73.98696
+    },
+    "transactions": ["delivery", "pickup"],
+    "price": "$",
+    "location": {
+      "address1": "1435 Broadway",
+      "address2": "",
+      "address3": "",
+      "city": "New York",
+      "zip_code": "10018",
+      "country": "US",
+      "state": "NY",
+      "display_address": ["1435 Broadway", "New York, NY 10018"]
+    },
+    "phone": "+16465594878",
+    "display_phone": "(646) 559-4878",
+    "distance": 5508.746902433722,
+    "business_hours": [{
+      "open": [{
+        "is_overnight": true,
+        "start": "1000",
+        "end": "0300",
+        "day": 0
+      }, {
+        "is_overnight": true,
+        "start": "1000",
+        "end": "0300",
+        "day": 1
+      }, {
+        "is_overnight": true,
+        "start": "1000",
+        "end": "0300",
+        "day": 2
+      }, {
+        "is_overnight": true,
+        "start": "1000",
+        "end": "0400",
+        "day": 3
+      }, {
+        "is_overnight": true,
+        "start": "1000",
+        "end": "0500",
+        "day": 4
+      }, {
+        "is_overnight": true,
+        "start": "1000",
+        "end": "0500",
+        "day": 5
+      }, {
+        "is_overnight": true,
+        "start": "1000",
+        "end": "0300",
+        "day": 6
+      }],
+      "hours_type": "REGULAR",
+      "is_open_now": true
+    }],
+    "attributes": {
+      "menu_url": "https://static1.squarespace.com/static/5fb3405312797c6fcd738f7a/t/5fdc588bd1d11b6b5bbda86a/1608276124015/Joe%27s+Pizza+Times+Square"
+    }
+  }],
+  "total": 14700,
+  "region": {
+    "center": {
+      "longitude": -73.99429321289062,
+      "latitude": 40.70544486444615
+    }
+  }
+}
