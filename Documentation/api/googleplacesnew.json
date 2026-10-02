@@ -1,0 +1,93 @@
+{
+  "places": [
+    {
+      "formattedAddress": "298 Gough St, San Francisco, CA 94102, USA",
+      "rating": 4.5,
+      "priceLevel": "PRICE_LEVEL_MODERATE",
+      "displayName": {
+        "text": "Dumpling Home",
+        "languageCode": "en"
+      }
+    },
+    {
+      "formattedAddress": "1658 Market St, San Francisco, CA 94102, USA",
+      "rating": 4.3,
+      "priceLevel": "PRICE_LEVEL_VERY_EXPENSIVE",
+      "displayName": {
+        "text": "Zuni Café",
+        "languageCode": "en"
+      }
+    },
+    {
+      "formattedAddress": "211 Valencia St, San Francisco, CA 94103, USA",
+      "rating": 4.5,
+      "priceLevel": "PRICE_LEVEL_MODERATE",
+      "displayName": {
+        "text": "Burma Love",
+        "languageCode": "en"
+      }
+    },
+    {
+      "formattedAddress": "517 Hayes St, San Francisco, CA 94102, USA",
+      "rating": 4.5,
+      "priceLevel": "PRICE_LEVEL_MODERATE",
+      "displayName": {
+        "text": "Souvla",
+        "languageCode": "en"
+      }
+    },
+    {
+      "formattedAddress": "199 Valencia St, San Francisco, CA 94103, USA",
+      "rating": 4.3,
+      "priceLevel": "PRICE_LEVEL_MODERATE",
+      "displayName": {
+        "text": "Zeitgeist",
+        "languageCode": "en"
+      }
+    },
+    {
+      "formattedAddress": "652 Polk St, San Francisco, CA 94102, USA",
+      "rating": 4.5,
+      "priceLevel": "PRICE_LEVEL_MODERATE",
+      "displayName": {
+        "text": "Brenda's French Soul Food",
+        "languageCode": "en"
+      }
+    },
+    {
+      "formattedAddress": "450 Hayes St, San Francisco, CA 94102, USA",
+      "rating": 4.3,
+      "displayName": {
+        "text": "a Mano",
+        "languageCode": "en"
+      }
+    },
+    {
+      "formattedAddress": "82 14th St, San Francisco, CA 94103, USA",
+      "rating": 4.5,
+      "priceLevel": "PRICE_LEVEL_VERY_EXPENSIVE",
+      "displayName": {
+        "text": "Rintaro",
+        "languageCode": "en"
+      }
+    },
+    {
+      "formattedAddress": "375 11th St, San Francisco, CA 94103, USA",
+      "rating": 4.1,
+      "priceLevel": "PRICE_LEVEL_MODERATE",
+      "displayName": {
+        "text": "DNA Lounge",
+        "languageCode": "en"
+      }
+    },
+    {
+      "formattedAddress": "370 14th St, San Francisco, CA 94103, USA",
+      "rating": 4.7,
+      "priceLevel": "PRICE_LEVEL_MODERATE",
+      "displayName": {
+        "text": "Shizen",
+        "languageCode": "en"
+      }
+    }
+  ]
+}

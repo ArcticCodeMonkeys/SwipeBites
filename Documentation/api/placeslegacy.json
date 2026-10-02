@@ -1,0 +1,1263 @@
+{
+  "html_attributions" : [],
+  "next_page_token" : "Aa-ngMan6XOzg7BWm6T_cGOLo5XvFsHo1jUvokpjSNFpJWqDKH6tjEe95d80hRHTf-G-xNDjbw41xjVOY8y-4W0RHLFUuM9GipoUa40-yJ8-g9zY0vFAuw2oX8KWLzPv7n8DUZetdG0RpjKFJUxkYykNrmush3EPqTPfWHEET5eBtb7ZabE6ZoXO10yGVo_T0VDjFXj8nXa_LkxeXwW2BKDCnrBiyzD4k45QqT7fprROKfAa3zTvtXFUuCzxb-EuqUln1m1Hi7t3lR57XAWJ98x7482BTEZVJZ59n1yLWGhua4ipuqx5tf-BVrRJHnrwL-A3F94acSMbhSVmb2PCmMsKNc1VZPQ1hK3-_U_CMdeWRqPgKz42EgJrQPIUbxivGfT92hDGD7lyrmS-RlFuWU3Jg44N1I6yCA1yvAGLMNmD-cmWX_zQEGIKXUB0I86gU-PwalU01Jz8O0I_uzSGIXwcXJCgzq3mBye2C7IBcJpD4Rw4A1l4Hq7g82otJd4_Mr1J7duV81ZxMWMmaTop_xvSsBSeO9VkxtvDAqEMi5WhoaoDo-mhDn_DprzgRe0ws59XWpSuUoe6KpEpZJfq0yC5MIg5pbSXRR_OvDAiuMUIzgQucRiFcWb6YmbfIoGfuhw91-rxD0cE2hgbbkno0Swd8xss15FlrygSyXGQR3hDd-Yu73Jj4I0Ef5LL07MOLuwdXLpqOhT_NtshJ3cU1EkT1VR2jLdAmJ1TB-dJk3yD6_FJFKUy90D0aOs-xMbkPmuW_QxEPICGxj2u3bIvIkghtwxbXuweNa2p1izbsyh89I82lUNEFvMPewHxIluzXVf9ZJGpx_8bs-5d",
+  "results" :
+  [
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "1435 Broadway, New York, NY 10018, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.75467949999999,
+          "lng" : -73.9870291
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.75601118029149,
+            "lng" : -73.98556926970849
+          },
+          "southwest" :
+          {
+            "lat" : 40.7533132197085,
+            "lng" : -73.9882672302915
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Joe's Pizza Broadway",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 2252,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/106729100836350370895\"\u003eRobert Janostak\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMbflHXrjbeJsepf3PZbdizlp7T9nTEXslD9SWS3PDvJHy365LePF7jtKf7fP8tuw0E7eVWWXX2ZQPBeyzgGbEcYMcotG9hS_2elGoOzGWMawO9rbHXLOhoE2Ie1IJvoi9dRnD4dAU5cBHoh5OCYBksOYgPXTkkCSrP28eyQCbofaHAKgAi4HxF8INTlYR6ZdaQYW9PmJ5DI5AeY9ZJC3YEZVc8Llr7P4M6Jnn-CsYW8SOZ5416VmlCeyqpxiJNURXumlTwME0YYycF4uL4hNTJ1Z4IetL_Fj6mTasBHyr5ClhpOzqmDDT1TyaJaQE74b6nmLPfQ1RFcQS6ggz0HJVt-chYl_eL3S4cHATNUFustXZ7pYnFBNQiM3u_ZV9uAzidTQiXdK7rBwlmvXET_yAN9XJY",
+          "width" : 4000
+        }
+      ],
+      "place_id" : "ChIJifIePKtZwokRVZ-UdRGkZzs",
+      "plus_code" :
+      {
+        "compound_code" : "Q237+V5 New York, NY, USA",
+        "global_code" : "87G8Q237+V5"
+      },
+      "price_level" : 1,
+      "rating" : 4.4,
+      "reference" : "ChIJifIePKtZwokRVZ-UdRGkZzs",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "meal_delivery",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 27126
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "413 8th Ave, New York, NY 10001, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7501778,
+          "lng" : -73.99527379999999
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.75146588029151,
+            "lng" : -73.99379421970851
+          },
+          "southwest" :
+          {
+            "lat" : 40.74876791970851,
+            "lng" : -73.99649218029151
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "NY Pizza Suprema",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 2252,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/109614996764732508641\"\u003eChris Arbutine\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMYG-fvzqNwSmegLcVdRAq6webQt1NA-Yses-0oyF415aRVZTG6-7fyGX7kuffjjuxE2nv0CsTbNWg6DeJKPgu9En9QZyKeIkOqCrxaPRkRQ1ChwTeVOgz3u4FTy6SQgcQMW7r3fKU-sdA1sU8fEVessOCLodYjLYkiXCrCaatP0PAVgUODQE1FdJoTIzVUB2U1avE8i-nbgyY-dZ1pKjisORNFWDFocK7rUR4a3ePyI341gPQJXf9010k5Jo74afguK38eqx3tIP-0XswXqrgA3gQyd0vB5hwXobkS0WaZayPaP33sfUfmRXk7ti9-xRqBCqHtMJOSwO8lQwc6jIq_q5Las6PvV2shwIaTxBJ3RVVEdVuFsK0n3ocZbdy3JgnMPfyI78pAlfN9ui7TTZHRabnirDBuYGQTuDmQ2NCtbHLx5",
+          "width" : 4000
+        }
+      ],
+      "place_id" : "ChIJjaD94kFZwokR-20CXqlpy_4",
+      "plus_code" :
+      {
+        "compound_code" : "Q223+3V New York, NY, USA",
+        "global_code" : "87G8Q223+3V"
+      },
+      "price_level" : 1,
+      "rating" : 4.6,
+      "reference" : "ChIJjaD94kFZwokR-20CXqlpy_4",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 8860
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "235 Mulberry St, New York, NY 10012, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7227383,
+          "lng" : -73.99613470000001
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.7240689302915,
+            "lng" : -73.9947075197085
+          },
+          "southwest" :
+          {
+            "lat" : 40.7213709697085,
+            "lng" : -73.99740548029152
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Rubirosa",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 3200,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/113953887988897229772\"\u003eRubirosa\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMaNI4NQMQ66o4IPowgAHR7IdzJPuPL0a8B0VOZ1iWSuvURQZu52w9857anQFifM_VaPUlxcExLK0aVceIvoKqKUo6wQTATTNmUkqtM-E9UFMm-_Z60wzR3i3VrfSy2DSk3uyZ4ds5EprSs8Mm1ds_IPooxx6jIgtO9Sf9yk8p8PnTLdb30PAHmgVt3yQUzyLQ9GUgUs27XRr2QtJeInf9ousCECfun0BI61SMJ3odRkGvQfG2SWns1zk648G2eKWyoXp-KLIAW-lvYNatXb_RsXUfChgHVgUFJbHnkV93Ia9Lj4NJ-NI3OPyBt_VM6SfmqL-gLH6kuB9wNJl86eMKdPN4tH_UNqptPdm6H-xgbJLICroZoKrkhcKfPifYaeT6gBv1ntl9mWT_-joStRbb0AdTauV69laJgufOOn1dh6Dg",
+          "width" : 4800
+        }
+      ],
+      "place_id" : "ChIJs8MdNo9ZwokRTPUHiArLC-o",
+      "plus_code" :
+      {
+        "compound_code" : "P2F3+3G New York, NY, USA",
+        "global_code" : "87G8P2F3+3G"
+      },
+      "price_level" : 2,
+      "rating" : 4.7,
+      "reference" : "ChIJs8MdNo9ZwokRTPUHiArLC-o",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "meal_takeaway",
+        "point_of_interest",
+        "restaurant",
+        "store"
+      ],
+      "user_ratings_total" : 7713
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "278 Bleecker St, New York, NY 10014, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7316187,
+          "lng" : -74.00344679999999
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.73300488029151,
+            "lng" : -74.00200826970848
+          },
+          "southwest" :
+          {
+            "lat" : 40.73030691970851,
+            "lng" : -74.00470623029149
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "John's of Bleecker Street",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 2123,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/115281926047139510485\"\u003eJerry H\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMbIFMiqNul2fu9xNnnnl-WIf0spsrWjgJC5PYZ-mNHeKnQHVUj9B__mC90TYIFhhDKMND_KogI5CgFM-3VvAGO4HAqjJHKjbk4hj1oXZ-4j0NVtnsnTVc6lrWrPvlcLCPyNJxhcagoVAJGcX-6MZ-AzOtyp-bVOrDrq4au9_BUot4osAslN2LHnDLf6I_NhlM-sUqWgJg-IoSe0ZN_Ka9bW8QuLPil_X_euawQQdHnC66iHboACKDd84DOfOOKSkspsQqpQyQf4D1UX48vwIwCGt_I6S8jNHDop2NVzZqB3mbZC1qOWz7Nirx5uecw80l4vfOCT4BZ6WrVdOD3kEf89fCiz495WlBMTHXxbddiFoDFV4r1zSPrFats8lvN5VQRqcpwu6cPv8A2iXEuLOKseajOTEWapfFUEiGsK8qUidt1pNFhKL-efn24gYHia",
+          "width" : 2189
+        }
+      ],
+      "place_id" : "ChIJuW43oZNZwokRdE5tLzpuykE",
+      "plus_code" :
+      {
+        "compound_code" : "PXJW+JJ New York, NY, USA",
+        "global_code" : "87G7PXJW+JJ"
+      },
+      "price_level" : 2,
+      "rating" : 4.6,
+      "reference" : "ChIJuW43oZNZwokRdE5tLzpuykE",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "meal_takeaway",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 8647
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "145 1st Ave, New York, NY 10003, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.728184,
+          "lng" : -73.98510900000001
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.7295622802915,
+            "lng" : -73.9837006697085
+          },
+          "southwest" :
+          {
+            "lat" : 40.7268643197085,
+            "lng" : -73.9863986302915
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "East Village Pizza",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 723,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/106273223661754874868\"\u003eEast Village Pizza\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMauw8-Xng0mEEys5c8njBH7B0rf-0hH0zPYVXrHS0Ncw-jhyBDQ0l4dYPLqO-gnAtjNvNwYSy9afV3DCZMR7fXGPY-H7e9Z5YrseyAanM5tFMToH8J1BCp2nUJyOvlLFAsIe0wOh-84hWvKDbESHoDqxgIOqLsbl55-VQAGFYeXLUgRFTxr56LUo05XKiSq6CBet3DQQkCKUyALkBOrCiNrQdvJSsOTbawwupW8wOPFu6ORO0GHnQwvxSWzE4phfXExFZJ0m-h5nN-0XI2xBKiqeuzXtZt-Kj4ZOjY0dJgfWykHeLeBO0v0n98opmErRPM0topI0JlqF_UFa52M5Gb3TbCrufWsL87qgLRqcSgBoaMonl35c7Pf96MnLGXZ4GrRnFIujOty1nnRym2XHveNVAfLDZL5nUbo-1rDvvE8i5lu",
+          "width" : 1284
+        }
+      ],
+      "place_id" : "ChIJqcgHCJ1ZwokRRmJ-uWL5DAA",
+      "plus_code" :
+      {
+        "compound_code" : "P2H7+7X New York, NY, USA",
+        "global_code" : "87G8P2H7+7X"
+      },
+      "price_level" : 1,
+      "rating" : 4.5,
+      "reference" : "ChIJqcgHCJ1ZwokRRmJ-uWL5DAA",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "meal_delivery",
+        "meal_takeaway",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 2516
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "68 Kenmare St, New York, NY 10012, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7208882,
+          "lng" : -73.9962251
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.7223061302915,
+            "lng" : -73.99482396970851
+          },
+          "southwest" :
+          {
+            "lat" : 40.7196081697085,
+            "lng" : -73.99752193029151
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Nolita Pizza",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 540,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/105798822308403315937\"\u003eNolita Pizza\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMa6ldwOlO-k8eOWx7JBlnNNIpAYgtrht1TH0xU0_jXr-Ph4DTKLBqPlBi8EulG73VT05_VDZnuBNB130Jkw7mw7caHkjDfzGrV7a1JFOGuGLcNgXB7W8xI7iPQxleFdfrAnefaB-sKmXb8zKJqQR55li8db1Bcb-ksRi7CwnkfjF95CFnklJg-HJVEmUWOn4ONmWoekTILRZQU-MkxkZQnxkY5Ov1e27On7Y0bLEjntEJTjJJJPXpHavasxHjJZ6Heh7u6ke1Nle1YyIY0dR3hIdc85CVoJFGo1lv38843QKH08rWCn7WDkM6FfCypfasmxCZEEZstDuzHV3ie0prFimRzKXdpsskmZlWX_vFW31bhPGfT_lDgwhm3evqe2i2guv1Swnbz0LR9en6qEH-sFBeTO4lIG2-m_npm6gC4OSDcSouerqjuJ7FIN6Yi0",
+          "width" : 960
+        }
+      ],
+      "place_id" : "ChIJQ9SZB4FZwokR4-JVxNDiHuw",
+      "plus_code" :
+      {
+        "compound_code" : "P2C3+9G New York, NY, USA",
+        "global_code" : "87G8P2C3+9G"
+      },
+      "price_level" : 1,
+      "rating" : 4.8,
+      "reference" : "ChIJQ9SZB4FZwokR4-JVxNDiHuw",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "meal_delivery",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 1608
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "27 Prince St, New York, NY 10012, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7230777,
+          "lng" : -73.9945444
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.7243466802915,
+            "lng" : -73.99323156970848
+          },
+          "southwest" :
+          {
+            "lat" : 40.7216487197085,
+            "lng" : -73.99592953029151
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Prince Street Pizza",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 3600,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/113541552027161567907\"\u003eLance Carnow\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMZwDSC0q9qDThU0OQ7zmfuSZxUif6CxiUBj2EJ70D3hXo7pwOUgiC1-cWpgSBQx0zQMv79qySutHw8IJbNGGhlPZvdo_KF7Vp4pDNS1tg7Lr5PtqYa_wBt0Dcx4-HCWlVf617B76AsSNM0k4BAYOwIUvC0NoP6SCwmJhlaR4OmpWldnJs614aFAFIpJUkxfvcXgcT2JU34ugAxdJadTTtXQyM8SZj-2yJRRQIfdk3Th98PXkB_eP57aqD374iWffbTo9EOJyAJdl8RQHLJmXt4AHyD9FkmPsMPQgo1ajHO1YqTwRALn7gGL61W8r-fQK6_cOA57p8XEm4Gf2dghEBxGKddP1kG57RBxLCWiQ9F6BG_f8cxV3uyDZ9lzzwOUFUgXfQzKfw0vxVV_whlfm6LjQwJlwHoTghaOmY_3IX7tkw",
+          "width" : 4800
+        }
+      ],
+      "place_id" : "ChIJ6xvs94VZwokRnT1D2lX2OTw",
+      "plus_code" :
+      {
+        "compound_code" : "P2F4+65 New York, NY, USA",
+        "global_code" : "87G8P2F4+65"
+      },
+      "price_level" : 1,
+      "rating" : 4.4,
+      "reference" : "ChIJ6xvs94VZwokRnT1D2lX2OTw",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 9253
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "124 Fulton St, New York, NY 10038, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7100842,
+          "lng" : -74.007677
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.7114867802915,
+            "lng" : -74.00633181970849
+          },
+          "southwest" :
+          {
+            "lat" : 40.7087888197085,
+            "lng" : -74.0090297802915
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Joe’s Pizza",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 1397,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/115281926047139510485\"\u003eJerry H\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMb7JHEN2yqJqJMrJ0dHYfAeoHzo8PkMhHKGa1LEt_NIYrk0Y1T_oA7Omojfw_TEOhoHfsrc_Up2FqoIz1FOfX_pl1N1abWe3Y_0DMyQsw647Cwvv3KHPgbOvMb0jc6kzyBHTkaY8aV9iqc_t_Z0_KBqHLwNp4TvJ0CWcr98irEqDS0pvEe7z1O7sE7Wx-rfP-Y_C5I-0DXZ2M5x_75ITxELTuoEslTU7xafE_Ey6Y9RhJFwLPx1rrRS18HGMMt1weEMu61oF8MePnTwbvEdRLOsyPfGkEK7DN1v4Jv17KtgfFV5Oa2mBdaFw-P2C4vlCII3puRVznie46d9idJZg5njL2eOQIUAvtgwf6obLaRvS408YCaVSYteEP-5JczSPkiXpu4SlvuYUkLcVO_DrvYVRSCQxUBGIN8QhqLd45vOyw",
+          "width" : 1905
+        }
+      ],
+      "place_id" : "ChIJqdNaaBVbwokRLTafYrQlZI8",
+      "plus_code" :
+      {
+        "compound_code" : "PX6R+2W New York, NY, USA",
+        "global_code" : "87G7PX6R+2W"
+      },
+      "price_level" : 1,
+      "rating" : 4.5,
+      "reference" : "ChIJqdNaaBVbwokRLTafYrQlZI8",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "meal_takeaway",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 7304
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "69 7th Ave S, New York, NY 10014, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.732198,
+          "lng" : -74.0034014
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.7336055802915,
+            "lng" : -74.0021308197085
+          },
+          "southwest" :
+          {
+            "lat" : 40.7309076197085,
+            "lng" : -74.0048287802915
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Bleecker Street Pizza",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 3200,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/101581347186642662856\"\u003eBleecker Street Pizza\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMaAEe4RpgqBpwKHpTYZxGZcg8EiNrl77avEMuML6qWkvVgeObOaoVH8AgxHCsD2yLPvRVgg0VHvZUAvjZHuuSqXAfylIt6hdFKIUQYmJ5kTfQGPuj6NV9wYgTSv9QEyErXwISAslOY8PGl9Z9Ksm3-Fhd75pdWVDwgDOaKVNsBLkK7dVLKiiQVeYeCG-eH8glh-6iZoj99JpRaoQNm1eQLXuoOXlTy-ncCEUGfvg43natOjphRorB8MO1phCCrNJO5rybcF8dMlLp_G1vzIjqRV0Uqi0ARHe4FGQhHEcVMJ22WS8IBvhUDfHYTnu1yuXH-DmsNCMsJAqVVqBjxALLMpZ9aTidiISDfNMJuT7Vz-QTxTmVyxpGjOArH2x8bAcH3sexhXSpRC3WiVYSxm2FKVqthd",
+          "width" : 4800
+        }
+      ],
+      "place_id" : "ChIJrXXKn5NZwokR78g0ipCnY60",
+      "plus_code" :
+      {
+        "compound_code" : "PXJW+VJ New York, NY, USA",
+        "global_code" : "87G7PXJW+VJ"
+      },
+      "price_level" : 1,
+      "rating" : 4.5,
+      "reference" : "ChIJrXXKn5NZwokR78g0ipCnY60",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "meal_delivery",
+        "meal_takeaway",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 6560
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "7 Carmine St, New York, NY 10014, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7306597,
+          "lng" : -74.00217069999999
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.7319138802915,
+            "lng" : -74.00075931970849
+          },
+          "southwest" :
+          {
+            "lat" : 40.7292159197085,
+            "lng" : -74.0034572802915
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Joe's Pizza",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 2048,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/106264763722753903624\"\u003eTaylor Wisler\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMYs6AZonmBAwsE0TYRghcwBSIGZh6z_nmGbuwQ3FF2UNAvmcjuwwk5jLryTYCiyXwD-cneMwC3YTTND8ytM2WAc1UTLv-4yJLYy1Y-DTTh8EfQ1QM4C3CVzK7falQusQNV6xUjh_g2SXD-yQssXIcPR1sZ6D099WT-2924KCDUYY4IXVaN0yMVoem-wxKwjh0LHVWhCfzJGu9QZZjYhUGvG7uOe330I_aQ5anDeM13saGeVxyhLklcIuq_LWu6eThWZC6tJQ0UQqufv4Fag6CWYKLOE-1F0Q_4IQVwzH831_QpGm9Y79F3j41saEaXWEqhmcaAXRPDp74iF_M_6rvHNPznDZcPl4j5PJ04aBtNsgxiUVGYeWNQoXTbNeWDOsIkYHSjn2afJWwfwKm-pn8ooEMA",
+          "width" : 1536
+        }
+      ],
+      "place_id" : "ChIJ8Q2WSpJZwokRQz-bYYgEskM",
+      "plus_code" :
+      {
+        "compound_code" : "PXJX+74 New York, NY, USA",
+        "global_code" : "87G7PXJX+74"
+      },
+      "price_level" : 1,
+      "rating" : 4.4,
+      "reference" : "ChIJ8Q2WSpJZwokRQz-bYYgEskM",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "meal_takeaway",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 10663
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "32 Spring St, New York, NY 10012, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.72157,
+          "lng" : -73.9956368
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.7229276802915,
+            "lng" : -73.99421531970849
+          },
+          "southwest" :
+          {
+            "lat" : 40.7202297197085,
+            "lng" : -73.99691328029151
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Lombardi's",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 1728,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/100766269913572807417\"\u003eLombardi&#39;s\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMb3E_-zBgU4dWzOBGpVCp2dH3GTDS_0QRbhwqQHGeztkMaNUUP-AjF7rYfoygo63luEx8BVFJxB-BawGuYcq7f7UyqztiKWlgrcujfC6zpudDmSuePQlE1p7wZaN064bwqvnUeugqTIzOjZ4kMgF4JxwavqxTvLeN8GmMa8drGa0ZiRiMNhXhklTiasED6XxrztiPETJ_2CCLqVp-3qUy0IwvH5jSHLySNMYWiRtTpX56dGNpXOYfK01oHesyQqaF1inhA_aiBTg5QEdDwQaQbcRKoNxecPtEZUf_hHXn4fWTIF0VwddoeY2bhr5GWHDTLq0mPtAC1EKG3P2dfYek4nPx7a2vVEtlkUaxqfRAQScpNZwuhs9fAKyLclps3jDKfTSLsHm_9ECzDnfVP-_lwOABkvqhqAS3mwpxyS5_gvX9a0",
+          "width" : 2592
+        }
+      ],
+      "place_id" : "ChIJp-cWE4pZwokRmUI8_BIF8dg",
+      "plus_code" :
+      {
+        "compound_code" : "P2C3+JP New York, NY, USA",
+        "global_code" : "87G8P2C3+JP"
+      },
+      "price_level" : 2,
+      "rating" : 4.2,
+      "reference" : "ChIJp-cWE4pZwokRmUI8_BIF8dg",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "meal_delivery",
+        "meal_takeaway",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 9063
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "210 W 50th St Concourse #1, New York, NY 10019, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7614519,
+          "lng" : -73.98452309999999
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.7629136802915,
+            "lng" : -73.98327016970849
+          },
+          "southwest" :
+          {
+            "lat" : 40.7602157197085,
+            "lng" : -73.9859681302915
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "See No Evil Pizza",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 800,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/107468763218143150151\"\u003eSee No Evil Pizza\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMbgHrSmNmDPelVjxdg3Z5PB_5w6L_lWdgI4itScWzPRwTBve7EEI87wPe7tBMaC6s6dI8ROT16oCM60Ux3k0iKUyfArYF1FdkQXW8KoqyB6aCSaIG1kM7UPQ4b0DeUGmRAASg4AaqDAqPjIhwLOWSC2oznLx67eP5_9DHrHgRZ-ejmdy759CHb2QrsDU13gjxkl3dzCpxUTp7bLr4kH-zjSMG06Hn-_nSjhU6apa7hJLaMnc_4dmBzRW1D75eBin6lt61OFGDjfMb8HGcao8wTmq7twwut9X8pmIaT6DpxmQ2nIguQe4Vs2PVy06GmOAwb7vEuZ0COvrkEyJnP3cXFcYNrRDt_oDLDQJBo5TDfusk9IH2QoBxPNvVhR4p-2orV-OIgCVymYZqNyYW6epzPW7fxkxN6c7XCzY8BtBzp3gCQqbhZxoYKbvHs2Hg",
+          "width" : 800
+        }
+      ],
+      "place_id" : "ChIJH58NSAlZwokR9108aaP8cy8",
+      "plus_code" :
+      {
+        "compound_code" : "Q268+H5 New York, NY, USA",
+        "global_code" : "87G8Q268+H5"
+      },
+      "price_level" : 2,
+      "rating" : 4.6,
+      "reference" : "ChIJH58NSAlZwokR9108aaP8cy8",
+      "types" :
+      [
+        "bar",
+        "establishment",
+        "food",
+        "meal_takeaway",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 450
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "1697 Broadway, New York, NY 10019, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7638118,
+          "lng" : -73.98294469999999
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.76511078029149,
+            "lng" : -73.98146621970848
+          },
+          "southwest" :
+          {
+            "lat" : 40.76241281970849,
+            "lng" : -73.98416418029149
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Angelo's Pizza",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 3200,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/102587202492630862980\"\u003eAngelo&#39;s Pizza\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMagEPrzGoQpA4nO-eLx8-Si9GqMdC40sMawQ0o1NdpynGD1-UBuN1OjGGhnNUjVOy_fQ-gwicElxP4BrkQL5ppTQ0q-5Ng-7uddWHzAQiUBOpM3YMgsU4Doe5-PRyUopEd0kBBM265JPVFFQ4c-itUOCIo2Zo_MohAXeiPcKuk2zxnkZaAqv1qtEixEL8u8kjezly8YpWOv1iQIZNpqHh8VPxdyzpymTxlGwsVZrkMnI_KEX-BOA7oJfCP2GV6WvdIfXMe2V0F9RcFvjM9zUiIWFNB9CUNBaGbAluPkseas9DdA67bZf87lJRdExDC057j0EwnqoSpBhAPT3vb9FNk4BWvexUfLPGrUv2uhPBfQ83CZcMTWlLzhrwKxGGaDQaRvQsDcsI5XUn7eLsObg9l-j-fpc4l0IvUSXjLs6RDeYQ",
+          "width" : 4800
+        }
+      ],
+      "place_id" : "ChIJCTvSdPhYwokR5PDoOE7VuCc",
+      "plus_code" :
+      {
+        "compound_code" : "Q278+GR New York, NY, USA",
+        "global_code" : "87G8Q278+GR"
+      },
+      "price_level" : 2,
+      "rating" : 4.2,
+      "reference" : "ChIJCTvSdPhYwokR5PDoOE7VuCc",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 2609
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "1 Front St, Brooklyn, NY 11201, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7026459,
+          "lng" : -73.993247
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.7039057802915,
+            "lng" : -73.99190781970849
+          },
+          "southwest" :
+          {
+            "lat" : 40.7012078197085,
+            "lng" : -73.99460578029151
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Grimaldi's Pizzeria",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 399,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/108206331322804017661\"\u003eYasmin Lewis\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMZQE9nMC6nf3LOt-69utUAB7ie444yqwF7lfWpgBWryEZx8VsSzc25as8Qbktsa9cF2gS_lbeigrtP4HBn03G5YtPfumFj2bo8tt1OOXcZlP0PmBmBIDuhOht1GQmGFn3I7-DRoy_Mu7n4zDad-MKjwXQ1WjguxQ3nKGZ-25IpUw_4FUVZm-RMwEhFtbwACFE3RM1-8Nxs-uwtxUAsm0eK1Izgq0zUUtH6itP18KG1zdrtgphZitAnRKgBYyScs9NNCEUZQD7oqKuwfGsqsi2T9sm87YEffj7p4lvKrmgsJtI6HrOhR0M2M7PoSixU1aPw2Me5sIDISKltMw4ij8sOPl0quevpBY5nNiDBGIBxdwd-TsWsY_UmY4GqUwF92m9sC8-T95dYlL2cylMgKo_xlphDEQh0",
+          "width" : 600
+        }
+      ],
+      "place_id" : "ChIJgzfayTBawokR9jTsF6hLf40",
+      "plus_code" :
+      {
+        "compound_code" : "P234+3P Brooklyn, NY, USA",
+        "global_code" : "87G8P234+3P"
+      },
+      "rating" : 4.2,
+      "reference" : "ChIJgzfayTBawokR9jTsF6hLf40",
+      "types" :
+      [
+        "bar",
+        "establishment",
+        "food",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 9794
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "316 W 39th St, New York, NY 10018, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7555229,
+          "lng" : -73.992228
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.75697138029149,
+            "lng" : -73.99080111970849
+          },
+          "southwest" :
+          {
+            "lat" : 40.75427341970849,
+            "lng" : -73.99349908029151
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Square Pizza NYC: Times Square",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 4032,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/117153345548929006034\"\u003eSquare Pizza NYC: Times Square\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMZTZVRmXmeOTi-zz58RiGlt9-Bp0Lo5dXn5uNUFKSf-_ZIfBPB7XbGvhgKcfYMLWjsrZMA_dMPKgtcItDyognAPyESN78JGW09RaPQZsmci-bD6rM512B520MHNq2-1_Su5yNMkSipqmhT5GaGNid6m7_r6H0GCwDaEQCwNSO040lwysET5z2avJZAfB8x63H_nvZmeYEIZ3O869Tkw3RJXlJXXGDe0VvqrrULgzkQj9D3BbmCoBq0hSSkMeXOc3G9Nb1BRxHmnRJnm2l3-ykb1JOIB3soq9PoC-VL3arh-oAteFEk2MjjS0doNtHsCNYhnDXMNj0eWsVf_WAs_u8waiNcln6Qa-0wnJuJ-ZvY0zIUN0u1ElGEtNDJxABdIJOYmfCz8U9Q55f_xO0NZzH_V-HKPLwvmhfU3BXL3ULoSbMY",
+          "width" : 3024
+        }
+      ],
+      "place_id" : "ChIJ68wPpdZZwokRSZU-dGAzJx8",
+      "plus_code" :
+      {
+        "compound_code" : "Q245+64 New York, NY, USA",
+        "global_code" : "87G8Q245+64"
+      },
+      "price_level" : 1,
+      "rating" : 4.7,
+      "reference" : "ChIJ68wPpdZZwokRSZU-dGAzJx8",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 414
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "17 Cleveland Pl, New York, NY 10012, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7216169,
+          "lng" : -73.9972514
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.7229795302915,
+            "lng" : -73.9959301697085
+          },
+          "southwest" :
+          {
+            "lat" : 40.7202815697085,
+            "lng" : -73.99862813029151
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Champion Pizza - Soho",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 4032,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/113431027788356810808\"\u003eChampion Pizza - Soho\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMZjr65VUyogJwbsbHQPi6gwcX5KJh-fFwl-aBTrKQzrqDux52AOmHCjCy9-leKjxoJwqCn5D1EyU0YSk4Gs_S7mqIb8iWu8njToFJB5pb-ftKzmJyE52BJ969gYjs8Wp1e_ObtbuaSnFpUpEVfJaLwdmNjFvbhkOMRzybWBnewj_eir4PZA6twkSeQo3KbfZjgw9ACOmdSN6v__xSFX8TRmP31LZXAVg7Mg1lm0nT5TtpB66Mpm2e8VpVmzXKe9n73BgW3H5aaLQu-8rNrE_oDTwS8JcZv7Fd9kYtreWY78gZItnSYdw0epIQspH0wFEhi3wMtM1wIKQ9evXISYoZSMgqbOeEKscyV6FOutS4kOrazI9SrHKCgGWIhp9JBOB--uUekMR2uxd8kTJShA4R1wPmiuVgw",
+          "width" : 3024
+        }
+      ],
+      "place_id" : "ChIJaeOQ3IhZwokRtTqgShbnjZE",
+      "plus_code" :
+      {
+        "compound_code" : "P2C3+J3 New York, NY, USA",
+        "global_code" : "87G8P2C3+J3"
+      },
+      "price_level" : 1,
+      "rating" : 4.6,
+      "reference" : "ChIJaeOQ3IhZwokRtTqgShbnjZE",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 3046
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "150 E 14th St, New York, NY 10003, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7332362,
+          "lng" : -73.9876852
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.7346835302915,
+            "lng" : -73.9862628197085
+          },
+          "southwest" :
+          {
+            "lat" : 40.73198556970851,
+            "lng" : -73.98896078029151
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Joe's Pizza",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 2724,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/114246371094406924189\"\u003eJoe&#39;s Pizza\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMbYbxXat8eOiLfGAIgqgc3XUPUXIzZDFJ_KoWkF79poMhm-ntsV6U955B2byjWJp8KE0wqB6JfQ0H7qz87xjc7lPiIyHLUWfTpQzRu2Pjwe4Yzqx_lMFvw3orzcPNeqpl4Y3vxSpmtp122RLhwTFrbhr4QGgEBYnF8uZODmSW7Z6EM6F28iHQTrphVrY5E3534hpUV7alzVT3R6SxZakOAilhEqCy-CjcEm9kTMvc5e52c3hv4R15XkqpYSDm2C-TQAu77Ys2sOwaXvwAC_vwsF7E4ZtLn5KEIFHDniUWuc3gVcVKEEEibIUsjWZqwLlqIiB-NPZ_gSs3tv4GWA47cUgh46-2PNvYvXGJCOQz2vZEzIbZNA6o-sLPzMLN4nakz2CGAS6MGhUZjFhUdy5yeE8oeHl5M",
+          "width" : 3943
+        }
+      ],
+      "place_id" : "ChIJCWif3p5ZwokRwiawXpWqqXE",
+      "plus_code" :
+      {
+        "compound_code" : "P2M6+7W New York, NY, USA",
+        "global_code" : "87G8P2M6+7W"
+      },
+      "price_level" : 1,
+      "rating" : 4.3,
+      "reference" : "ChIJCWif3p5ZwokRwiawXpWqqXE",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 4868
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "547 9th Ave, New York, NY 10018, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7574821,
+          "lng" : -73.99364469999999
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.7587700802915,
+            "lng" : -73.99218716970849
+          },
+          "southwest" :
+          {
+            "lat" : 40.7560721197085,
+            "lng" : -73.99488513029149
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Capizzi",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 666,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/111278392988406590798\"\u003eCapizzi\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMaewBYW955P2I4JvOADwoH5MFbvvoSbKUDqfXcEfTy9kUwsfz2_NQmF0dVBYOzi0N8Q1ENa3jOVP3RXeuSjDPnk83Z9jSVPc-0LbEhRxMhCNg_ViJKQqDOO7iZjxmLvwL3jeWT2acZ-RN46UFSFFuH_oP7RXI3Np0zoQrlGIW13Hnp9-AVHfDRnkcweOPrTgayTnr1IKnxAYMSuyXdjmpnbY0ZWTrfo9tp6QO1FVH8S6WyXJicBx56nmC-vRiOI1_reqkbbfgrnJnc6RAc_CiTK9W_mCde2P7vZKN8qzpbkMwmUz8a5aICAdHOFWRCijgqKBzVAsdPibBiR9yg1hm35pRJND77_OoVfdKUHU3b5db9LWuBak2nOgMT1mBkuhBoDADGFWxihIdIfPrn9u2kqlyKs3_w",
+          "width" : 1000
+        }
+      ],
+      "place_id" : "ChIJURgSuVJYwokRyUTyhXB9K4c",
+      "plus_code" :
+      {
+        "compound_code" : "Q244+XG New York, NY, USA",
+        "global_code" : "87G8Q244+XG"
+      },
+      "price_level" : 2,
+      "rating" : 4.6,
+      "reference" : "ChIJURgSuVJYwokRyUTyhXB9K4c",
+      "types" :
+      [
+        "bar",
+        "establishment",
+        "food",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 2479
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "33 Havemeyer St, Brooklyn, NY 11211, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7156194,
+          "lng" : -73.95347939999999
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.7169968302915,
+            "lng" : -73.95219836970848
+          },
+          "southwest" :
+          {
+            "lat" : 40.7142988697085,
+            "lng" : -73.95489633029149
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Best Pizza",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 1365,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/117589409328528194049\"\u003eGino Santaguida\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMbIuEHDsMlXCm1OFtkvKMQ3Oajai9yDc3pmx0WXnpRrRZpQBt_n1mJTP8KCFpBSvMXopXlDGFnqdkGPj3Us0GAvcQD6qSPUHONF7mthcale-O15yyWHYfRQyQQ0Hdp9BoWXKpIUPMbocsdoYTt5eFYYku1sVbw_WkryT9-xMNiqrY5Ek5pmkxu6-7e-O3jOnYNnev8wHVEJBkqelsJSYt1meW_tCdqhWRBgqq9u4D8PQ9gUchUR-kSzCMDqn9xJLocBu5jKs4AVMLxjygzU4bzbemXPpKEOwWEJe8T5Yrwkv1_aHao5UqpqTF-BTa_lBR5tfUkrQLjmWzX5XLKWT_uivWqi7671UHzsJk8TAzWr8yQcgo2vs_PxK8r06sh3kKP2MY7Vlk_BsCyZcVa_RrMBBzmGirnONo9YJ5WRI8Qs-Q",
+          "width" : 1024
+        }
+      ],
+      "place_id" : "ChIJb2B_avZZwokRAva5mKW4lVg",
+      "plus_code" :
+      {
+        "compound_code" : "P28W+6J Brooklyn, NY, USA",
+        "global_code" : "87G8P28W+6J"
+      },
+      "rating" : 4.5,
+      "reference" : "ChIJb2B_avZZwokRAva5mKW4lVg",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 2173
+    },
+    {
+      "business_status" : "OPERATIONAL",
+      "formatted_address" : "35 Orchard St, New York, NY 10002, USA",
+      "geometry" :
+      {
+        "location" :
+        {
+          "lat" : 40.7157238,
+          "lng" : -73.99161149999999
+        },
+        "viewport" :
+        {
+          "northeast" :
+          {
+            "lat" : 40.7169091302915,
+            "lng" : -73.9902612197085
+          },
+          "southwest" :
+          {
+            "lat" : 40.7142111697085,
+            "lng" : -73.99295918029151
+          }
+        }
+      },
+      "icon" : "https://maps.gstatic.com/mapfiles/place_api/icons/v1/png_71/restaurant-71.png",
+      "icon_background_color" : "#FF9E67",
+      "icon_mask_base_uri" : "https://maps.gstatic.com/mapfiles/place_api/icons/v2/restaurant_pinlet",
+      "name" : "Scarr's Pizza",
+      "opening_hours" :
+      {
+        "open_now" : true
+      },
+      "photos" :
+      [
+        {
+          "height" : 3000,
+          "html_attributions" :
+          [
+            "\u003ca href=\"https://maps.google.com/maps/contrib/106666627018761834908\"\u003eVenkata Veeramachineni\u003c/a\u003e"
+          ],
+          "photo_reference" : "Aa-ngMbG70AATOnVoXa98fpVB1FnCrK9Ks5AwkmBeKGBw4r75zRJK882wusC4FKAdVaP96FxdthfGtz2D_kAjOMiCk6Tmxaonf7QQB4C_Xfbdd1fPnB326Xm3GaZh73Ft9n_d6OgCV4ng-cki0yIUE0Ip50Eu4VtvqHPg-7ro1YtI0r8DePYcoziJniDIbSFFEfxi_TLJNv93fobEIshNw8UWp9Gl53jyaTW6zy3oRhPlzlxHSnVAJcROI6CDNrR4vI6JXtTsvD-e7NQIaCxax6VJFjw82D4H3QU_S0EG2lK2lQPLMrGyaLidG9cmvVai7SpuYBzuEkC261s49ZoX0ymzXeQzYo97qVRT8Ym_PHQNUaDp7wO4I130-URvjJ7SP1JWMqrQ_KqI92ycChBn0dK0LDlA8x9dlo",
+          "width" : 4000
+        }
+      ],
+      "place_id" : "ChIJOUqatilawokRguvFSj0wX7Y",
+      "plus_code" :
+      {
+        "compound_code" : "P285+79 New York, NY, USA",
+        "global_code" : "87G8P285+79"
+      },
+      "price_level" : 1,
+      "rating" : 4.3,
+      "reference" : "ChIJOUqatilawokRguvFSj0wX7Y",
+      "types" :
+      [
+        "establishment",
+        "food",
+        "point_of_interest",
+        "restaurant"
+      ],
+      "user_ratings_total" : 4937
+    }
+  ],
+  "status" : "OK"
+}
