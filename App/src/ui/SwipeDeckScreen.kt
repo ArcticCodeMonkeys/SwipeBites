@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import viewModel.SwipeViewModel
@@ -16,7 +17,6 @@ fun SwipeDeckScreen(
     viewModel: SwipeViewModel,
     onSwipe: (restaurantId: String, isLiked: Boolean) -> Unit
 ) {
-    // This automatically recomposes the UI whenever the deck state changes
     val uiState by viewModel.uiState.collectAsState()
 
     Box(
@@ -30,28 +30,27 @@ fun SwipeDeckScreen(
             uiState.isDeckEmpty -> {
                 Text(text = "No more restaurants in your area!")
             }
-            // 👇 Here is where the else block goes! 👇
             else -> {
-                uiState.deck.asReversed().forEachIndexed { reversedIndex, card ->
-                    val actualIndex = uiState.deck.lastIndex - reversedIndex
-                    val isTopCard = actualIndex == 0
+                // Only render top 3 cards for the stack visual
+                val visibleCards = uiState.deck.take(3).asReversed()
 
-                    RestaurantCardView(
-                        card = card,
-                        modifier = Modifier,
-                        onSwipeRight = {
-                            if (isTopCard) {
+                visibleCards.forEachIndexed { reversedIndex, card ->
+                    val isTopCard = reversedIndex == visibleCards.lastIndex
+
+                    key(card.restaurantId) {
+                        RestaurantCardView(
+                            card = card,
+                            isSwipeable = isTopCard,
+                            onSwipeRight = {
                                 onSwipe(card.restaurantId, true)
                                 viewModel.onSwipe(card.restaurantId, true)
-                            }
-                        },
-                        onSwipeLeft = {
-                            if (isTopCard) {
+                            },
+                            onSwipeLeft = {
                                 onSwipe(card.restaurantId, false)
                                 viewModel.onSwipe(card.restaurantId, false)
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }

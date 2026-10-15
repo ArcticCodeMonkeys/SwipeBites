@@ -12,46 +12,50 @@ data class SwipeUiState(
 )
 
 class SwipeViewModel {
+
+    private val _uiState = MutableStateFlow(
+        SwipeUiState(isLoading = true, isDeckEmpty = true, deck = emptyList())
+    )
+    val uiState = _uiState.asStateFlow()
+
+    /**
+     * Parse a DECK message from the server and populate the deck.
+     * Format: "DECK|id,name,priceTier,rating,distanceKm,tag1+tag2;..."
+     */
+    fun loadDeck(deckMessage: String) {
+        if (!deckMessage.startsWith("DECK|")) return
+
+        val payload = deckMessage.removePrefix("DECK|")
+        val cards = payload.split(";").mapNotNull { entry ->
+            val fields = entry.split(",")
+            if (fields.size < 6) return@mapNotNull null
+            RestaurantCard(
+                restaurantId = fields[0],
+                name = fields[1],
+                imageUrls = emptyList(),
+                priceTier = fields[2],
+                rating = fields[3].toFloatOrNull() ?: 0f,
+                distanceString = "${fields[4]} km away",
+                displayTags = fields[5].split("+")
+            )
+        }
+
+        _uiState.update {
+            SwipeUiState(
+                deck = cards,
+                isLoading = false,
+                isDeckEmpty = cards.isEmpty()
+            )
+        }
+    }
+
     fun onSwipe(restaurantId: String, isLiked: Boolean) {
         _uiState.update { currentState ->
-            // Remove the top card from the deck
             val updatedDeck = currentState.deck.drop(1)
-
             currentState.copy(
                 deck = updatedDeck,
                 isDeckEmpty = updatedDeck.isEmpty()
             )
         }
     }
-
-    // Replace the empty MutableStateFlow with this dummy data initialization
-    // This will be replaced once the backend + database is ready to go
-    private val _uiState = MutableStateFlow(
-        SwipeUiState(
-            isLoading = false,
-            isDeckEmpty = false,
-            deck = listOf(
-                RestaurantCard(
-                    restaurantId = "123",
-                    name = "Kinkaku Izakaya",
-                    imageUrls = listOf("https://images.unsplash.com/photo-1579871494447-9811cf80d66c?q=80&w=1000"),
-                    priceTier = "$$",
-                    rating = 4.8f,
-                    distanceString = "2.1 km away",
-                    displayTags = listOf("Sushi", "Japanese")
-                ),
-                RestaurantCard(
-                    restaurantId = "456",
-                    name = "Su&Shi",
-                    imageUrls = listOf("https://images.unsplash.com/photo-1579871494447-9811cf80d66c?q=80&w=1000"),
-                    priceTier = "$$",
-                    rating = 4.4f,
-                    distanceString = "3.2 km away",
-                    displayTags = listOf("Sushi", "Japanese")
-                )
-            )
-        )
-    )
-
-    val uiState = _uiState.asStateFlow()
 }

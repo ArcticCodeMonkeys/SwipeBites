@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -29,18 +30,57 @@ import kotlinx.coroutines.launch
 @Composable
 fun RestaurantCardView(
     card: RestaurantCard,
+    isSwipeable: Boolean = true,
     modifier: Modifier = Modifier,
     onSwipeLeft: () -> Unit = {},
     onSwipeRight: () -> Unit = {}
 ) {
-    // Coroutine scope is required to launch animations in the background
     val coroutineScope = rememberCoroutineScope()
-
-    // Upgraded to Animatable for smooth fix
     val swipeOffset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
 
-    // The X-axis pixel boundary that counts as a definitive swipe
-    val swipeThreshold = 400f
+    // rememberUpdatedState keeps the lambda references fresh across recompositions
+    // so pointerInput always calls the latest callback
+    val currentOnSwipeRight = rememberUpdatedState(onSwipeRight)
+    val currentOnSwipeLeft = rememberUpdatedState(onSwipeLeft)
+
+    val swipeThreshold = 150f
+
+    val swipeModifier = if (isSwipeable) {
+        Modifier.pointerInput(card.restaurantId) {
+            detectDragGestures(
+                onDragEnd = {
+                    coroutineScope.launch {
+                        if (swipeOffset.value.x > swipeThreshold) {
+                            swipeOffset.animateTo(
+                                targetValue = Offset(2000f, swipeOffset.value.y),
+                                animationSpec = tween(durationMillis = 250)
+                            )
+                            currentOnSwipeRight.value()
+                        } else if (swipeOffset.value.x < -swipeThreshold) {
+                            swipeOffset.animateTo(
+                                targetValue = Offset(-2000f, swipeOffset.value.y),
+                                animationSpec = tween(durationMillis = 250)
+                            )
+                            currentOnSwipeLeft.value()
+                        } else {
+                            swipeOffset.animateTo(
+                                targetValue = Offset.Zero,
+                                animationSpec = tween(durationMillis = 300)
+                            )
+                        }
+                    }
+                },
+                onDrag = { change, dragAmount ->
+                    change.consume()
+                    coroutineScope.launch {
+                        swipeOffset.snapTo(swipeOffset.value + dragAmount)
+                    }
+                }
+            )
+        }
+    } else {
+        Modifier
+    }
 
     Card(
         modifier = modifier
@@ -50,45 +90,10 @@ fun RestaurantCardView(
             .graphicsLayer {
                 translationX = swipeOffset.value.x
                 translationY = swipeOffset.value.y
-                rotationZ = swipeOffset.value.x / 20f
+                rotationZ = swipeOffset.value.x / 40f
+                alpha = (1f - (kotlin.math.abs(swipeOffset.value.x) / 2000f)).coerceIn(0f, 1f)
             }
-            .pointerInput(Unit) {
-                detectDragGestures(
-                    onDragEnd = {
-                        coroutineScope.launch {
-                            // The Math: Did they drag it far enough?
-                            if (swipeOffset.value.x > swipeThreshold) {
-                                // Right Swipe - Animate off-screen to the right
-                                swipeOffset.animateTo(
-                                    targetValue = Offset(1000f, swipeOffset.value.y),
-                                    animationSpec = tween(durationMillis = 300)
-                                )
-                                onSwipeRight()
-                            } else if (swipeOffset.value.x < -swipeThreshold) {
-                                // Left Swipe - Animate off-screen to the left
-                                swipeOffset.animateTo(
-                                    targetValue = Offset(-1000f, swipeOffset.value.y),
-                                    animationSpec = tween(durationMillis = 300)
-                                )
-                                onSwipeLeft()
-                            } else {
-                                // Snap Back - Animate back to the origin
-                                swipeOffset.animateTo(
-                                    targetValue = Offset.Zero,
-                                    animationSpec = tween(durationMillis = 400)
-                                )
-                            }
-                        }
-                    },
-                    onDrag = { change, dragAmount ->
-                        change.consume()
-                        coroutineScope.launch {
-                            // Instantly track the finger during the active drag
-                            swipeOffset.snapTo(swipeOffset.value + dragAmount)
-                        }
-                    }
-                )
-            },
+            .then(swipeModifier),
         shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
