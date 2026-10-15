@@ -2,6 +2,9 @@ product:
   type: kmp/lib
   platforms: [jvm, android, iosArm64, iosSimulatorArm64]
 
+plugins:
+  build-config: enabled
+
 dependencies:
   - io.github.jan-tennert.supabase:auth-kt:3.8.0
   - io.github.jan-tennert.supabase:postgrest-kt:3.8.0

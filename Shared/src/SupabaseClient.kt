@@ -17,8 +17,8 @@ data class Profile(
 )
 
 val supabase = createSupabaseClient(
-    supabaseUrl = supabaseUrl(),
-    supabaseKey = supabasePublishableKey()
+    supabaseUrl = Secrets.supabaseUrl,
+    supabaseKey = Secrets.supabasePublishableKey
 ) {
     install(Auth)
     install(Postgrest)
