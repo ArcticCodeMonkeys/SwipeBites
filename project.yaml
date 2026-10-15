@@ -3,3 +3,7 @@ modules:
   - DesktopApp
   - Server
   - Shared
+  - build-config
+
+plugins:
+  - ./build-config

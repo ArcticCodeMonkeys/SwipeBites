@@ -22,13 +22,15 @@ import viewModel.SwipeViewModel
 @Composable
 fun App() {
     var sessionId by remember { mutableStateOf("") }
-    var username by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Disconnected") }
     var connected by remember { mutableStateOf(false) }
+    var showAuthScreen by remember { mutableStateOf(true) }
+    var profile by remember { mutableStateOf<Profile?>(null) }
 
     val scope = rememberCoroutineScope()
     val client = remember { NetworkClient("ws://localhost:8080") }
     val swipeViewModel = remember { SwipeViewModel() }
+    val currentProfile = profile
 
     MaterialTheme {
         if (connected) {
@@ -46,17 +48,38 @@ fun App() {
                     }
                 }
             )
+        } else if (showAuthScreen || currentProfile == null) {
+            AuthScreen(
+                status = status,
+                onGoogleSignIn = {
+                    scope.launch {
+                        try {
+                            status = "Opening Google sign-in..."
+                            signInWithGoogle()
+                            profile = loadCurrentProfile()
+                            showAuthScreen = false
+                            status = "Signed in as ${profile?.username ?: profile?.id}"
+                        } catch (e: Exception) {
+                            status = "Google sign-in failed: ${e.message}"
+                        }
+                    }
+                }
+            )
         } else {
             JoinScreen(
                 sessionId = sessionId,
-                username = username,
+                profile = currentProfile,
                 status = status,
                 onSessionIdChange = { sessionId = it },
-                onUsernameChange = { username = it },
                 onJoin = {
                     scope.launch {
-                        if (sessionId.isBlank() || username.isBlank()) {
-                            status = "Session ID and username are required"
+                        val username = profile?.username
+                        if (sessionId.isBlank()) {
+                            status = "Session ID is required"
+                            return@launch
+                        }
+                        if (username.isNullOrBlank()) {
+                            status = "Your profile does not have a username"
                             return@launch
                         }
 
@@ -78,11 +101,52 @@ fun App() {
 @Composable
 private fun JoinScreen(
     sessionId: String,
-    username: String,
+    profile: Profile,
     status: String,
     onSessionIdChange: (String) -> Unit,
-    onUsernameChange: (String) -> Unit,
     onJoin: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "SwipeBites",
+            style = MaterialTheme.typography.headlineLarge
+        )
+
+        Text(
+            text = "Signed in as ${profile.username ?: profile.id}",
+            modifier = Modifier.padding(16.dp)
+        )
+
+        Text(
+            text = status,
+            modifier = Modifier.padding(bottom = 12.dp)
+        )
+
+        TextField(
+            value = sessionId,
+            onValueChange = onSessionIdChange,
+            label = { Text("Session ID") }
+        )
+
+        Button(
+            onClick = onJoin,
+            modifier = Modifier.padding(top = 16.dp)
+        ) {
+            Text("Join session")
+        }
+    }
+}
+
+@Composable
+private fun AuthScreen(
+    status: String,
+    onGoogleSignIn: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -101,24 +165,8 @@ private fun JoinScreen(
             modifier = Modifier.padding(16.dp)
         )
 
-        TextField(
-            value = sessionId,
-            onValueChange = onSessionIdChange,
-            label = { Text("Session ID") }
-        )
-
-        TextField(
-            value = username,
-            onValueChange = onUsernameChange,
-            label = { Text("Username") },
-            modifier = Modifier.padding(top = 12.dp)
-        )
-
-        Button(
-            onClick = onJoin,
-            modifier = Modifier.padding(top = 16.dp)
-        ) {
-            Text("Join session")
+        Button(onClick = onGoogleSignIn) {
+            Text("Continue with Google")
         }
     }
 }

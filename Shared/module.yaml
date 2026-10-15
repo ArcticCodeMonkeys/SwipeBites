@@ -1,3 +1,24 @@
 product:
   type: kmp/lib
   platforms: [jvm, android, iosArm64, iosSimulatorArm64]
+
+plugins:
+  build-config: enabled
+
+dependencies:
+  - io.github.jan-tennert.supabase:auth-kt:3.8.0
+  - io.github.jan-tennert.supabase:postgrest-kt:3.8.0
+  - io.ktor:ktor-client-core:3.5.2
+  - org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0
+
+dependencies@jvm:
+  - io.ktor:ktor-client-cio:3.5.2
+
+dependencies@android:
+  - io.ktor:ktor-client-cio:3.5.2
+
+dependencies@iosArm64:
+  - io.ktor:ktor-client-darwin:3.5.2
+
+dependencies@iosSimulatorArm64:
+  - io.ktor:ktor-client-darwin:3.5.2

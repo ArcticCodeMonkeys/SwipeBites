@@ -1,0 +1,10 @@
+tasks:
+  generate:
+    action: !generateSecrets
+      envFile: ${project.rootDir}/.env
+      generatedSourceDir: ${taskOutputDir}
+
+generated:
+  sources:
+    - language: kotlin
+      directory: ${tasks.generate.action.generatedSourceDir}
