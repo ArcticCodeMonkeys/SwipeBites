@@ -88,6 +88,24 @@ fun App() {
                             client.connect(sessionId.trim(), username.trim())
                             connected = true
                             status = "Connected!"
+
+                            // Listen for server messages in background
+                            scope.launch {
+                                try {
+                                    while (connected) {
+                                        val msg = client.receive() ?: continue
+                                        when {
+                                            msg.startsWith("DECK|") -> swipeViewModel.loadDeck(msg)
+                                            msg.startsWith("MATCH|") -> {
+                                                // TODO: handle match notification
+                                            }
+                                        }
+                                    }
+                                } catch (e: Exception) {
+                                    connected = false
+                                    status = "Connection lost: ${e.message}"
+                                }
+                            }
                         } catch (e: Exception) {
                             status = "Connection failed: ${e.message}"
                         }

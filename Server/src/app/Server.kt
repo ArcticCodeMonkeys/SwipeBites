@@ -9,10 +9,10 @@ fun Application.module() {
     install(WebSockets)
 
     val sessionManager = SessionManager()
+    val recommendationEngine = RecommendationEngine()
     val testSession = sessionManager.createSession()
 
     println("Test session created: ${testSession.id}")
-
 
     routing {
         webSocket("/session/{id}") {
@@ -46,8 +46,26 @@ fun Application.module() {
                                     "User $userId ($joinedUsername) joined session $sessionId. " +
                                         "Users: ${sessionManager.listUsers(session)}"
                                 )
+
+                                // Generate deck on first join, send to this user
+                                if (session.deck.isEmpty()) {
+                                    session.deck = recommendationEngine.generateDeck(
+                                        RestaurantData.allRestaurants()
+                                    )
+                                }
+                                send(encodeDeck(session.deck))
+
                             } else {
-                                println("Received from $userId in session $sessionId: $message")
+                                // Parse structured messages
+                                val parts = message.split("|")
+                                if (parts.size == 3 && parts[0] == "SWIPE") {
+                                    val restaurantId = parts[1]
+                                    val liked = parts[2] == "RIGHT"
+                                    session.recordSwipe(userId!!, restaurantId, liked)
+                                    println("Swipe recorded: user=$userId restaurant=$restaurantId liked=$liked")
+                                } else {
+                                    println("Received from $userId in session $sessionId: $message")
+                                }
                             }
                         } else -> {}
                     }
@@ -63,6 +81,13 @@ fun Application.module() {
             }
         }
     }
+}
+
+private fun encodeDeck(deck: List<Restaurant>): String {
+    val restaurants = deck.joinToString(";") { r ->
+        "${r.id},${r.name},${r.priceTier},${r.rating},${r.distanceKm},${r.cuisineTags.joinToString("+")}"
+    }
+    return "DECK|$restaurants"
 }
 
 fun main() {
