@@ -12,3 +12,5 @@
 .ai
 /build
 .env
+GEMINI.md
+scripts/*.json

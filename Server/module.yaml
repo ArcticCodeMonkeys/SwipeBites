@@ -3,6 +3,8 @@ product: jvm/app
 settings:
   jvm:
     mainClass: ServerKt
+  kotlin:
+    serialization: json
 
 dependencies:
   - //Shared
@@ -11,3 +13,10 @@ dependencies@jvm:
   - io.ktor:ktor-server-core-jvm:3.5.2
   - io.ktor:ktor-server-websockets-jvm:3.5.2
   - io.ktor:ktor-server-cio-jvm:3.5.2
+
+  # Ktor Client Engine (required by Supabase to make requests)
+  - io.ktor:ktor-client-cio-jvm:3.5.2
+
+  # Supabase Kotlin SDK
+  - io.github.jan-tennert.supabase:postgrest-kt:3.8.0
+  - io.github.jan-tennert.supabase:auth-kt:3.8.0

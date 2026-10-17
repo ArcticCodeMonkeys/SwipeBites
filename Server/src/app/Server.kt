@@ -1,12 +1,76 @@
+import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.auth.Auth
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import io.ktor.server.application.*
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
 import io.ktor.server.engine.*
 import io.ktor.server.cio.*
+import io.ktor.server.response.respondText
 import io.ktor.websocket.*
+import java.io.File
+
+// Data class matching the Locations schema
+@Serializable
+data class Location(
+    val id: String? = null, // Nullable because Supabase generates the UUID
+    val name: String,
+    val photo_url: String?,
+    val address: String?,
+    val latitude: Double?,
+    val longitude: Double?,
+    val price_level: String? = null,
+    val rating: Float? = null,
+    val hours_of_operation: List<String>? = null,
+    val cuisine_tags: List<String>?,
+    val dietary_flags: List<String>?
+)
+
+private fun getEnv(vararg keys: String): String {
+    for (key in keys) {
+        val envValue = System.getenv(key)
+        if (!envValue.isNullOrBlank()) {
+            return envValue
+        }
+    }
+
+    var dir: File? = File(System.getProperty("user.dir")).canonicalFile
+    while (dir != null) {
+        val envFile = File(dir, ".env")
+        if (envFile.isFile) {
+            val lines = envFile.readLines()
+            for (line in lines) {
+                val trimmed = line.trim()
+                if (trimmed.isEmpty() || trimmed.startsWith("#") || '=' !in trimmed) continue
+                val fileKey = trimmed.substringBefore('=').trim()
+                val fileValue = trimmed.substringAfter('=').trim().trim('"', '\'')
+                if (fileKey in keys && fileValue.isNotBlank()) {
+                    return fileValue
+                }
+            }
+        }
+        dir = dir.parentFile
+    }
+
+    error("Missing environment variable: none of [${keys.joinToString()}] were found in system environment or .env")
+}
 
 fun Application.module() {
     install(WebSockets)
+
+    val supabaseUrl = getEnv("supabase-url", "SUPABASE_URL")
+    val supabaseKey = getEnv("supabase-service-role-key", "SUPABASE_SERVICE_ROLE_KEY", "supabase-key", "SUPABASE_KEY")
+
+    val supabase = createSupabaseClient(
+        supabaseUrl = supabaseUrl,
+        supabaseKey = supabaseKey
+    ) {
+        install(Postgrest)
+        install(Auth)
+    }
 
     val sessionManager = SessionManager()
     val recommendationEngine = RecommendationEngine()
@@ -15,6 +79,31 @@ fun Application.module() {
     println("Test session created: ${testSession.id}")
 
     routing {
+
+        // Fetch from the 'locations' table
+        get("/locations") {
+            val locations = supabase.from("locations").select().decodeList<Location>()
+            call.respondText(locations.toString())
+        }
+
+        // Bulk seed from scripts/kw_restaurants.json
+        get("/seed") {
+            try {
+                val candidateFiles = listOf(
+                    File("scripts/kw_restaurants.json"),
+                    File("../scripts/kw_restaurants.json")
+                )
+                val jsonFile = candidateFiles.firstOrNull { it.isFile }
+                    ?: return@get call.respondText("Error: scripts/kw_restaurants.json not found")
+
+                val items = Json.decodeFromString<List<Location>>(jsonFile.readText())
+                supabase.from("locations").insert(items)
+                call.respondText("Successfully seeded ${items.size} locations into Supabase!")
+            } catch (e: Exception) {
+                call.respondText("Error seeding database: ${e.message}")
+            }
+        }
+
         webSocket("/session/{id}") {
             val sessionId =
                 call.parameters["id"]
