@@ -52,6 +52,11 @@ private fun Location.toRestaurantOrNull(): Restaurant? {
     )
 }
 
+/** Send a typed Message as JSON over the WebSocket. */
+private suspend fun DefaultWebSocketServerSession.sendMessage(message: Message) {
+    send(Message.encode(message))
+}
+
 fun Application.module() {
     install(WebSockets)
 
@@ -87,7 +92,6 @@ fun Application.module() {
             }
         }
 
-        // Bulk seed from scripts/kw_restaurants.json
         get("/seed") {
             try {
                 val candidateFiles = listOf(
@@ -126,60 +130,70 @@ fun Application.module() {
                 for (frame in incoming) {
                     when (frame) {
                         is Frame.Text -> {
-                            val message = frame.readText()
-                            if (userId == null) {
-                                val joinedUsername = message.trim()
-                                if (joinedUsername.isEmpty()) {
-                                    send("Username is required to join the session")
-                                    return@webSocket
-                                }
+                            val message = try {
+                                Message.decode(frame.readText())
+                            } catch (e: Exception) {
+                                println("Malformed message from session $sessionId: ${e.message}")
+                                continue
+                            }
 
-                                username = joinedUsername
-                                userId = sessionManager.addUser(session, joinedUsername)
-                                println(
-                                    "User $userId ($joinedUsername) joined session $sessionId. " +
-                                        "Users: ${sessionManager.listUsers(session)}"
-                                )
+                            when (message) {
+                                is Message.Join -> {
+                                    if (userId != null) continue // already joined
 
-                                // Generate deck on first join, send to this user
-                                // TODO: accept user lat/lng from client; default to UW campus
-                                val userLat = 43.4735
-                                val userLng = -80.5365
-                                if (session.deck.isEmpty()) {
-                                    val restaurants = try {
-                                        supabase.from("locations")
-                                            .select()
-                                            .decodeList<Location>()
-                                            .mapNotNull { it.toRestaurantOrNull() }
-                                    } catch (e: Exception) {
-                                        send("ERROR|Unable to load restaurants: ${e.message}")
-                                        null
+                                    if (message.username.isBlank()) {
+                                        sendMessage(Message.Error(reason = "Username is required to join the session"))
+                                        return@webSocket
                                     }
-                                    if (restaurants.isNullOrEmpty()) {
-                                        if (restaurants != null) {
-                                            send("ERROR|No valid restaurants are available")
+
+                                    username = message.username
+                                    userId = sessionManager.addUser(session, message.username)
+                                    println(
+                                        "User $userId (${message.username}) joined session $sessionId. " +
+                                            "Users: ${sessionManager.listUsers(session)}"
+                                    )
+
+                                    // Generate deck on first join, send to this user
+                                    // TODO: accept user lat/lng from client; default to UW campus
+                                    val userLat = 43.4735
+                                    val userLng = -80.5365
+                                    if (session.deck.isEmpty()) {
+                                        val restaurants = try {
+                                            supabase.from("locations")
+                                                .select()
+                                                .decodeList<Location>()
+                                                .mapNotNull { it.toRestaurantOrNull() }
+                                        } catch (e: Exception) {
+                                            sendMessage(Message.Error(reason = "Unable to load restaurants: ${e.message}"))
+                                            null
+                                        }
+                                        if (restaurants.isNullOrEmpty()) {
+                                            if (restaurants != null) {
+                                                sendMessage(Message.Error(reason = "No valid restaurants are available"))
+                                            }
+                                        } else {
+                                            session.deck = recommendationEngine.generateDeck(
+                                                restaurants,
+                                                userLat, userLng
+                                            )
+                                            sendMessage(buildDeckDelivery(session.deck, userLat, userLng))
                                         }
                                     } else {
-                                        session.deck = recommendationEngine.generateDeck(
-                                            restaurants,
-                                            userLat, userLng
-                                        )
-                                        send(encodeDeck(session.deck, userLat, userLng))
+                                        sendMessage(buildDeckDelivery(session.deck, userLat, userLng))
                                     }
-                                } else {
-                                    send(encodeDeck(session.deck, userLat, userLng))
                                 }
 
-                            } else {
-                                // Parse structured messages
-                                val parts = message.split("|")
-                                if (parts.size == 3 && parts[0] == "SWIPE") {
-                                    val restaurantId = parts[1]
-                                    val liked = parts[2] == "RIGHT"
-                                    session.recordSwipe(userId, restaurantId, liked)
-                                    println("Swipe recorded: user=$userId restaurant=$restaurantId liked=$liked")
-                                } else {
-                                    println("Received from $userId in session $sessionId: $message")
+                                is Message.Swipe -> {
+                                    val uid = userId ?: continue // must join first
+                                    session.recordSwipe(uid, message.restaurantId, message.liked)
+                                    println("Swipe recorded: user=$uid restaurant=${message.restaurantId} liked=${message.liked}")
+                                }
+
+                                // Server doesn't expect to receive these from clients
+                                is Message.DeckDelivery,
+                                is Message.MatchFound,
+                                is Message.Error -> {
+                                    println("Unexpected server-bound message type from $userId in session $sessionId")
                                 }
                             }
                         } else -> {}
@@ -198,13 +212,20 @@ fun Application.module() {
     }
 }
 
-private fun encodeDeck(deck: List<Restaurant>, userLat: Double, userLng: Double): String {
-    val restaurants = deck.joinToString(";") { r ->
+private fun buildDeckDelivery(deck: List<Restaurant>, userLat: Double, userLng: Double): Message.DeckDelivery {
+    val restaurants = deck.map { r ->
         val distKm = haversineKm(userLat, userLng, r.latitude, r.longitude)
-        val distStr = "%.1f".format(distKm)
-        "${r.id},${r.name},${r.priceLevel},${r.rating},${distStr},${r.cuisineTags.joinToString("+")}"
+        DeckRestaurant(
+            id = r.id,
+            name = r.name,
+            priceLevel = r.priceLevel,
+            rating = r.rating,
+            distanceKm = "%.1f".format(distKm),
+            cuisineTags = r.cuisineTags,
+            photoUrl = r.photoUrl
+        )
     }
-    return "DECK|$restaurants"
+    return Message.DeckDelivery(restaurants = restaurants)
 }
 
 private fun haversineKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {

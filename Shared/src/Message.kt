@@ -1,15 +1,77 @@
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
+
+private val messageJson = Json { ignoreUnknownKeys = true }
+
+/**
+ * Typed WebSocket protocol for client <-> server communication.
+ *
+ * Each subtype maps to a specific protocol event. Messages are serialized
+ * as JSON over the WebSocket text frames.
+ */
+@Serializable
 sealed interface Message {
-    data class JoinSession (
-        val userId: String,
-        val userName: String,
+
+    // ── Client → Server ─────────────────────────────────────
+
+    /** First message a client sends after connecting. */
+    @Serializable
+    @SerialName("join")
+    data class Join(
+        val username: String
     ) : Message
 
-    data class LeaveSession (
-        val userId: String
+    /** Client swiped on a restaurant. */
+    @Serializable
+    @SerialName("swipe")
+    data class Swipe(
+        val restaurantId: String,
+        val liked: Boolean
     ) : Message
 
-    data class Send (
-        val userId: String,
-        val content: String
+    // ── Server → Client ─────────────────────────────────────
+
+    /** Delivers the ranked restaurant deck after joining. */
+    @Serializable
+    @SerialName("deck")
+    data class DeckDelivery(
+        val restaurants: List<DeckRestaurant>
     ) : Message
+
+    /** All users in the session agreed on a restaurant. */
+    @Serializable
+    @SerialName("match")
+    data class MatchFound(
+        val restaurantId: String,
+        val restaurantName: String
+    ) : Message
+
+    /** Server-side error. */
+    @Serializable
+    @SerialName("error")
+    data class Error(
+        val reason: String
+    ) : Message
+
+    companion object {
+        fun encode(message: Message): String =
+            messageJson.encodeToString(message)
+
+        fun decode(text: String): Message =
+            messageJson.decodeFromString(text)
+    }
 }
+
+/** Restaurant data as sent over the wire in a DeckDelivery. */
+@Serializable
+data class DeckRestaurant(
+    val id: String,
+    val name: String,
+    val priceLevel: String,
+    val rating: Float,
+    val distanceKm: String,
+    val cuisineTags: List<String>,
+    val photoUrl: String? = null
+)

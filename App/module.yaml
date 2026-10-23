@@ -12,6 +12,10 @@ dependencies:
   - io.ktor:ktor-client-websockets:3.5.2
   - io.ktor:ktor-client-cio:3.5.2
 
+  # Image loading (pinned to 3.4.0 for Compose 1.11.x compatibility)
+  - io.coil-kt.coil3:coil-compose:3.4.0
+  - io.coil-kt.coil3:coil-network-ktor3:3.4.0
+
 settings:
   compose:
     enabled: true

@@ -18,28 +18,32 @@ class NetworkClient(
         println("Connecting to $url")
 
         session = client.webSocketSession(url)
-        send(username)
+        sendMessage(Message.Join(username = username))
 
         println("Connected!")
     }
 
-    suspend fun send(message: String) {
+    suspend fun sendMessage(message: Message) {
         val currentSession =
             session ?: error("Not connected to a session")
 
-        currentSession.send(message)
+        currentSession.send(Message.encode(message))
     }
 
-    suspend fun receive(): String? {
+    suspend fun receiveMessage(): Message? {
         val currentSession =
             session ?: error("Not connected to a session")
 
         while (true) {
             when (val frame = currentSession.incoming.receive()) {
                 is Frame.Text -> {
-                    return frame.readText()
+                    return try {
+                        Message.decode(frame.readText())
+                    } catch (e: Exception) {
+                        println("Failed to decode server message: ${e.message}")
+                        null
+                    }
                 }
-
                 else -> {}
             }
         }

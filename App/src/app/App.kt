@@ -39,8 +39,10 @@ fun App() {
                 onSwipe = { restaurantId, isLiked ->
                     scope.launch {
                         try {
-                            val direction = if (isLiked) "RIGHT" else "LEFT"
-                            client.send("SWIPE|$restaurantId|$direction")
+                            client.sendMessage(Message.Swipe(
+                                restaurantId = restaurantId,
+                                liked = isLiked
+                            ))
                         } catch (e: Exception) {
                             connected = false
                             status = "Send failed: ${e.message}"
@@ -58,7 +60,7 @@ fun App() {
                             signInWithGoogle()
                             profile = loadCurrentProfile()
                             showAuthScreen = false
-                            status = "Signed in as ${profile?.username ?: profile?.id}"
+                            status = ""
                         } catch (e: Exception) {
                             status = "Google sign-in failed: ${e.message}"
                         }
@@ -93,16 +95,18 @@ fun App() {
                             scope.launch {
                                 try {
                                     while (connected) {
-                                        val msg = client.receive() ?: continue
-                                        when {
-                                            msg.startsWith("DECK|") -> swipeViewModel.loadDeck(msg)
-                                            msg.startsWith("ERROR|") -> {
+                                        when (val msg = client.receiveMessage() ?: continue) {
+                                            is Message.DeckDelivery -> swipeViewModel.loadDeck(msg.restaurants)
+                                            is Message.Error -> {
                                                 connected = false
-                                                status = msg.removePrefix("ERROR|")
+                                                status = msg.reason
                                             }
-                                            msg.startsWith("MATCH|") -> {
-                                                // TODO: handle match notification
+                                            is Message.MatchFound -> {
+                                                // TODO: navigate to MatchFoundScreen
                                             }
+                                            // Client doesn't expect to receive these
+                                            is Message.Join,
+                                            is Message.Swipe -> {}
                                         }
                                     }
                                 } catch (e: Exception) {
