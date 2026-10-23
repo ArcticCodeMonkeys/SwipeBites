@@ -1,4 +1,4 @@
-package com.example.cs346_project.ui
+package ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.cs346_project.model.RestaurantCard
+import model.RestaurantCard
 
 @Composable
 fun MatchFoundScreen(
