@@ -15,4 +15,9 @@ This first release delivers the core SwipeBites experience:
 - Synchronized swipe tracking that announces a match when every participant likes the same restaurant.
 - Desktop executable JAR packaging for distribution.
 
-See the [GitLab issues list](https://git.uwaterloo.ca/cereid/SwipeBites/-/issues) for related work. The packaged desktop installer should be attached to this Wiki page.
+See the [GitLab issues list](https://git.uwaterloo.ca/cereid/SwipeBites/-/issues) for related work.
+
+## Installers
+
+- `SwipeBites-0.2.dmg` - macOS desktop client
+- `SwipeBites-Server-0.2.dmg` - macOS server service
