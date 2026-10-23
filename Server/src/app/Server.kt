@@ -57,6 +57,7 @@ private fun getEnv(vararg keys: String): String {
 
     error("Missing environment variable: none of [${keys.joinToString()}] were found in system environment or .env")
 }
+import kotlin.math.*
 
 fun Application.module() {
     install(WebSockets)
@@ -137,12 +138,16 @@ fun Application.module() {
                                 )
 
                                 // Generate deck on first join, send to this user
+                                // TODO: accept user lat/lng from client; default to UW campus
+                                val userLat = 43.4735
+                                val userLng = -80.5365
                                 if (session.deck.isEmpty()) {
                                     session.deck = recommendationEngine.generateDeck(
-                                        RestaurantData.allRestaurants()
+                                        RestaurantData.allRestaurants(),
+                                        userLat, userLng
                                     )
                                 }
-                                send(encodeDeck(session.deck))
+                                send(encodeDeck(session.deck, userLat, userLng))
 
                             } else {
                                 // Parse structured messages
@@ -172,11 +177,22 @@ fun Application.module() {
     }
 }
 
-private fun encodeDeck(deck: List<Restaurant>): String {
+private fun encodeDeck(deck: List<Restaurant>, userLat: Double, userLng: Double): String {
     val restaurants = deck.joinToString(";") { r ->
-        "${r.id},${r.name},${r.priceTier},${r.rating},${r.distanceKm},${r.cuisineTags.joinToString("+")}"
+        val distKm = haversineKm(userLat, userLng, r.latitude, r.longitude)
+        val distStr = "%.1f".format(distKm)
+        "${r.id},${r.name},${r.priceLevel},${r.rating},${distStr},${r.cuisineTags.joinToString("+")}"
     }
     return "DECK|$restaurants"
+}
+
+private fun haversineKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
+    val dLat = Math.toRadians(lat2 - lat1)
+    val dLng = Math.toRadians(lng2 - lng1)
+    val a = sin(dLat / 2).pow(2) +
+            cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLng / 2).pow(2)
+    val c = 2 * asin(sqrt(a))
+    return 6371.0 * c
 }
 
 fun main() {
