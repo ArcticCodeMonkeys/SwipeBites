@@ -96,6 +96,10 @@ fun App() {
                                         val msg = client.receive() ?: continue
                                         when {
                                             msg.startsWith("DECK|") -> swipeViewModel.loadDeck(msg)
+                                            msg.startsWith("ERROR|") -> {
+                                                connected = false
+                                                status = msg.removePrefix("ERROR|")
+                                            }
                                             msg.startsWith("MATCH|") -> {
                                                 // TODO: handle match notification
                                             }

@@ -6,6 +6,9 @@ settings:
   kotlin:
     serialization: json
 
+plugins:
+  build-config: enabled
+
 dependencies:
   - //Shared
 

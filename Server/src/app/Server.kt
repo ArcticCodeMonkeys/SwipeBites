@@ -1,73 +1,63 @@
-import io.github.jan.supabase.createSupabaseClient
-import io.github.jan.supabase.postgrest.Postgrest
-import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.auth.Auth
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.*
+import io.ktor.server.cio.*
+import io.ktor.server.engine.*
+import io.ktor.server.response.respondText
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
-import io.ktor.server.engine.*
-import io.ktor.server.cio.*
-import io.ktor.server.response.respondText
 import io.ktor.websocket.*
+import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.postgrest.from
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
 import java.io.File
+import kotlin.math.*
 
-// Data class matching the Locations schema
 @Serializable
 data class Location(
-    val id: String? = null, // Nullable because Supabase generates the UUID
-    val name: String,
-    val photo_url: String?,
-    val address: String?,
-    val latitude: Double?,
-    val longitude: Double?,
+    val id: String? = null,
+    val name: String = "",
+    val photo_url: String? = null,
+    val address: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
     val price_level: String? = null,
     val rating: Float? = null,
     val hours_of_operation: List<String>? = null,
-    val cuisine_tags: List<String>?,
-    val dietary_flags: List<String>?
+    val cuisine_tags: List<String>? = null,
+    val dietary_flags: List<String>? = null
 )
 
-private fun getEnv(vararg keys: String): String {
-    for (key in keys) {
-        val envValue = System.getenv(key)
-        if (!envValue.isNullOrBlank()) {
-            return envValue
-        }
-    }
+private fun Location.toRestaurantOrNull(): Restaurant? {
+    val restaurantId = id ?: return null
+    val restaurantLatitude = latitude ?: return null
+    val restaurantLongitude = longitude ?: return null
+    if (name.isBlank()) return null
 
-    var dir: File? = File(System.getProperty("user.dir")).canonicalFile
-    while (dir != null) {
-        val envFile = File(dir, ".env")
-        if (envFile.isFile) {
-            val lines = envFile.readLines()
-            for (line in lines) {
-                val trimmed = line.trim()
-                if (trimmed.isEmpty() || trimmed.startsWith("#") || '=' !in trimmed) continue
-                val fileKey = trimmed.substringBefore('=').trim()
-                val fileValue = trimmed.substringAfter('=').trim().trim('"', '\'')
-                if (fileKey in keys && fileValue.isNotBlank()) {
-                    return fileValue
-                }
-            }
-        }
-        dir = dir.parentFile
-    }
-
-    error("Missing environment variable: none of [${keys.joinToString()}] were found in system environment or .env")
+    return Restaurant(
+        id = restaurantId,
+        name = name,
+        rating = rating ?: 0f,
+        priceLevel = price_level ?: "$$",
+        latitude = restaurantLatitude,
+        longitude = restaurantLongitude,
+        cuisineTags = cuisine_tags.orEmpty(),
+        dietaryFlags = dietary_flags.orEmpty(),
+        photoUrl = photo_url,
+        address = address
+    )
 }
-import kotlin.math.*
 
 fun Application.module() {
     install(WebSockets)
 
-    val supabaseUrl = getEnv("supabase-url", "SUPABASE_URL")
-    val supabaseKey = getEnv("supabase-service-role-key", "SUPABASE_SERVICE_ROLE_KEY", "supabase-key", "SUPABASE_KEY")
-
     val supabase = createSupabaseClient(
-        supabaseUrl = supabaseUrl,
-        supabaseKey = supabaseKey
+        supabaseUrl = Secrets.supabaseUrl,
+        supabaseKey = Secrets.supabasePublishableKey
     ) {
         install(Postgrest)
         install(Auth)
@@ -81,10 +71,20 @@ fun Application.module() {
 
     routing {
 
-        // Fetch from the 'locations' table
         get("/locations") {
-            val locations = supabase.from("locations").select().decodeList<Location>()
-            call.respondText(locations.toString())
+            try {
+                val locations = supabase.from("locations").select().decodeList<Location>()
+                call.respondText(
+                    Json.encodeToString(locations),
+                    ContentType.Application.Json
+                )
+            } catch (e: Exception) {
+                call.respondText(
+                    "Unable to load locations: ${e.message}",
+                    ContentType.Text.Plain,
+                    HttpStatusCode.InternalServerError
+                )
+            }
         }
 
         // Bulk seed from scripts/kw_restaurants.json
@@ -101,7 +101,11 @@ fun Application.module() {
                 supabase.from("locations").insert(items)
                 call.respondText("Successfully seeded ${items.size} locations into Supabase!")
             } catch (e: Exception) {
-                call.respondText("Error seeding database: ${e.message}")
+                call.respondText(
+                    "Error seeding database: ${e.message}",
+                    ContentType.Text.Plain,
+                    HttpStatusCode.InternalServerError
+                )
             }
         }
 
@@ -142,12 +146,29 @@ fun Application.module() {
                                 val userLat = 43.4735
                                 val userLng = -80.5365
                                 if (session.deck.isEmpty()) {
-                                    session.deck = recommendationEngine.generateDeck(
-                                        RestaurantData.allRestaurants(),
-                                        userLat, userLng
-                                    )
+                                    val restaurants = try {
+                                        supabase.from("locations")
+                                            .select()
+                                            .decodeList<Location>()
+                                            .mapNotNull { it.toRestaurantOrNull() }
+                                    } catch (e: Exception) {
+                                        send("ERROR|Unable to load restaurants: ${e.message}")
+                                        null
+                                    }
+                                    if (restaurants.isNullOrEmpty()) {
+                                        if (restaurants != null) {
+                                            send("ERROR|No valid restaurants are available")
+                                        }
+                                    } else {
+                                        session.deck = recommendationEngine.generateDeck(
+                                            restaurants,
+                                            userLat, userLng
+                                        )
+                                        send(encodeDeck(session.deck, userLat, userLng))
+                                    }
+                                } else {
+                                    send(encodeDeck(session.deck, userLat, userLng))
                                 }
-                                send(encodeDeck(session.deck, userLat, userLng))
 
                             } else {
                                 // Parse structured messages
@@ -155,7 +176,7 @@ fun Application.module() {
                                 if (parts.size == 3 && parts[0] == "SWIPE") {
                                     val restaurantId = parts[1]
                                     val liked = parts[2] == "RIGHT"
-                                    session.recordSwipe(userId!!, restaurantId, liked)
+                                    session.recordSwipe(userId, restaurantId, liked)
                                     println("Swipe recorded: user=$userId restaurant=$restaurantId liked=$liked")
                                 } else {
                                     println("Received from $userId in session $sessionId: $message")
