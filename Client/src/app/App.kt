@@ -110,7 +110,7 @@ fun App() {
                                                             matchedRestaurant = RestaurantCard(
                                                                 restaurantId = message.restaurantId,
                                                                 name = message.restaurantName,
-                                                                imageUrls = emptyList(),
+                                                                photoUrl = null,
                                                                 priceTier = "",
                                                                 rating = 0f,
                                                                 distanceString = "",
