@@ -21,12 +21,14 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import model.RestaurantCard
 import ui.MatchFoundScreen
+import ui.LobbyScreen
 import ui.SwipeDeckScreen
 import viewModel.SwipeViewModel
 
 private enum class ScreenState {
     Login,
     JoinSession,
+    Lobby,
     SwipeDeck,
     MatchFound
 }
@@ -38,6 +40,8 @@ fun App() {
     var screenState by remember { mutableStateOf(ScreenState.Login) }
     var profile by remember { mutableStateOf<Profile?>(null) }
     var matchedRestaurant by remember { mutableStateOf<RestaurantCard?>(null) }
+    var lobbyUsers by remember { mutableStateOf<List<String>>(emptyList()) }
+    var adminUsername by remember { mutableStateOf("") }
 
     val scope = rememberCoroutineScope()
     val client = remember { NetworkClient("ws://localhost:8080") }
@@ -75,6 +79,39 @@ fun App() {
                             profile = signedInProfile,
                             status = status,
                             onSessionIdChange = { sessionId = it },
+                            onCreate = {
+                                scope.launch {
+                                    val username = signedInProfile.username
+                                    if (username.isNullOrBlank()) {
+                                        status = "Your profile does not have a username"
+                                        return@launch
+                                    }
+
+                                    try {
+                                        sessionId = client.createSession()
+                                    } catch (e: Exception) {
+                                        status = "Unable to create a session: ${e.message ?: "server unavailable"}"
+                                        screenState = ScreenState.JoinSession
+                                        return@launch
+                                    }
+
+                                    try {
+                                        client.connect(sessionId.trim(), username.trim())
+                                        screenState = ScreenState.Lobby
+                                        startMessageReceiver(
+                                            client, scope,
+                                            onLobby = { users, admin -> lobbyUsers = users; adminUsername = admin },
+                                            onStarted = { screenState = ScreenState.SwipeDeck },
+                                            onDeck = { swipeViewModel.loadDeck(it) },
+                                            onMatch = { matchedRestaurant = it; screenState = ScreenState.MatchFound },
+                                            onError = { status = it; screenState = ScreenState.JoinSession }
+                                        )
+                                    } catch (e: Exception) {
+                                        status = "Session ${sessionId} was created, but joining failed: ${e.message ?: "server unavailable"}"
+                                        screenState = ScreenState.JoinSession
+                                    }
+                                }
+                            },
                             onJoin = {
                                 scope.launch {
                                     val username = signedInProfile.username
@@ -86,45 +123,19 @@ fun App() {
                                         status = "Your profile does not have a username"
                                         return@launch
                                     }
-
                                     try {
                                         client.connect(sessionId.trim(), username.trim())
-                                        screenState = ScreenState.SwipeDeck
-
-                                        scope.launch {
-                                            try {
-                                                while (screenState == ScreenState.SwipeDeck) {
-                                                    when (val message = client.receiveMessage() ?: continue) {
-                                                        is Message.DeckDelivery -> swipeViewModel.loadDeck(message.restaurants)
-                                                        is Message.Error -> {
-                                                            client.disconnect()
-                                                            screenState = ScreenState.JoinSession
-                                                        }
-
-                                                        is Message.MatchFound -> {
-                                                            matchedRestaurant = RestaurantCard(
-                                                                restaurantId = message.restaurantId,
-                                                                name = message.restaurantName,
-                                                                photoUrl = null,
-                                                                priceTier = "",
-                                                                rating = 0f,
-                                                                distanceString = "",
-                                                                displayTags = emptyList()
-                                                            )
-                                                            screenState = ScreenState.MatchFound
-                                                        }
-
-                                                        is Message.Join,
-                                                        is Message.Swipe -> Unit
-                                                    }
-                                                }
-                                            } catch (_: Exception) {
-                                                // Channel closed (normal disconnect) or network error;
-                                                // just return to the join screen silently.
-                                                screenState = ScreenState.JoinSession
-                                            }
-                                        }
+                                        screenState = ScreenState.Lobby
+                                        startMessageReceiver(
+                                            client, scope,
+                                            onLobby = { users, admin -> lobbyUsers = users; adminUsername = admin },
+                                            onStarted = { screenState = ScreenState.SwipeDeck },
+                                            onDeck = { swipeViewModel.loadDeck(it) },
+                                            onMatch = { matchedRestaurant = it; screenState = ScreenState.MatchFound },
+                                            onError = { status = it; screenState = ScreenState.JoinSession }
+                                        )
                                     } catch (_: Exception) {
+                                        status = "Unable to join session"
                                         screenState = ScreenState.JoinSession
                                     }
                                 }
@@ -133,6 +144,23 @@ fun App() {
                     } ?: run {
                         screenState = ScreenState.Login
                     }
+
+                    ScreenState.Lobby -> currentProfile?.let { signedInProfile ->
+                        LobbyScreen(
+                            sessionId = sessionId,
+                            usernames = lobbyUsers,
+                            isAdmin = signedInProfile.username == adminUsername,
+                            onStart = {
+                                scope.launch {
+                                    try {
+                                        client.sendMessage(Message.StartSession)
+                                    } catch (_: Exception) {
+                                        status = "Unable to start session"
+                                    }
+                                }
+                            }
+                        )
+                    } ?: run { screenState = ScreenState.Login }
 
                     ScreenState.SwipeDeck -> SwipeDeckScreen(
                         viewModel = swipeViewModel,
@@ -196,12 +224,54 @@ private suspend fun leaveSession(
     }
 }
 
+private fun startMessageReceiver(
+    client: NetworkClient,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onLobby: (List<String>, String) -> Unit,
+    onStarted: () -> Unit,
+    onDeck: (List<DeckRestaurant>) -> Unit,
+    onMatch: (RestaurantCard) -> Unit,
+    onError: (String) -> Unit
+) {
+    scope.launch {
+        try {
+            while (true) {
+                when (val message = client.receiveMessage() ?: continue) {
+                    is Message.LobbyUpdate -> onLobby(message.usernames, message.adminUsername)
+                    is Message.SessionStarted -> onStarted()
+                    is Message.DeckDelivery -> onDeck(message.restaurants)
+                    is Message.Error -> {
+                        client.disconnect()
+                        onError(message.reason)
+                        return@launch
+                    }
+                    is Message.MatchFound -> onMatch(
+                        RestaurantCard(
+                            restaurantId = message.restaurantId,
+                            name = message.restaurantName,
+                            photoUrl = null,
+                            priceTier = "",
+                            rating = 0f,
+                            distanceString = "",
+                            displayTags = emptyList()
+                        )
+                    )
+                    is Message.Join, is Message.Swipe, is Message.StartSession -> Unit
+                }
+            }
+        } catch (_: Exception) {
+            onError("Connection closed")
+        }
+    }
+}
+
 @Composable
 private fun JoinScreen(
     sessionId: String,
     profile: Profile,
     status: String,
     onSessionIdChange: (String) -> Unit,
+    onCreate: () -> Unit,
     onJoin: () -> Unit
 ) {
     Column(
@@ -239,6 +309,13 @@ private fun JoinScreen(
             modifier = Modifier.padding(top = 16.dp)
         ) {
             Text("Join session")
+        }
+
+        Button(
+            onClick = onCreate,
+            modifier = Modifier.padding(top = 8.dp)
+        ) {
+            Text("Create session")
         }
     }
 }
