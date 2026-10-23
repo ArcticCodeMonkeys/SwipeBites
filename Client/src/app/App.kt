@@ -249,7 +249,7 @@ private fun startMessageReceiver(
                         RestaurantCard(
                             restaurantId = message.restaurantId,
                             name = message.restaurantName,
-                            photoUrl = null,
+                            photoUrl = message.photoUrl,
                             priceTier = "",
                             rating = 0f,
                             distanceString = "",

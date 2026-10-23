@@ -33,6 +33,10 @@ Unlike standard map and review apps that just provide overwhelming lists, SwipeB
 ## Installation
 TODO
 
+## Releases
+
+- [Version 0.2 Release](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Version-0.2-Release)
+
 ## Roadmap
 ### Sprint 1
   - Pitch Presentation 
@@ -97,4 +101,3 @@ TODO
 
 ## Project status
 Sprint 1
-

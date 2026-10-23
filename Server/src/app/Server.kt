@@ -215,7 +215,8 @@ fun Application.module() {
                                         }
                                         val match = Message.MatchFound(
                                             restaurantId = message.restaurantId,
-                                            restaurantName = restaurant?.name ?: message.restaurantId
+                                            restaurantName = restaurant?.name ?: message.restaurantId,
+                                            photoUrl = restaurant?.photoUrl
                                         )
                                         val connections = synchronized(session) {
                                             session.connections.toList()

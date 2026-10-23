@@ -63,7 +63,8 @@ sealed interface Message {
     @SerialName("match")
     data class MatchFound(
         val restaurantId: String,
-        val restaurantName: String
+        val restaurantName: String,
+        val photoUrl: String? = null
     ) : Message
 
     /** Server-side error. */
