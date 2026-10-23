@@ -122,7 +122,9 @@ fun Application.module() {
                 sessionManager.getSession(sessionId)
                     ?: return@webSocket
 
-            session.connections.add(this)
+            synchronized(session) {
+                session.connections.add(this)
+            }
             var userId: String? = null
             var username: String? = null
 
@@ -185,8 +187,35 @@ fun Application.module() {
 
                                 is Message.Swipe -> {
                                     val uid = userId ?: continue // must join first
-                                    session.recordSwipe(uid, message.restaurantId, message.liked)
-                                    println("Swipe recorded: user=$uid restaurant=${message.restaurantId} liked=${message.liked}")
+                                    val isMatch =
+                                        session.recordSwipe(uid, message.restaurantId, message.liked)
+                                    println(
+                                        "Swipe recorded: user=$uid restaurant=${message.restaurantId} " +
+                                            "liked=${message.liked}"
+                                    )
+
+                                    if (isMatch) {
+                                        val restaurant = session.deck.firstOrNull {
+                                            it.id == message.restaurantId
+                                        }
+                                        val match = Message.MatchFound(
+                                            restaurantId = message.restaurantId,
+                                            restaurantName = restaurant?.name ?: message.restaurantId
+                                        )
+                                        val connections = synchronized(session) {
+                                            session.connections.toList()
+                                        }
+                                        connections.forEach { connection ->
+                                            try {
+                                                connection.sendMessage(match)
+                                            } catch (e: Exception) {
+                                                println(
+                                                    "Unable to notify a participant of match " +
+                                                        "in session $sessionId: ${e.message}"
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
 
                                 // Server doesn't expect to receive these from clients
@@ -206,7 +235,9 @@ fun Application.module() {
                             "Users: ${sessionManager.listUsers(session)}"
                     )
                 }
-                session.connections.remove(this)
+                synchronized(session) {
+                    session.connections.remove(this)
+                }
             }
         }
     }

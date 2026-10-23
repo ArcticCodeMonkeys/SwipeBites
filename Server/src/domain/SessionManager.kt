@@ -38,7 +38,7 @@ class SessionManager {
 
     fun removeUser(session: Session, userId: String) {
         synchronized(session) {
-            session.users.remove(userId)
+            session.removeUser(userId)
         }
     }
 
