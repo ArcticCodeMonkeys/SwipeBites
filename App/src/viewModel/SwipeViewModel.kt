@@ -1,5 +1,6 @@
 package viewModel
 
+import DeckRestaurant
 import model.RestaurantCard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,24 +20,18 @@ class SwipeViewModel {
     val uiState = _uiState.asStateFlow()
 
     /**
-     * Parse a DECK message from the server and populate the deck.
-     * Format: "DECK|id,name,priceTier,rating,distanceKm,tag1+tag2;..."
+     * Populate the deck from a typed DeckDelivery message.
      */
-    fun loadDeck(deckMessage: String) {
-        if (!deckMessage.startsWith("DECK|")) return
-
-        val payload = deckMessage.removePrefix("DECK|")
-        val cards = payload.split(";").mapNotNull { entry ->
-            val fields = entry.split(",")
-            if (fields.size < 6) return@mapNotNull null
+    fun loadDeck(restaurants: List<DeckRestaurant>) {
+        val cards = restaurants.map { r ->
             RestaurantCard(
-                restaurantId = fields[0],
-                name = fields[1],
+                restaurantId = r.id,
+                name = r.name,
                 imageUrls = emptyList(),
-                priceTier = fields[2],
-                rating = fields[3].toFloatOrNull() ?: 0f,
-                distanceString = "${fields[4]} km away",
-                displayTags = fields[5].split("+")
+                priceTier = r.priceLevel,
+                rating = r.rating,
+                distanceString = "${r.distanceKm} km away",
+                displayTags = r.cuisineTags
             )
         }
 
