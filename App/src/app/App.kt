@@ -60,7 +60,7 @@ fun App() {
                             signInWithGoogle()
                             profile = loadCurrentProfile()
                             showAuthScreen = false
-                            status = "Signed in as ${profile?.username ?: profile?.id}"
+                            status = ""
                         } catch (e: Exception) {
                             status = "Google sign-in failed: ${e.message}"
                         }
