@@ -76,6 +76,11 @@ fun Application.module() {
 
     routing {
 
+        post("/session") {
+            val session = sessionManager.createSession()
+            call.respondText(session.id, ContentType.Text.Plain, HttpStatusCode.Created)
+        }
+
         get("/locations") {
             try {
                 val locations = supabase.from("locations").select().decodeList<Location>()
@@ -155,33 +160,43 @@ fun Application.module() {
                                             "Users: ${sessionManager.listUsers(session)}"
                                     )
 
-                                    // Generate deck on first join, send to this user
-                                    // TODO: accept user lat/lng from client; default to UW campus
-                                    val userLat = 43.4735
-                                    val userLng = -80.5365
-                                    if (session.deck.isEmpty()) {
-                                        val restaurants = try {
-                                            supabase.from("locations")
-                                                .select()
-                                                .decodeList<Location>()
-                                                .mapNotNull { it.toRestaurantOrNull() }
-                                        } catch (e: Exception) {
-                                            sendMessage(Message.Error(reason = "Unable to load restaurants: ${e.message}"))
-                                            null
-                                        }
-                                        if (restaurants.isNullOrEmpty()) {
-                                            if (restaurants != null) {
-                                                sendMessage(Message.Error(reason = "No valid restaurants are available"))
-                                            }
-                                        } else {
-                                            session.deck = recommendationEngine.generateDeck(
-                                                restaurants,
-                                                userLat, userLng
-                                            )
-                                            sendMessage(buildDeckDelivery(session.deck, userLat, userLng))
-                                        }
-                                    } else {
-                                        sendMessage(buildDeckDelivery(session.deck, userLat, userLng))
+                                    broadcastLobby(session)
+                                    if (session.started && session.deck.isNotEmpty()) {
+                                        sendMessage(Message.SessionStarted)
+                                        sendMessage(buildDeckDelivery(session.deck, 43.4735, -80.5365))
+                                    }
+                                }
+
+                                is Message.StartSession -> {
+                                    val uid = userId ?: continue
+                                    if (uid != session.adminUserId) {
+                                        sendMessage(Message.Error(reason = "Only the session admin can start the session"))
+                                        continue
+                                    }
+                                    if (session.started) continue
+
+                                    val restaurants = try {
+                                        supabase.from("locations")
+                                            .select()
+                                            .decodeList<Location>()
+                                            .mapNotNull { it.toRestaurantOrNull() }
+                                    } catch (e: Exception) {
+                                        sendMessage(Message.Error(reason = "Unable to load restaurants: ${e.message}"))
+                                        emptyList()
+                                    }
+                                    if (restaurants.isEmpty()) {
+                                        sendMessage(Message.Error(reason = "No valid restaurants are available"))
+                                        continue
+                                    }
+
+                                    session.deck = recommendationEngine.generateDeck(
+                                        restaurants, 43.4735, -80.5365
+                                    )
+                                    session.started = true
+                                    val connections = synchronized(session) { session.connections.toList() }
+                                    connections.forEach { connection ->
+                                        connection.sendMessage(Message.SessionStarted)
+                                        connection.sendMessage(buildDeckDelivery(session.deck, 43.4735, -80.5365))
                                     }
                                 }
 
@@ -200,7 +215,8 @@ fun Application.module() {
                                         }
                                         val match = Message.MatchFound(
                                             restaurantId = message.restaurantId,
-                                            restaurantName = restaurant?.name ?: message.restaurantId
+                                            restaurantName = restaurant?.name ?: message.restaurantId,
+                                            photoUrl = restaurant?.photoUrl
                                         )
                                         val connections = synchronized(session) {
                                             session.connections.toList()
@@ -221,7 +237,9 @@ fun Application.module() {
                                 // Server doesn't expect to receive these from clients
                                 is Message.DeckDelivery,
                                 is Message.MatchFound,
-                                is Message.Error -> {
+                                is Message.Error,
+                                is Message.LobbyUpdate,
+                                is Message.SessionStarted -> {
                                     println("Unexpected server-bound message type from $userId in session $sessionId")
                                 }
                             }
@@ -238,7 +256,25 @@ fun Application.module() {
                 synchronized(session) {
                     session.connections.remove(this)
                 }
+                broadcastLobby(session)
             }
+        }
+    }
+}
+
+private suspend fun broadcastLobby(session: Session) {
+    val lobbyMessage = synchronized(session) {
+        Message.LobbyUpdate(
+            usernames = session.users.values.map { it.name },
+            adminUsername = session.adminUserId?.let { session.users[it]?.name }.orEmpty()
+        )
+    }
+    val connections = synchronized(session) { session.connections.toList() }
+    connections.forEach { connection ->
+        try {
+            connection.sendMessage(lobbyMessage)
+        } catch (e: Exception) {
+            println("Unable to update lobby for session ${session.id}: ${e.message}")
         }
     }
 }

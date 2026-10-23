@@ -1,6 +1,7 @@
 class SessionManager {
     private val sessions = mutableMapOf<String, Session>()
 
+    @Synchronized
     fun createSession(): Session {
         var id: String
         do {
@@ -20,6 +21,7 @@ class SessionManager {
             .joinToString("")
     }
 
+    @Synchronized
     fun getSession(sessionId: String): Session? {
         return sessions[sessionId]
     }
@@ -32,6 +34,9 @@ class SessionManager {
             } while (session.users.containsKey(userId))
 
             session.users[userId] = User(userId, username)
+            if (session.adminUserId == null) {
+                session.adminUserId = userId
+            }
             return userId
         }
     }
@@ -45,6 +50,12 @@ class SessionManager {
     fun listUsers(session: Session): List<String> {
         synchronized(session) {
             return session.users.values.map { it.name }
+        }
+
+        fun adminUsername(session: Session): String? {
+            synchronized(session) {
+                return session.adminUserId?.let { session.users[it]?.name }
+            }
         }
     }
 }

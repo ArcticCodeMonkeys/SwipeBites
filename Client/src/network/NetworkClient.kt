@@ -1,6 +1,8 @@
 import io.ktor.client.*
 import io.ktor.client.engine.cio.*
 import io.ktor.client.plugins.websocket.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
 import io.ktor.websocket.*
 
 class NetworkClient(
@@ -22,6 +24,23 @@ class NetworkClient(
 
         println("Connected!")
     }
+
+    suspend fun createSession(): String =
+        client.post("$serverUrlForHttp/session").let { response ->
+            if (response.status.value !in 200..299) {
+                error("Session creation failed (${response.status.value}): ${response.bodyAsText()}")
+            }
+            response.bodyAsText().trim().also { sessionId ->
+                check(sessionId.isNotBlank()) { "Server returned an empty session ID" }
+            }
+        }
+
+    private val serverUrlForHttp: String
+        get() = when {
+            serverUrl.startsWith("wss://") -> "https://${serverUrl.removePrefix("wss://")}"
+            serverUrl.startsWith("ws://") -> "http://${serverUrl.removePrefix("ws://")}"
+            else -> serverUrl
+        }
 
     suspend fun sendMessage(message: Message) {
         val currentSession =

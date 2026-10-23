@@ -5,6 +5,8 @@ class Session(
 ) {
     val users = mutableMapOf<String, User>()
     val connections = mutableSetOf<DefaultWebSocketServerSession>()
+    var adminUserId: String? = null
+    var started: Boolean = false
 
     // Generated deck for this session (set when first user joins)
     var deck: List<Restaurant> = emptyList()

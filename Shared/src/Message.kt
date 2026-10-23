@@ -31,7 +31,25 @@ sealed interface Message {
         val liked: Boolean
     ) : Message
 
+    /** The session admin starts the swiping session. */
+    @Serializable
+    @SerialName("start_session")
+    data object StartSession : Message
+
     // ── Server → Client ─────────────────────────────────────
+
+    /** Current lobby membership and administrator. */
+    @Serializable
+    @SerialName("lobby_update")
+    data class LobbyUpdate(
+        val usernames: List<String>,
+        val adminUsername: String
+    ) : Message
+
+    /** The lobby has transitioned to the swiping phase. */
+    @Serializable
+    @SerialName("session_started")
+    data object SessionStarted : Message
 
     /** Delivers the ranked restaurant deck after joining. */
     @Serializable
@@ -45,7 +63,8 @@ sealed interface Message {
     @SerialName("match")
     data class MatchFound(
         val restaurantId: String,
-        val restaurantName: String
+        val restaurantName: String,
+        val photoUrl: String? = null
     ) : Message
 
     /** Server-side error. */
