@@ -1,7 +1,7 @@
 product: jvm/app
 
 dependencies:
-  - //App
+  - //Client
   - $compose.desktop.currentOs
 
 settings:

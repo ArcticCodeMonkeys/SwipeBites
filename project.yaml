@@ -1,6 +1,6 @@
 modules:
-  - App
-  - DesktopApp
+  - Client
+  - ~DesktopApp
   - Server
   - Shared
   - build-config

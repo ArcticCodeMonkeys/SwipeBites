@@ -17,7 +17,8 @@ import model.RestaurantCard
 fun MatchFoundScreen(
     restaurant: RestaurantCard,
     onDirectionsClick: () -> Unit,
-    onMenuClick: () -> Unit
+    onMenuClick: () -> Unit,
+    onLeaveSession: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -62,6 +63,12 @@ fun MatchFoundScreen(
             border = BorderStroke(2.dp, Color.White)
         ) {
             Text("View Menu", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        TextButton(onClick = onLeaveSession) {
+            Text("Leave session", color = Color.White)
         }
     }
 }
