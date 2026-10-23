@@ -191,8 +191,28 @@ def token_similarity(name1: str, name2: str) -> float:
     return len(t1 & t2) / len(t1 | t2)
 
 
+# --- Photo URL Resolution ---
+def resolve_photo_url(api_key: str, photo_name: str, max_width: int = 800) -> str | None:
+    """
+    Calls the Google Places photo media endpoint and follows the redirect
+    to get the public lh3.googleusercontent.com URL.
+    """
+    url = (
+        f"https://places.googleapis.com/v1/{photo_name}/media"
+        f"?maxWidthPx={max_width}&skipHttpRedirect=true&key={api_key}"
+    )
+    req = urllib.request.Request(url)
+    try:
+        with urllib.request.urlopen(req) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return data.get("photoUri")
+    except Exception as e:
+        print(f"      [!] Failed to resolve photo for {photo_name}: {e}")
+        return None
+
+
 # --- 3. Parse and Merge Data ---
-def process_and_merge(google_places, osm_elements):
+def process_and_merge(google_places, osm_elements, api_key: str = ""):
     osm_restaurants = []
     for elem in osm_elements:
         tags = elem.get("tags", {})
@@ -304,10 +324,9 @@ def process_and_merge(google_places, osm_elements):
             matched_count += 1
 
         photo_name = place.get("photos", [{}])[0].get("name")
-        photo_url = (
-            f"https://places.googleapis.com/v1/{photo_name}/media"
-            if photo_name else None
-        )
+        photo_url = None
+        if photo_name:
+            photo_url = resolve_photo_url(api_key, photo_name)
 
         # Extract price_level, rating, hours_of_operation
         raw_price = place.get("priceLevel")
@@ -346,7 +365,8 @@ def main():
     print(f"   Found {len(osm_elements)} dietary elements from OSM.\n")
 
     print("3. Matching and merging datasets with clean cuisine tags and dietary flags...")
-    merged_data = process_and_merge(google_places, osm_elements)
+    print("   (Resolving photo URLs to public CDN links — this may take a moment)\n")
+    merged_data = process_and_merge(google_places, osm_elements, api_key=GOOGLE_API_KEY)
 
     output_path = os.path.join(os.path.dirname(__file__), "kw_restaurants.json")
     with open(output_path, "w", encoding="utf-8") as f:

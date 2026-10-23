@@ -27,7 +27,7 @@ class SwipeViewModel {
             RestaurantCard(
                 restaurantId = r.id,
                 name = r.name,
-                imageUrls = emptyList(),
+                photoUrl = r.photoUrl,
                 priceTier = r.priceLevel,
                 rating = r.rating,
                 distanceString = "${r.distanceKm} km away",

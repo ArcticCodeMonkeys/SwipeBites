@@ -3,7 +3,7 @@ package model
 data class RestaurantCard(
     val restaurantId: String,
     val name: String,
-    val imageUrls: List<String>,
+    val photoUrl: String?,
     val priceTier: String,
     val rating: Float,
     val distanceString: String,

@@ -221,7 +221,8 @@ private fun buildDeckDelivery(deck: List<Restaurant>, userLat: Double, userLng: 
             priceLevel = r.priceLevel,
             rating = r.rating,
             distanceKm = "%.1f".format(distKm),
-            cuisineTags = r.cuisineTags
+            cuisineTags = r.cuisineTags,
+            photoUrl = r.photoUrl
         )
     }
     return Message.DeckDelivery(restaurants = restaurants)

@@ -22,8 +22,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import model.RestaurantCard
 import kotlinx.coroutines.launch
 
@@ -38,8 +40,6 @@ fun RestaurantCardView(
     val coroutineScope = rememberCoroutineScope()
     val swipeOffset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
 
-    // rememberUpdatedState keeps the lambda references fresh across recompositions
-    // so pointerInput always calls the latest callback
     val currentOnSwipeRight = rememberUpdatedState(onSwipeRight)
     val currentOnSwipeLeft = rememberUpdatedState(onSwipeLeft)
 
@@ -98,12 +98,23 @@ fun RestaurantCardView(
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF5E4636))
-            )
+            // Background: photo or fallback color
+            if (card.photoUrl != null) {
+                AsyncImage(
+                    model = card.photoUrl,
+                    contentDescription = card.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFF5E4636))
+                )
+            }
 
+            // Gradient scrim for text readability
             Box(
                 modifier = Modifier
                     .fillMaxSize()
