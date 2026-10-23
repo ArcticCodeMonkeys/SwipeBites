@@ -34,7 +34,7 @@ private enum class ScreenState {
 @Composable
 fun App() {
     var sessionId by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("Disconnected") }
+    var status by remember { mutableStateOf("") }
     var screenState by remember { mutableStateOf(ScreenState.Login) }
     var profile by remember { mutableStateOf<Profile?>(null) }
     var matchedRestaurant by remember { mutableStateOf<RestaurantCard?>(null) }
@@ -55,17 +55,15 @@ fun App() {
             ) {
                 when (screenState) {
                     ScreenState.Login -> AuthScreen(
-                        status = status,
                         onGoogleSignIn = {
                             scope.launch {
                                 try {
-                                    status = "Opening Google sign-in..."
                                     signInWithGoogle()
                                     profile = loadCurrentProfile()
                                     status = ""
                                     screenState = ScreenState.JoinSession
                                 } catch (e: Exception) {
-                                    status = "Google sign-in failed: ${e.message}"
+                                    // Sign-in failed; user can retry
                                 }
                             }
                         }
@@ -90,9 +88,7 @@ fun App() {
                                     }
 
                                     try {
-                                        status = "Connecting..."
                                         client.connect(sessionId.trim(), username.trim())
-                                        status = "Connected!"
                                         screenState = ScreenState.SwipeDeck
 
                                         scope.launch {
@@ -101,7 +97,6 @@ fun App() {
                                                     when (val message = client.receiveMessage() ?: continue) {
                                                         is Message.DeckDelivery -> swipeViewModel.loadDeck(message.restaurants)
                                                         is Message.Error -> {
-                                                            status = message.reason
                                                             client.disconnect()
                                                             screenState = ScreenState.JoinSession
                                                         }
@@ -123,13 +118,14 @@ fun App() {
                                                         is Message.Swipe -> Unit
                                                     }
                                                 }
-                                            } catch (e: Exception) {
-                                                status = "Connection lost: ${e.message}"
+                                            } catch (_: Exception) {
+                                                // Channel closed (normal disconnect) or network error;
+                                                // just return to the join screen silently.
                                                 screenState = ScreenState.JoinSession
                                             }
                                         }
-                                    } catch (e: Exception) {
-                                        status = "Connection failed: ${e.message}"
+                                    } catch (_: Exception) {
+                                        screenState = ScreenState.JoinSession
                                     }
                                 }
                             }
@@ -149,8 +145,7 @@ fun App() {
                                             liked = isLiked
                                         )
                                     )
-                                } catch (e: Exception) {
-                                    status = "Send failed: ${e.message}"
+                                } catch (_: Exception) {
                                     leaveSession(client) {
                                         screenState = ScreenState.JoinSession
                                     }
@@ -160,6 +155,7 @@ fun App() {
                         onLeaveSession = {
                             scope.launch {
                                 leaveSession(client) {
+                                    status = ""
                                     screenState = ScreenState.JoinSession
                                 }
                             }
@@ -225,10 +221,12 @@ private fun JoinScreen(
             modifier = Modifier.padding(16.dp)
         )
 
-        Text(
-            text = status,
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
+        if (status.isNotEmpty()) {
+            Text(
+                text = status,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+        }
 
         TextField(
             value = sessionId,
@@ -247,7 +245,6 @@ private fun JoinScreen(
 
 @Composable
 private fun AuthScreen(
-    status: String,
     onGoogleSignIn: () -> Unit
 ) {
     Column(
@@ -262,12 +259,10 @@ private fun AuthScreen(
             style = MaterialTheme.typography.headlineLarge
         )
 
-        Text(
-            text = status,
-            modifier = Modifier.padding(16.dp)
-        )
-
-        Button(onClick = onGoogleSignIn) {
+        Button(
+            onClick = onGoogleSignIn,
+            modifier = Modifier.padding(top = 16.dp)
+        ) {
             Text("Continue with Google")
         }
     }
