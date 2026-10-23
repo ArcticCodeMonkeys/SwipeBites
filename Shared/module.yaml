@@ -26,3 +26,6 @@ dependencies@iosArm64:
 
 dependencies@iosSimulatorArm64:
   - io.ktor:ktor-client-darwin:3.5.2
+
+test-dependencies:
+  - org.jetbrains.kotlin:kotlin-test:2.4.10

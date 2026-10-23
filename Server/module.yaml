@@ -23,3 +23,8 @@ dependencies@jvm:
   # Supabase Kotlin SDK
   - io.github.jan-tennert.supabase:postgrest-kt:3.8.0
   - io.github.jan-tennert.supabase:auth-kt:3.8.0
+
+test-dependencies:
+  - org.jetbrains.kotlin:kotlin-test:2.4.10
+  - io.ktor:ktor-server-test-host-jvm:3.5.2
+  - io.ktor:ktor-client-websockets-jvm:3.5.2
