@@ -305,9 +305,10 @@ private fun haversineKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double):
 }
 
 fun main() {
+    val port = System.getenv("PORT")?.toIntOrNull()
     embeddedServer(
         CIO,
-        port = 8080,
+        port = port?: 8080,
         module = Application::module
     ).start(wait = true)
 }

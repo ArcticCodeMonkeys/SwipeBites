@@ -1,0 +1,3 @@
+# Only the packaged Server jar is needed in the build context.
+*
+!build/tasks/_Server_executableJarJvm/Server-jvm-executable.jar

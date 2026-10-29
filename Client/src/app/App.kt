@@ -44,7 +44,7 @@ fun App() {
     var adminUsername by remember { mutableStateOf("") }
 
     val scope = rememberCoroutineScope()
-    val client = remember { NetworkClient("ws://localhost:8080") }
+    val client = remember { NetworkClient("wss://swipebites-server-latest.onrender.com") }
     val swipeViewModel = remember { SwipeViewModel() }
     val currentProfile = profile
 
