@@ -46,6 +46,11 @@ fun generateSecrets(
     fun String.asKotlinString(): String =
         replace("\\", "\\\\").replace("\"", "\\\"")
 
+    val serverUrl = System.getenv("SWIPEBITES_SERVER_URL")
+        ?.takeUnless { it.isBlank() }
+        ?: values["server-url"]
+        ?: "https://swipebites-server-latest.onrender.com"
+
     outputFile.parent?.createDirectories()
     Files.writeString(
         outputFile,
@@ -55,6 +60,7 @@ fun generateSecrets(
             const val supabaseUrl = "${values.getValue("supabase-url").asKotlinString()}"
             const val supabasePublishableKey = "${values.getValue("supabase-publishable-key").asKotlinString()}"
             const val googleClientId = "${values.getValue("google-client-id").asKotlinString()}"
+            const val serverUrl = "${serverUrl.asKotlinString()}"
         }
         """.trimIndent()
     )

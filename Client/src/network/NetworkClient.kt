@@ -57,6 +57,7 @@ class NetworkClient(
         val currentSession =
             session ?: error("Not connected to a session")
 
+        println("Client sending ${message::class.simpleName}")
         currentSession.send(Message.encode(message))
     }
 
@@ -68,7 +69,9 @@ class NetworkClient(
             when (val frame = currentSession.incoming.receive()) {
                 is Frame.Text -> {
                     return try {
-                        Message.decode(frame.readText())
+                        Message.decode(frame.readText()).also {
+                            println("Client received ${it::class.simpleName}")
+                        }
                     } catch (e: Exception) {
                         println("Failed to decode server message: ${e.message}")
                         null

@@ -149,7 +149,7 @@ fun Application.module() {
                                     if (userId != null) continue // already joined
 
                                     if (message.username.isBlank()) {
-                                        sendMessage(Message.Error(reason = "Username is required to join the session"))
+                                        println("Server error: username is required to join session $sessionId")
                                         return@webSocket
                                     }
 
@@ -175,7 +175,7 @@ fun Application.module() {
                                 is Message.StartSession -> {
                                     val uid = userId ?: continue
                                     if (uid != session.adminUserId) {
-                                        sendMessage(Message.Error(reason = "Only the session admin can start the session"))
+                                        println("Server error: non-admin attempted to start session $sessionId")
                                         continue
                                     }
                                     if (session.started) continue
@@ -186,11 +186,11 @@ fun Application.module() {
                                             .decodeList<Location>()
                                             .mapNotNull { it.toRestaurantOrNull() }
                                     } catch (e: Exception) {
-                                        sendMessage(Message.Error(reason = "Unable to load restaurants: ${e.message}"))
+                                        println("Server error loading restaurants for $sessionId: ${e.message}")
                                         emptyList()
                                     }
                                     if (restaurants.isEmpty()) {
-                                        sendMessage(Message.Error(reason = "No valid restaurants are available"))
+                                        println("Server error: no valid restaurants available for $sessionId")
                                         continue
                                     }
 
@@ -210,7 +210,7 @@ fun Application.module() {
                                 is Message.MatchDecision -> {
                                     val uid = userId ?: continue
                                     if (uid != session.adminUserId) {
-                                        sendMessage(Message.Error(reason = "Only the session admin can decide a match"))
+                                        println("Server error: non-admin attempted match decision in $sessionId")
                                         continue
                                     }
 
@@ -226,10 +226,16 @@ fun Application.module() {
                                     }
                                     if (session.ended && !message.accepted) continue
                                     if (message.accepted) {
+                                        println("Session $sessionId accepted by admin; ending session")
                                         connections.forEach { connection ->
-                                            connection.sendMessage(Message.SessionEnded)
+                                            try {
+                                                connection.sendMessage(Message.SessionEnded)
+                                            } catch (e: Exception) {
+                                                println("Server error notifying session end: ${e.message}")
+                                            }
                                         }
                                     } else {
+                                        println("Session $sessionId match rejected by admin; continuing")
                                         val restaurantId = session.deck.firstOrNull {
                                             it.id == session.lastMatchedRestaurantId
                                         }?.id
@@ -239,10 +245,12 @@ fun Application.module() {
                                         val latitude = sessionLatitude(session)
                                         val longitude = sessionLongitude(session)
                                         connections.forEach { connection ->
-                                            connection.sendMessage(Message.SessionContinued)
-                                            connection.sendMessage(
-                                                buildDeckDelivery(session.deck, latitude, longitude)
-                                            )
+                                            try {
+                                                connection.sendMessage(Message.SessionContinued)
+                                                connection.sendMessage(buildDeckDelivery(session.deck, latitude, longitude))
+                                            } catch (e: Exception) {
+                                                println("Server error notifying session continuation: ${e.message}")
+                                            }
                                         }
                                     }
                                 }

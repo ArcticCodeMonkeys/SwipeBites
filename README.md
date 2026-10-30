@@ -33,6 +33,22 @@ Unlike standard map and review apps that just provide overwhelming lists, SwipeB
 ## Installation
 TODO
 
+### Build for a server
+
+The client endpoint is selected when building the `Client` module. Use the local server for development:
+
+```bash
+SWIPEBITES_SERVER_URL=http://localhost:8080 ./kotlin build -m Client -p jvm
+```
+
+Use the deployed server endpoint for a release build:
+
+```bash
+SWIPEBITES_SERVER_URL=https://swipebites-server-latest.onrender.com ./kotlin build -m Client -p jvm
+```
+
+If `SWIPEBITES_SERVER_URL` is omitted, the deployed endpoint above is used by default. The value is compiled into the client, so rebuild after changing it.
+
 ## Releases
 
 - [Version 0.2 Release](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Version-0.2-Release)

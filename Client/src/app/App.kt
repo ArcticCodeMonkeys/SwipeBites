@@ -45,7 +45,7 @@ fun App() {
     var adminUsername by remember { mutableStateOf("") }
 
     val scope = rememberCoroutineScope()
-    val client = remember { NetworkClient("wss://swipebites-server-latest.onrender.com") }
+    val client = remember { NetworkClient(Secrets.serverUrl) }
     val locationProvider = remember { LocationProvider() }
     val swipeViewModel = remember { SwipeViewModel() }
     val currentProfile = profile
@@ -85,7 +85,7 @@ fun App() {
                                 scope.launch {
                                     val username = signedInProfile.username
                                     if (username.isNullOrBlank()) {
-                                        status = "Your profile does not have a username"
+                                        println("Client error: profile does not have a username")
                                         return@launch
                                     }
                                     val location = try {
@@ -97,8 +97,7 @@ fun App() {
                                     try {
                                         sessionId = client.createSession()
                                     } catch (e: Exception) {
-                                        status = "Unable to create a session: ${e.message ?: "server unavailable"}"
-                                        screenState = ScreenState.JoinSession
+                                        println("Client error creating session: ${e.message ?: "server unavailable"}")
                                         return@launch
                                     }
 
@@ -119,14 +118,12 @@ fun App() {
                                             onContinued = { matchedRestaurant = null; screenState = ScreenState.SwipeDeck },
                                             onEnded = {
                                                 matchedRestaurant = null
-                                                status = "Session ended. Your group accepted the match."
                                                 screenState = ScreenState.JoinSession
                                             },
-                                            onError = { status = it; screenState = ScreenState.JoinSession }
+                                            onError = { println("Server error: $it") }
                                         )
                                     } catch (e: Exception) {
-                                        status = "Session ${sessionId} was created, but joining failed: ${e.message ?: "server unavailable"}"
-                                        screenState = ScreenState.JoinSession
+                                        println("Client error joining created session ${sessionId}: ${e.message ?: "server unavailable"}")
                                     }
                                 }
                             },
@@ -134,11 +131,11 @@ fun App() {
                                 scope.launch {
                                     val username = signedInProfile.username
                                     if (sessionId.isBlank()) {
-                                        status = "Session ID is required"
+                                        println("Client error: session ID is required")
                                         return@launch
                                     }
                                     if (username.isNullOrBlank()) {
-                                        status = "Your profile does not have a username"
+                                        println("Client error: profile does not have a username")
                                         return@launch
                                     }
                                     val location = try {
@@ -163,14 +160,12 @@ fun App() {
                                             onContinued = { matchedRestaurant = null; screenState = ScreenState.SwipeDeck },
                                             onEnded = {
                                                 matchedRestaurant = null
-                                                status = "Session ended. Your group accepted the match."
                                                 screenState = ScreenState.JoinSession
                                             },
-                                            onError = { status = it; screenState = ScreenState.JoinSession }
+                                            onError = { println("Server error: $it") }
                                         )
                                     } catch (_: Exception) {
-                                        status = "Unable to join session"
-                                        screenState = ScreenState.JoinSession
+                                        println("Client error joining session")
                                     }
                                 }
                             }
@@ -189,7 +184,7 @@ fun App() {
                                     try {
                                         client.sendMessage(Message.StartSession)
                                     } catch (_: Exception) {
-                                        status = "Unable to start session"
+                                        println("Client error starting session")
                                     }
                                 }
                             }
@@ -290,6 +285,7 @@ private fun startMessageReceiver(
                     is Message.SessionContinued -> onContinued()
                     is Message.SessionEnded -> onEnded()
                     is Message.Error -> {
+                        println("Server error: ${message.reason}")
                         client.disconnect()
                         onError(message.reason)
                         return@launch
@@ -342,13 +338,6 @@ private fun JoinScreen(
             text = "Signed in as ${profile.username ?: profile.id}",
             modifier = Modifier.padding(16.dp)
         )
-
-        if (status.isNotEmpty()) {
-            Text(
-                text = status,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
-        }
 
         TextField(
             value = sessionId,
