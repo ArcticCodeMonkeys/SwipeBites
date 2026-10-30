@@ -274,7 +274,7 @@ class ServerIntegrationTest {
                 sendMessage(Message.Join(username = ""))
                 val error = receiveMessage()
                 assertTrue(error is Message.Error)
-                assertEquals("Username is required to join the session", (error as Message.Error).reason)
+                assertEquals("Username is required to join the session", error.reason)
 
                 // Connection should close after the error
                 val next = incoming.receiveCatching()

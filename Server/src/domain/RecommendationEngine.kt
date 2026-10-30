@@ -81,22 +81,6 @@ class RecommendationEngine {
     }
 
     /**
-     * Overload that accepts pre-computed distances (for mock data / testing).
-     */
-    fun generateDeck(
-        allRestaurants: List<Restaurant>,
-        dietaryRestrictions: Set<String> = emptySet()
-    ): List<Restaurant> {
-        // Fallback: use a default KW center (UW campus) when no user location is available
-        return generateDeck(
-            allRestaurants,
-            userLat = 43.4735,
-            userLng = -80.5365,
-            dietaryRestrictions = dietaryRestrictions
-        )
-    }
-
-    /**
      * Score = WEIGHT_RATING * normalizedRating
      *       + WEIGHT_DISTANCE * inverseNormalizedDistance
      *       + WEIGHT_PRICE * inverseNormalizedPrice
