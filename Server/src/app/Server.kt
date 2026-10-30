@@ -70,9 +70,6 @@ fun Application.module() {
 
     val sessionManager = SessionManager()
     val recommendationEngine = RecommendationEngine()
-    val testSession = sessionManager.createSession()
-
-    println("Test session created: ${testSession.id}")
 
     routing {
 
@@ -130,6 +127,7 @@ fun Application.module() {
             synchronized(session) {
                 session.connections.add(this)
             }
+            val connection = this
             var userId: String? = null
             var username: String? = null
 
@@ -154,12 +152,16 @@ fun Application.module() {
                                     }
 
                                     username = message.username
-                                    userId = sessionManager.addUser(
+                                    val joinedUserId = sessionManager.addUser(
                                         session = session,
                                         username = message.username,
                                         latitude = message.latitude,
                                         longitude = message.longitude
                                     )
+                                    userId = joinedUserId
+                                    synchronized(session) {
+                                        session.userConnections[connection] = joinedUserId
+                                    }
                                     println(
                                         "User $userId (${message.username}) joined session $sessionId. " +
                                             "Users: ${sessionManager.listUsers(session)}"
@@ -168,7 +170,13 @@ fun Application.module() {
                                     broadcastLobby(session)
                                     if (session.started && session.deck.isNotEmpty()) {
                                         sendMessage(Message.SessionStarted)
-                                        sendMessage(buildDeckDelivery(session.deck, sessionLatitude(session), sessionLongitude(session)))
+                                        sendMessage(
+                                            buildDeckDelivery(
+                                                session.remainingDeck(joinedUserId),
+                                                sessionLatitude(session),
+                                                sessionLongitude(session)
+                                            )
+                                        )
                                     }
                                 }
 
@@ -200,10 +208,19 @@ fun Application.module() {
                                     session.started = true
                                     val connections = synchronized(session) { session.connections.toList() }
                                     connections.forEach { connection ->
-                                        connection.sendMessage(Message.SessionStarted)
-                                        connection.sendMessage(
-                                            buildDeckDelivery(session.deck, latitude, longitude)
-                                        )
+                                        val connectedUserId = synchronized(session) {
+                                            session.userConnections[connection]
+                                        }
+                                        if (connectedUserId != null) {
+                                            connection.sendMessage(Message.SessionStarted)
+                                            connection.sendMessage(
+                                                buildDeckDelivery(
+                                                    session.remainingDeck(connectedUserId),
+                                                    latitude,
+                                                    longitude
+                                                )
+                                            )
+                                        }
                                     }
                                 }
 
@@ -246,8 +263,17 @@ fun Application.module() {
                                         val longitude = sessionLongitude(session)
                                         connections.forEach { connection ->
                                             try {
+                                                val connectedUserId = synchronized(session) {
+                                                    session.userConnections[connection]
+                                                } ?: return@forEach
                                                 connection.sendMessage(Message.SessionContinued)
-                                                connection.sendMessage(buildDeckDelivery(session.deck, latitude, longitude))
+                                                connection.sendMessage(
+                                                    buildDeckDelivery(
+                                                        session.remainingDeck(connectedUserId),
+                                                        latitude,
+                                                        longitude
+                                                    )
+                                                )
                                             } catch (e: Exception) {
                                                 println("Server error notifying session continuation: ${e.message}")
                                             }
@@ -265,7 +291,9 @@ fun Application.module() {
                                     )
 
                                     if (isMatch) {
-                                        session.lastMatchedRestaurantId = message.restaurantId
+                                        synchronized(session) {
+                                            session.lastMatchedRestaurantId = message.restaurantId
+                                        }
                                         val restaurant = session.deck.firstOrNull {
                                             it.id == message.restaurantId
                                         }
@@ -312,7 +340,8 @@ fun Application.module() {
                     )
                 }
                 synchronized(session) {
-                    session.connections.remove(this)
+                    session.connections.remove(connection)
+                    session.userConnections.remove(connection)
                 }
                 broadcastLobby(session)
             }

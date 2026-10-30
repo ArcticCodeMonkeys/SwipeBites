@@ -95,4 +95,39 @@ class SessionTest {
         val isMatch = session.recordSwipe("ghost", "r1", true)
         assertFalse(isMatch)
     }
+
+    @Test
+    fun `remaining deck excludes each user's swiped restaurants`() {
+        val (session, userIds) = sessionWithUsers("alice", "bob")
+        val (alice, bob) = userIds
+        session.deck = listOf(
+            Restaurant("r1", "One", 4.0f, "$", 43.0, -80.0, emptyList(), emptyList()),
+            Restaurant("r2", "Two", 4.0f, "$", 43.0, -80.0, emptyList(), emptyList()),
+            Restaurant("r3", "Three", 4.0f, "$", 43.0, -80.0, emptyList(), emptyList())
+        )
+
+        session.recordSwipe(alice, "r1", true)
+        session.recordSwipe(alice, "r2", false)
+        session.recordSwipe(bob, "r1", true)
+
+        assertEquals(listOf("r3"), session.remainingDeck(alice).map { it.id })
+        assertEquals(listOf("r2", "r3"), session.remainingDeck(bob).map { it.id })
+    }
+
+    @Test
+    fun `rejecting a match preserves viewed progress`() {
+        val (session, userIds) = sessionWithUsers("alice", "bob")
+        val (alice, bob) = userIds
+        session.deck = listOf(
+            Restaurant("r1", "One", 4.0f, "$", 43.0, -80.0, emptyList(), emptyList()),
+            Restaurant("r2", "Two", 4.0f, "$", 43.0, -80.0, emptyList(), emptyList())
+        )
+
+        session.recordSwipe(alice, "r1", true)
+        assertTrue(session.recordSwipe(bob, "r1", true))
+        session.rejectMatch("r1")
+
+        assertEquals(listOf("r2"), session.remainingDeck(alice).map { it.id })
+        assertEquals(listOf("r2"), session.remainingDeck(bob).map { it.id })
+    }
 }

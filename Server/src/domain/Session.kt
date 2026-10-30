@@ -5,6 +5,7 @@ class Session(
 ) {
     val users = mutableMapOf<String, User>()
     val connections = mutableSetOf<DefaultWebSocketServerSession>()
+    val userConnections = mutableMapOf<DefaultWebSocketServerSession, String>()
     var adminUserId: String? = null
     var started: Boolean = false
     var ended: Boolean = false
@@ -16,6 +17,14 @@ class Session(
     val swipes = mutableMapOf<String, MutableMap<String, Boolean>>()
     private val matchedRestaurants = mutableSetOf<String>()
     var lastMatchedRestaurantId: String? = null
+
+    fun remainingDeck(userId: String): List<Restaurant> {
+        synchronized(this) {
+            return deck.filter { restaurant ->
+                swipes[restaurant.id]?.containsKey(userId) != true
+            }
+        }
+    }
 
     fun recordSwipe(userId: String, restaurantId: String, liked: Boolean): Boolean {
         synchronized(this) {
@@ -40,7 +49,6 @@ class Session(
     fun rejectMatch(restaurantId: String) {
         synchronized(this) {
             matchedRestaurants.remove(restaurantId)
-            swipes.remove(restaurantId)
             lastMatchedRestaurantId = null
         }
     }
