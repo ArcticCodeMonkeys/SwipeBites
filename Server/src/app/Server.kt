@@ -100,11 +100,11 @@ fun Application.module() {
         get("/seed") {
             try {
                 val candidateFiles = listOf(
-                    File("scripts/kw_restaurants.json"),
-                    File("../scripts/kw_restaurants.json")
+                    File("~Scripts/kw_restaurants.json"),
+                    File("../~Scripts/kw_restaurants.json")
                 )
                 val jsonFile = candidateFiles.firstOrNull { it.isFile }
-                    ?: return@get call.respondText("Error: scripts/kw_restaurants.json not found")
+                    ?: return@get call.respondText("Error: ~Scripts/kw_restaurants.json not found")
 
                 val items = Json.decodeFromString<List<Location>>(jsonFile.readText())
                 supabase.from("locations").insert(items)

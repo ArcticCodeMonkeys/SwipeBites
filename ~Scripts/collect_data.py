@@ -4,6 +4,7 @@ import os
 import re
 import urllib.parse
 import urllib.request
+from enrich_restaurants import enrich_restaurant
 
 # --- Configuration ---
 def load_google_key():
@@ -320,9 +321,6 @@ def process_and_merge(google_places, osm_elements, api_key: str = ""):
         if "Indian" in cuisine_tags or "indian" in lower_name:
             flags.add("vegetarian")
 
-        if flags:
-            matched_count += 1
-
         photo_name = place.get("photos", [{}])[0].get("name")
         photo_url = None
         if photo_name:
@@ -338,7 +336,7 @@ def process_and_merge(google_places, osm_elements, api_key: str = ""):
 
         hours = place.get("regularOpeningHours", {}).get("weekdayDescriptions")
 
-        final_locations.append({
+        record = enrich_restaurant({
             "name": name,
             "photo_url": photo_url,
             "address": place.get("formattedAddress"),
@@ -350,6 +348,11 @@ def process_and_merge(google_places, osm_elements, api_key: str = ""):
             "cuisine_tags": cuisine_tags[:4],
             "dietary_flags": sorted(list(flags))
         })
+
+        if record["dietary_flags"]:
+            matched_count += 1
+
+        final_locations.append(record)
 
     print(f"   Enriched {matched_count} out of {len(final_locations)} restaurants with dietary flags ({matched_count}% coverage).")
     return final_locations
