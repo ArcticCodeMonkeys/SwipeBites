@@ -20,7 +20,9 @@ sealed interface Message {
     @Serializable
     @SerialName("join")
     data class Join(
-        val username: String
+        val username: String,
+        val latitude: Double? = null,
+        val longitude: Double? = null
     ) : Message
 
     /** Client swiped on a restaurant. */

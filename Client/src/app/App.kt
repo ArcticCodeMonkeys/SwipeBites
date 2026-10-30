@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import location.LocationProvider
 import model.RestaurantCard
 import ui.MatchFoundScreen
 import ui.LobbyScreen
@@ -45,6 +46,7 @@ fun App() {
 
     val scope = rememberCoroutineScope()
     val client = remember { NetworkClient("wss://swipebites-server-latest.onrender.com") }
+    val locationProvider = remember { LocationProvider() }
     val swipeViewModel = remember { SwipeViewModel() }
     val currentProfile = profile
 
@@ -86,6 +88,11 @@ fun App() {
                                         status = "Your profile does not have a username"
                                         return@launch
                                     }
+                                    val location = try {
+                                        locationProvider.requestCurrentLocation()
+                                    } catch (_: Exception) {
+                                        null
+                                    }
 
                                     try {
                                         sessionId = client.createSession()
@@ -96,7 +103,12 @@ fun App() {
                                     }
 
                                     try {
-                                        client.connect(sessionId.trim(), username.trim())
+                                        client.connect(
+                                            sessionId = sessionId.trim(),
+                                            username = username.trim(),
+                                            latitude = location?.latitude,
+                                            longitude = location?.longitude
+                                        )
                                         screenState = ScreenState.Lobby
                                         startMessageReceiver(
                                             client, scope,
@@ -123,8 +135,18 @@ fun App() {
                                         status = "Your profile does not have a username"
                                         return@launch
                                     }
+                                    val location = try {
+                                        locationProvider.requestCurrentLocation()
+                                    } catch (_: Exception) {
+                                        null
+                                    }
                                     try {
-                                        client.connect(sessionId.trim(), username.trim())
+                                        client.connect(
+                                            sessionId = sessionId.trim(),
+                                            username = username.trim(),
+                                            latitude = location?.latitude,
+                                            longitude = location?.longitude
+                                        )
                                         screenState = ScreenState.Lobby
                                         startMessageReceiver(
                                             client, scope,

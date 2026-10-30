@@ -26,14 +26,19 @@ class SessionManager {
         return sessions[sessionId]
     }
 
-    fun addUser(session: Session, username: String): String {
+    fun addUser(
+        session: Session,
+        username: String,
+        latitude: Double? = null,
+        longitude: Double? = null
+    ): String {
         synchronized(session) {
             var userId: String
             do {
                 userId = generateId()
             } while (session.users.containsKey(userId))
 
-            session.users[userId] = User(userId, username)
+            session.users[userId] = User(userId, username, latitude, longitude)
             if (session.adminUserId == null) {
                 session.adminUserId = userId
             }

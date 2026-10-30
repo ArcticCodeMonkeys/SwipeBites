@@ -154,7 +154,12 @@ fun Application.module() {
                                     }
 
                                     username = message.username
-                                    userId = sessionManager.addUser(session, message.username)
+                                    userId = sessionManager.addUser(
+                                        session = session,
+                                        username = message.username,
+                                        latitude = message.latitude,
+                                        longitude = message.longitude
+                                    )
                                     println(
                                         "User $userId (${message.username}) joined session $sessionId. " +
                                             "Users: ${sessionManager.listUsers(session)}"
@@ -163,7 +168,7 @@ fun Application.module() {
                                     broadcastLobby(session)
                                     if (session.started && session.deck.isNotEmpty()) {
                                         sendMessage(Message.SessionStarted)
-                                        sendMessage(buildDeckDelivery(session.deck, 43.4735, -80.5365))
+                                        sendMessage(buildDeckDelivery(session.deck, sessionLatitude(session), sessionLongitude(session)))
                                     }
                                 }
 
@@ -189,14 +194,16 @@ fun Application.module() {
                                         continue
                                     }
 
-                                    session.deck = recommendationEngine.generateDeck(
-                                        restaurants, 43.4735, -80.5365
-                                    )
+                                    val latitude = sessionLatitude(session)
+                                    val longitude = sessionLongitude(session)
+                                    session.deck = recommendationEngine.generateDeck(restaurants, latitude, longitude)
                                     session.started = true
                                     val connections = synchronized(session) { session.connections.toList() }
                                     connections.forEach { connection ->
                                         connection.sendMessage(Message.SessionStarted)
-                                        connection.sendMessage(buildDeckDelivery(session.deck, 43.4735, -80.5365))
+                                        connection.sendMessage(
+                                            buildDeckDelivery(session.deck, latitude, longitude)
+                                        )
                                     }
                                 }
 
@@ -294,6 +301,16 @@ private fun buildDeckDelivery(deck: List<Restaurant>, userLat: Double, userLng: 
     }
     return Message.DeckDelivery(restaurants = restaurants)
 }
+
+private fun sessionLatitude(session: Session): Double =
+    synchronized(session) {
+        session.users.values.mapNotNull { it.latitude }.average()
+    }.takeUnless { it.isNaN() } ?: 43.4735
+
+private fun sessionLongitude(session: Session): Double =
+    synchronized(session) {
+        session.users.values.mapNotNull { it.longitude }.average()
+    }.takeUnless { it.isNaN() } ?: -80.5365
 
 private fun haversineKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
     val dLat = Math.toRadians(lat2 - lat1)

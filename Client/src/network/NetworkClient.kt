@@ -14,13 +14,24 @@ class NetworkClient(
 
     private var session: DefaultClientWebSocketSession? = null
 
-    suspend fun connect(sessionId: String, username: String) {
+    suspend fun connect(
+        sessionId: String,
+        username: String,
+        latitude: Double? = null,
+        longitude: Double? = null
+    ) {
         val url = "$serverUrl/session/$sessionId"
 
         println("Connecting to $url")
 
         session = client.webSocketSession(url)
-        sendMessage(Message.Join(username = username))
+        sendMessage(
+            Message.Join(
+                username = username,
+                latitude = latitude,
+                longitude = longitude
+            )
+        )
 
         println("Connected!")
     }
