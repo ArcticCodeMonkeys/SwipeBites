@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import config.configuredServerEndpoint
 import location.LocationProvider
 import model.RestaurantCard
 import ui.MatchFoundScreen
@@ -46,9 +47,7 @@ fun App() {
 
     val scope = rememberCoroutineScope()
     val client = remember {
-        NetworkClient(
-            System.getProperty("swipebites.serverUrl") ?: Secrets.serverUrl
-        )
+        NetworkClient(configuredServerEndpoint(Secrets.serverUrl))
     }
     val locationProvider = remember { LocationProvider() }
     val swipeViewModel = remember { SwipeViewModel() }
