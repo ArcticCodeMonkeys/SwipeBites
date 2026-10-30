@@ -45,7 +45,11 @@ fun App() {
     var adminUsername by remember { mutableStateOf("") }
 
     val scope = rememberCoroutineScope()
-    val client = remember { NetworkClient(Secrets.serverUrl) }
+    val client = remember {
+        NetworkClient(
+            System.getProperty("swipebites.serverUrl") ?: Secrets.serverUrl
+        )
+    }
     val locationProvider = remember { LocationProvider() }
     val swipeViewModel = remember { SwipeViewModel() }
     val currentProfile = profile

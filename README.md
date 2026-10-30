@@ -35,19 +35,19 @@ TODO
 
 ### Build for a server
 
-The client endpoint is selected when building the `Client` module. Use the local server for development:
+The client endpoint is selected by the application module. Use the local server for development:
 
 ```bash
-SWIPEBITES_SERVER_URL=http://localhost:8080 ./kotlin build -m Client -p jvm
+./kotlin run AppLocal
 ```
 
-Use the deployed server endpoint for a release build:
+Use the deployed server endpoint:
 
 ```bash
-SWIPEBITES_SERVER_URL=https://swipebites-server-latest.onrender.com ./kotlin build -m Client -p jvm
+./kotlin run AppRemote
 ```
 
-If `SWIPEBITES_SERVER_URL` is omitted, the deployed endpoint above is used by default. The value is compiled into the client, so rebuild after changing it.
+The same targets can be selected in the IDE's run-configuration dropdown. For packaged builds, use `./kotlin package -m AppLocal` or `./kotlin package -m AppRemote`.
 
 ## Releases
 
