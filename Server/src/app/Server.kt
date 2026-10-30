@@ -207,6 +207,46 @@ fun Application.module() {
                                     }
                                 }
 
+                                is Message.MatchDecision -> {
+                                    val uid = userId ?: continue
+                                    if (uid != session.adminUserId) {
+                                        sendMessage(Message.Error(reason = "Only the session admin can decide a match"))
+                                        continue
+                                    }
+
+                                    val connections = synchronized(session) {
+                                        if (session.ended) {
+                                            emptyList()
+                                        } else {
+                                        if (message.accepted) {
+                                            session.ended = true
+                                        }
+                                        session.connections.toList()
+                                        }
+                                    }
+                                    if (session.ended && !message.accepted) continue
+                                    if (message.accepted) {
+                                        connections.forEach { connection ->
+                                            connection.sendMessage(Message.SessionEnded)
+                                        }
+                                    } else {
+                                        val restaurantId = session.deck.firstOrNull {
+                                            it.id == session.lastMatchedRestaurantId
+                                        }?.id
+                                        if (restaurantId != null) {
+                                            session.rejectMatch(restaurantId)
+                                        }
+                                        val latitude = sessionLatitude(session)
+                                        val longitude = sessionLongitude(session)
+                                        connections.forEach { connection ->
+                                            connection.sendMessage(Message.SessionContinued)
+                                            connection.sendMessage(
+                                                buildDeckDelivery(session.deck, latitude, longitude)
+                                            )
+                                        }
+                                    }
+                                }
+
                                 is Message.Swipe -> {
                                     val uid = userId ?: continue // must join first
                                     val isMatch =
@@ -217,6 +257,7 @@ fun Application.module() {
                                     )
 
                                     if (isMatch) {
+                                        session.lastMatchedRestaurantId = message.restaurantId
                                         val restaurant = session.deck.firstOrNull {
                                             it.id == message.restaurantId
                                         }
@@ -244,6 +285,8 @@ fun Application.module() {
                                 // Server doesn't expect to receive these from clients
                                 is Message.DeckDelivery,
                                 is Message.MatchFound,
+                                is Message.SessionEnded,
+                                is Message.SessionContinued,
                                 is Message.Error,
                                 is Message.LobbyUpdate,
                                 is Message.SessionStarted -> {

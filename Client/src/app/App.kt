@@ -116,6 +116,12 @@ fun App() {
                                             onStarted = { screenState = ScreenState.SwipeDeck },
                                             onDeck = { swipeViewModel.loadDeck(it) },
                                             onMatch = { matchedRestaurant = it; screenState = ScreenState.MatchFound },
+                                            onContinued = { matchedRestaurant = null; screenState = ScreenState.SwipeDeck },
+                                            onEnded = {
+                                                matchedRestaurant = null
+                                                status = "Session ended. Your group accepted the match."
+                                                screenState = ScreenState.JoinSession
+                                            },
                                             onError = { status = it; screenState = ScreenState.JoinSession }
                                         )
                                     } catch (e: Exception) {
@@ -154,6 +160,12 @@ fun App() {
                                             onStarted = { screenState = ScreenState.SwipeDeck },
                                             onDeck = { swipeViewModel.loadDeck(it) },
                                             onMatch = { matchedRestaurant = it; screenState = ScreenState.MatchFound },
+                                            onContinued = { matchedRestaurant = null; screenState = ScreenState.SwipeDeck },
+                                            onEnded = {
+                                                matchedRestaurant = null
+                                                status = "Session ended. Your group accepted the match."
+                                                screenState = ScreenState.JoinSession
+                                            },
                                             onError = { status = it; screenState = ScreenState.JoinSession }
                                         )
                                     } catch (_: Exception) {
@@ -215,6 +227,17 @@ fun App() {
                     ScreenState.MatchFound -> matchedRestaurant?.let { restaurant ->
                         MatchFoundScreen(
                             restaurant = restaurant,
+                            isAdmin = currentProfile?.username == adminUsername,
+                            onAccept = {
+                                scope.launch {
+                                    client.sendMessage(Message.MatchDecision(accepted = true))
+                                }
+                            },
+                            onDeny = {
+                                scope.launch {
+                                    client.sendMessage(Message.MatchDecision(accepted = false))
+                                }
+                            },
                             onDirectionsClick = {},
                             onMenuClick = {},
                             onLeaveSession = {
@@ -253,6 +276,8 @@ private fun startMessageReceiver(
     onStarted: () -> Unit,
     onDeck: (List<DeckRestaurant>) -> Unit,
     onMatch: (RestaurantCard) -> Unit,
+    onContinued: () -> Unit,
+    onEnded: () -> Unit,
     onError: (String) -> Unit
 ) {
     scope.launch {
@@ -262,6 +287,8 @@ private fun startMessageReceiver(
                     is Message.LobbyUpdate -> onLobby(message.usernames, message.adminUsername)
                     is Message.SessionStarted -> onStarted()
                     is Message.DeckDelivery -> onDeck(message.restaurants)
+                    is Message.SessionContinued -> onContinued()
+                    is Message.SessionEnded -> onEnded()
                     is Message.Error -> {
                         client.disconnect()
                         onError(message.reason)
@@ -278,7 +305,10 @@ private fun startMessageReceiver(
                             displayTags = emptyList()
                         )
                     )
-                    is Message.Join, is Message.Swipe, is Message.StartSession -> Unit
+                    is Message.Join,
+                    is Message.Swipe,
+                    is Message.StartSession,
+                    is Message.MatchDecision -> Unit
                 }
             }
         } catch (_: Exception) {

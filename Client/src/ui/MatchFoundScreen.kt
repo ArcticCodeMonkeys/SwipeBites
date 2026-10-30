@@ -16,6 +16,9 @@ import model.RestaurantCard
 @Composable
 fun MatchFoundScreen(
     restaurant: RestaurantCard,
+    isAdmin: Boolean,
+    onAccept: () -> Unit,
+    onDeny: () -> Unit,
     onDirectionsClick: () -> Unit,
     onMenuClick: () -> Unit,
     onLeaveSession: () -> Unit = {}
@@ -69,6 +72,15 @@ fun MatchFoundScreen(
 
         TextButton(onClick = onLeaveSession) {
             Text("Leave session", color = Color.White)
+        }
+
+        if (isAdmin) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = onAccept) { Text("Accept") }
+                OutlinedButton(onClick = onDeny) { Text("Keep swiping") }
+            }
+        } else {
+            Text("Waiting for the session admin...", color = Color.White)
         }
     }
 }

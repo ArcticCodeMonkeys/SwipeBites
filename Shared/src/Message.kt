@@ -38,6 +38,13 @@ sealed interface Message {
     @SerialName("start_session")
     data object StartSession : Message
 
+    /** The session admin accepts or rejects the current group match. */
+    @Serializable
+    @SerialName("match_decision")
+    data class MatchDecision(
+        val accepted: Boolean
+    ) : Message
+
     // ── Server → Client ─────────────────────────────────────
 
     /** Current lobby membership and administrator. */
@@ -68,6 +75,16 @@ sealed interface Message {
         val restaurantName: String,
         val photoUrl: String? = null
     ) : Message
+
+    /** The admin accepted the match and the session is over. */
+    @Serializable
+    @SerialName("session_ended")
+    data object SessionEnded : Message
+
+    /** The admin rejected the match and everyone should continue swiping. */
+    @Serializable
+    @SerialName("session_continued")
+    data object SessionContinued : Message
 
     /** Server-side error. */
     @Serializable
