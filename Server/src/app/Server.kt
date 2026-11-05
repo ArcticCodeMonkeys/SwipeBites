@@ -10,65 +10,18 @@ import io.ktor.websocket.*
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.postgrest.Postgrest
-import io.github.jan.supabase.postgrest.from
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
 import java.io.File
 import kotlin.math.*
-
-@Serializable
-data class Location(
-    val id: String? = null,
-    val name: String = "",
-    val photo_url: String? = null,
-    val address: String? = null,
-    val latitude: Double? = null,
-    val longitude: Double? = null,
-    val price_level: String? = null,
-    val rating: Float? = null,
-    val hours_of_operation: List<String>? = null,
-    val cuisine_tags: List<String>? = null,
-    val dietary_flags: List<String>? = null
-)
-
-private fun Location.toRestaurantOrNull(): Restaurant? {
-    val restaurantId = id ?: return null
-    val restaurantLatitude = latitude ?: return null
-    val restaurantLongitude = longitude ?: return null
-    if (name.isBlank()) return null
-
-    return Restaurant(
-        id = restaurantId,
-        name = name,
-        rating = rating ?: 0f,
-        priceLevel = price_level ?: "$$",
-        latitude = restaurantLatitude,
-        longitude = restaurantLongitude,
-        cuisineTags = cuisine_tags.orEmpty(),
-        dietaryFlags = dietary_flags.orEmpty(),
-        photoUrl = photo_url,
-        address = address
-    )
-}
 
 /** Send a typed Message as JSON over the WebSocket. */
 private suspend fun DefaultWebSocketServerSession.sendMessage(message: Message) {
     send(Message.encode(message))
 }
 
-fun Application.module() {
+fun Application.module(restaurantRepository: RestaurantRepository, sessionManager: SessionManager) {
     install(WebSockets)
-
-    val supabase = createSupabaseClient(
-        supabaseUrl = Secrets.supabaseUrl,
-        supabaseKey = Secrets.supabasePublishableKey
-    ) {
-        install(Postgrest)
-        install(Auth)
-    }
-
-    val sessionManager = SessionManager()
     val recommendationEngine = RecommendationEngine()
 
     routing {
@@ -80,7 +33,7 @@ fun Application.module() {
 
         get("/locations") {
             try {
-                val locations = supabase.from("locations").select().decodeList<Location>()
+                val locations = restaurantRepository.loadLocations()
                 call.respondText(
                     Json.encodeToString(locations),
                     ContentType.Application.Json
@@ -104,7 +57,7 @@ fun Application.module() {
                     ?: return@get call.respondText("Error: scripts/kw_restaurants.json not found")
 
                 val items = Json.decodeFromString<List<Location>>(jsonFile.readText())
-                supabase.from("locations").insert(items)
+                restaurantRepository.insertLocations(items)
                 call.respondText("Successfully seeded ${items.size} locations into Supabase!")
             } catch (e: Exception) {
                 call.respondText(
@@ -148,6 +101,7 @@ fun Application.module() {
 
                                     if (message.username.isBlank()) {
                                         println("Server error: username is required to join session $sessionId")
+                                        sendMessage(Message.Error("Username is required to join the session"))
                                         return@webSocket
                                     }
 
@@ -189,10 +143,7 @@ fun Application.module() {
                                     if (session.started) continue
 
                                     val restaurants = try {
-                                        supabase.from("locations")
-                                            .select()
-                                            .decodeList<Location>()
-                                            .mapNotNull { it.toRestaurantOrNull() }
+                                        restaurantRepository.loadRestaurants()
                                     } catch (e: Exception) {
                                         println("Server error loading restaurants for $sessionId: ${e.message}")
                                         emptyList()
@@ -403,9 +354,19 @@ private fun haversineKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double):
 
 fun main() {
     val port = System.getenv("PORT")?.toIntOrNull()
+    val supabase = createSupabaseClient(
+        supabaseUrl = Secrets.supabaseUrl,
+        supabaseKey = Secrets.supabasePublishableKey
+    ) {
+        install(Postgrest)
+        install(Auth)
+    }
+    val restaurantRepository = SupabaseRestaurantRepository(supabase)
+    val sessionManager = SessionManager()
+
     embeddedServer(
         CIO,
         port = port?: 8080,
-        module = Application::module
+        module = { module(restaurantRepository, sessionManager) }
     ).start(wait = true)
 }
