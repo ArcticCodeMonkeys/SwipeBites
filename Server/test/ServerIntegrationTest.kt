@@ -110,6 +110,78 @@ class ServerIntegrationTest {
         }
     }
 
+    // ── Admin match decision ────────────────────────────────
+
+    /**
+     * Joins alice (admin) and bob, starts the session, has both like r1, and
+     * drains every message up to and including MatchFound. Then runs [afterMatch].
+     */
+    private fun withMatchedPair(
+        afterMatch: suspend (alice: ClientWebSocketSession, bob: ClientWebSocketSession) -> Unit
+    ) {
+        val manager = SessionManager()
+        val session = manager.createSession()
+
+        testApp(manager) {
+            val client1 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+            val client2 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+
+            client1.webSocket("/session/${session.id}") {
+                val alice = this
+                alice.sendMessage(Message.Join(username = "alice"))
+                alice.receiveMessage() // lobby
+
+                client2.webSocket("/session/${session.id}") {
+                    val bob = this
+                    bob.sendMessage(Message.Join(username = "bob"))
+                    bob.receiveMessage() // lobby
+                    alice.receiveMessage() // lobby
+
+                    alice.sendMessage(Message.StartSession)
+                    repeat(2) { alice.receiveMessage() } // SessionStarted + DeckDelivery
+                    repeat(2) { bob.receiveMessage() }
+
+                    alice.sendMessage(Message.Swipe(restaurantId = "r1", liked = true))
+                    bob.sendMessage(Message.Swipe(restaurantId = "r1", liked = true))
+                    assertTrue(alice.receiveMessage() is Message.MatchFound)
+                    assertTrue(bob.receiveMessage() is Message.MatchFound)
+
+                    afterMatch(alice, bob)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `admin accepting a match ends the session for everyone`() = withMatchedPair { alice, bob ->
+        alice.sendMessage(Message.MatchDecision(accepted = true))
+
+        assertTrue(alice.receiveMessage() is Message.SessionEnded)
+        assertTrue(bob.receiveMessage() is Message.SessionEnded)
+    }
+
+    @Test
+    fun `admin rejecting a match continues with each user's remaining deck`() = withMatchedPair { alice, bob ->
+        alice.sendMessage(Message.MatchDecision(accepted = false))
+
+        for (player in listOf(alice, bob)) {
+            assertTrue(player.receiveMessage() is Message.SessionContinued)
+            val deck = player.receiveMessage()
+            assertTrue(deck is Message.DeckDelivery)
+            // r1 was already swiped, so only r2 remains
+            assertEquals(listOf("r2"), deck.restaurants.map { it.id })
+        }
+    }
+
+    @Test
+    fun `non-admin match decision is ignored`() = withMatchedPair { alice, bob ->
+        bob.sendMessage(Message.MatchDecision(accepted = true))
+
+        // Nothing should be sent; prove it by having alice reject and seeing that arrive first
+        alice.sendMessage(Message.MatchDecision(accepted = false))
+        assertTrue(bob.receiveMessage() is Message.SessionContinued)
+    }
+
     // ── Invalid session ID ──────────────────────────────────
 
     @Test

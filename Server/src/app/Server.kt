@@ -13,12 +13,8 @@ import io.github.jan.supabase.postgrest.Postgrest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
 import java.io.File
-import kotlin.math.*
 
-/** Send a typed Message as JSON over the WebSocket. */
-private suspend fun DefaultWebSocketServerSession.sendMessage(message: Message) {
-    send(Message.encode(message))
-}
+
 
 fun Application.module(restaurantRepository: RestaurantRepository, sessionManager: SessionManager) {
     install(WebSockets)
@@ -69,20 +65,13 @@ fun Application.module(restaurantRepository: RestaurantRepository, sessionManage
         }
 
         webSocket("/session/{id}") {
-            val sessionId =
-                call.parameters["id"]
-                    ?: return@webSocket
-
-            val session =
-                sessionManager.getSession(sessionId)
-                    ?: return@webSocket
+            val sessionId = call.parameters["id"] ?: return@webSocket
+            val session = sessionManager.getSession(sessionId) ?: return@webSocket
 
             synchronized(session) {
                 session.connections.add(this)
             }
-            val connection = this
-            var userId: String? = null
-            var username: String? = null
+            val socket = SessionSocket(this, session, sessionManager, recommendationEngine, restaurantRepository)
 
             try {
                 for (frame in incoming) {
@@ -96,178 +85,10 @@ fun Application.module(restaurantRepository: RestaurantRepository, sessionManage
                             }
 
                             when (message) {
-                                is Message.Join -> {
-                                    if (userId != null) continue // already joined
-
-                                    if (message.username.isBlank()) {
-                                        println("Server error: username is required to join session $sessionId")
-                                        sendMessage(Message.Error("Username is required to join the session"))
-                                        return@webSocket
-                                    }
-
-                                    username = message.username
-                                    val joinedUserId = sessionManager.addUser(
-                                        session = session,
-                                        username = message.username,
-                                        latitude = message.latitude,
-                                        longitude = message.longitude
-                                    )
-                                    userId = joinedUserId
-                                    synchronized(session) {
-                                        session.userConnections[connection] = joinedUserId
-                                    }
-                                    println(
-                                        "User $userId (${message.username}) joined session $sessionId. " +
-                                            "Users: ${sessionManager.listUsers(session)}"
-                                    )
-
-                                    broadcastLobby(session)
-                                    if (session.started && session.deck.isNotEmpty()) {
-                                        sendMessage(Message.SessionStarted)
-                                        sendMessage(
-                                            buildDeckDelivery(
-                                                session.remainingDeck(joinedUserId),
-                                                sessionLatitude(session),
-                                                sessionLongitude(session)
-                                            )
-                                        )
-                                    }
-                                }
-
-                                is Message.StartSession -> {
-                                    val uid = userId ?: continue
-                                    if (uid != session.adminUserId) {
-                                        println("Server error: non-admin attempted to start session $sessionId")
-                                        continue
-                                    }
-                                    if (session.started) continue
-
-                                    val restaurants = try {
-                                        restaurantRepository.loadRestaurants()
-                                    } catch (e: Exception) {
-                                        println("Server error loading restaurants for $sessionId: ${e.message}")
-                                        emptyList()
-                                    }
-                                    if (restaurants.isEmpty()) {
-                                        println("Server error: no valid restaurants available for $sessionId")
-                                        continue
-                                    }
-
-                                    val latitude = sessionLatitude(session)
-                                    val longitude = sessionLongitude(session)
-                                    session.deck = recommendationEngine.generateDeck(restaurants, latitude, longitude)
-                                    session.started = true
-                                    val connections = synchronized(session) { session.connections.toList() }
-                                    connections.forEach { connection ->
-                                        val connectedUserId = synchronized(session) {
-                                            session.userConnections[connection]
-                                        }
-                                        if (connectedUserId != null) {
-                                            connection.sendMessage(Message.SessionStarted)
-                                            connection.sendMessage(
-                                                buildDeckDelivery(
-                                                    session.remainingDeck(connectedUserId),
-                                                    latitude,
-                                                    longitude
-                                                )
-                                            )
-                                        }
-                                    }
-                                }
-
-                                is Message.MatchDecision -> {
-                                    val uid = userId ?: continue
-                                    if (uid != session.adminUserId) {
-                                        println("Server error: non-admin attempted match decision in $sessionId")
-                                        continue
-                                    }
-
-                                    val connections = synchronized(session) {
-                                        if (session.ended) {
-                                            emptyList()
-                                        } else {
-                                        if (message.accepted) {
-                                            session.ended = true
-                                        }
-                                        session.connections.toList()
-                                        }
-                                    }
-                                    if (session.ended && !message.accepted) continue
-                                    if (message.accepted) {
-                                        println("Session $sessionId accepted by admin; ending session")
-                                        connections.forEach { connection ->
-                                            try {
-                                                connection.sendMessage(Message.SessionEnded)
-                                            } catch (e: Exception) {
-                                                println("Server error notifying session end: ${e.message}")
-                                            }
-                                        }
-                                    } else {
-                                        println("Session $sessionId match rejected by admin; continuing")
-                                        val restaurantId = session.deck.firstOrNull {
-                                            it.id == session.lastMatchedRestaurantId
-                                        }?.id
-                                        if (restaurantId != null) {
-                                            session.rejectMatch(restaurantId)
-                                        }
-                                        val latitude = sessionLatitude(session)
-                                        val longitude = sessionLongitude(session)
-                                        connections.forEach { connection ->
-                                            try {
-                                                val connectedUserId = synchronized(session) {
-                                                    session.userConnections[connection]
-                                                } ?: return@forEach
-                                                connection.sendMessage(Message.SessionContinued)
-                                                connection.sendMessage(
-                                                    buildDeckDelivery(
-                                                        session.remainingDeck(connectedUserId),
-                                                        latitude,
-                                                        longitude
-                                                    )
-                                                )
-                                            } catch (e: Exception) {
-                                                println("Server error notifying session continuation: ${e.message}")
-                                            }
-                                        }
-                                    }
-                                }
-
-                                is Message.Swipe -> {
-                                    val uid = userId ?: continue // must join first
-                                    val isMatch =
-                                        session.recordSwipe(uid, message.restaurantId, message.liked)
-                                    println(
-                                        "Swipe recorded: user=$uid restaurant=${message.restaurantId} " +
-                                            "liked=${message.liked}"
-                                    )
-
-                                    if (isMatch) {
-                                        synchronized(session) {
-                                            session.lastMatchedRestaurantId = message.restaurantId
-                                        }
-                                        val restaurant = session.deck.firstOrNull {
-                                            it.id == message.restaurantId
-                                        }
-                                        val match = Message.MatchFound(
-                                            restaurantId = message.restaurantId,
-                                            restaurantName = restaurant?.name ?: message.restaurantId,
-                                            photoUrl = restaurant?.photoUrl
-                                        )
-                                        val connections = synchronized(session) {
-                                            session.connections.toList()
-                                        }
-                                        connections.forEach { connection ->
-                                            try {
-                                                connection.sendMessage(match)
-                                            } catch (e: Exception) {
-                                                println(
-                                                    "Unable to notify a participant of match " +
-                                                        "in session $sessionId: ${e.message}"
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                                is Message.Join -> socket.onJoin(message)
+                                is Message.StartSession -> socket.onStart()
+                                is Message.MatchDecision -> socket.onMatchDecision(message)
+                                is Message.Swipe -> socket.onSwipe(message)
 
                                 // Server doesn't expect to receive these from clients
                                 is Message.DeckDelivery,
@@ -276,80 +97,16 @@ fun Application.module(restaurantRepository: RestaurantRepository, sessionManage
                                 is Message.SessionContinued,
                                 is Message.Error,
                                 is Message.LobbyUpdate,
-                                is Message.SessionStarted -> {
-                                    println("Unexpected server-bound message type from $userId in session $sessionId")
-                                }
+                                is Message.SessionStarted -> socket.onUnexpected(message)
                             }
                         } else -> {}
                     }
                 }
             } finally {
-                userId?.let {
-                    sessionManager.removeUser(session, it)
-                    println("User $userId ($username) disconnected from session $sessionId. " +
-                            "Users: ${sessionManager.listUsers(session)}"
-                    )
-                }
-                synchronized(session) {
-                    session.connections.remove(connection)
-                    session.userConnections.remove(connection)
-                }
-                broadcastLobby(session)
+                socket.onDisconnect()
             }
         }
     }
-}
-
-private suspend fun broadcastLobby(session: Session) {
-    val lobbyMessage = synchronized(session) {
-        Message.LobbyUpdate(
-            usernames = session.users.values.map { it.name },
-            adminUsername = session.adminUserId?.let { session.users[it]?.name }.orEmpty()
-        )
-    }
-    val connections = synchronized(session) { session.connections.toList() }
-    connections.forEach { connection ->
-        try {
-            connection.sendMessage(lobbyMessage)
-        } catch (e: Exception) {
-            println("Unable to update lobby for session ${session.id}: ${e.message}")
-        }
-    }
-}
-
-private fun buildDeckDelivery(deck: List<Restaurant>, userLat: Double, userLng: Double): Message.DeckDelivery {
-    val restaurants = deck.map { r ->
-        val distKm = haversineKm(userLat, userLng, r.latitude, r.longitude)
-        DeckRestaurant(
-            id = r.id,
-            name = r.name,
-            priceLevel = r.priceLevel,
-            rating = r.rating,
-            distanceKm = "%.1f".format(distKm),
-            cuisineTags = r.cuisineTags,
-            photoUrl = r.photoUrl
-        )
-    }
-    return Message.DeckDelivery(restaurants = restaurants)
-}
-
-private fun sessionLatitude(session: Session): Double =
-    synchronized(session) {
-        session.users.values.mapNotNull { it.latitude }.average()
-    }.takeUnless { it.isNaN() } ?: 43.4735
-
-private fun sessionLongitude(session: Session): Double =
-    synchronized(session) {
-        session.users.values.mapNotNull { it.longitude }.average()
-    }.takeUnless { it.isNaN() } ?: -80.5365
-
-private fun haversineKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
-    val dLat = Math.toRadians(lat2 - lat1)
-    val dLng = Math.toRadians(lng2 - lng1)
-    val a = sin(dLat / 2).pow(2) +
-            cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLng / 2).pow(2)
-    val c = 2 * asin(sqrt(a))
-    return 6371.0 * c
 }
 
 fun main() {
