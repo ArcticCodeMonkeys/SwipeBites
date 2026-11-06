@@ -132,6 +132,9 @@ fun Application.module() {
             val session =
                 sessionManager.getSession(sessionId)
                     ?: return@webSocket
+            if (synchronized(session) { session.ended }) {
+                return@webSocket
+            }
 
             synchronized(session) {
                 session.connections.add(this)
@@ -154,6 +157,10 @@ fun Application.module() {
                             when (message) {
                                 is Message.Join -> {
                                     if (userId != null) continue // already joined
+                                    if (synchronized(session) { session.ended }) {
+                                        sendMessage(Message.Error(reason = "This session has ended"))
+                                        return@webSocket
+                                    }
 
                                     if (message.username.isBlank()) {
                                         println("Server error: username is required to join session $sessionId")
@@ -288,10 +295,17 @@ fun Application.module() {
                                         connections.forEach { connection ->
                                             try {
                                                 connection.sendMessage(Message.SessionEnded)
+                                                connection.close(
+                                                    CloseReason(
+                                                        CloseReason.Codes.NORMAL,
+                                                        "Session ended"
+                                                    )
+                                                )
                                             } catch (e: Exception) {
                                                 println("Server error notifying session end: ${e.message}")
                                             }
                                         }
+                                        sessionManager.terminateSession(session)
                                     } else {
                                         println("Session $sessionId match rejected by admin; continuing")
                                         val restaurantId = session.deck.firstOrNull {
@@ -374,17 +388,22 @@ fun Application.module() {
                     }
                 }
             } finally {
-                userId?.let {
-                    sessionManager.removeUser(session, it)
-                    println("User $userId ($username) disconnected from session $sessionId. " +
-                            "Users: ${sessionManager.listUsers(session)}"
-                    )
-                }
                 synchronized(session) {
                     session.connections.remove(connection)
                     session.userConnections.remove(connection)
                 }
-                broadcastLobby(session)
+                userId?.let {
+                    val terminated = sessionManager.removeUser(session, it)
+                    println("User $userId ($username) disconnected from session $sessionId. " +
+                            "Users: ${sessionManager.listUsers(session)}"
+                    )
+                    if (terminated) {
+                        println("Session $sessionId terminated because its last user disconnected")
+                    }
+                }
+                if (sessionManager.getSession(sessionId) != null) {
+                    broadcastLobby(session)
+                }
             }
         }
     }

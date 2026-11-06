@@ -26,6 +26,10 @@ class SessionManager {
         return sessions[sessionId]
     }
 
+    @Synchronized
+    fun terminateSession(session: Session): Boolean =
+        sessions.remove(session.id, session)
+
     fun addUser(
         session: Session,
         username: String,
@@ -46,9 +50,15 @@ class SessionManager {
         }
     }
 
-    fun removeUser(session: Session, userId: String) {
+    @Synchronized
+    fun removeUser(session: Session, userId: String): Boolean {
         synchronized(session) {
             session.removeUser(userId)
+            if (session.users.isEmpty() && sessions[session.id] === session) {
+                sessions.remove(session.id)
+                return true
+            }
+            return false
         }
     }
 

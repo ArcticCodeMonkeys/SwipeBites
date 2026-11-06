@@ -73,6 +73,25 @@ class SessionManagerTest {
     }
 
     @Test
+    fun `removing the last user terminates the session`() {
+        val session = manager.createSession()
+        val userId = manager.addUser(session, "alice")
+
+        assertTrue(manager.removeUser(session, userId))
+        assertNull(manager.getSession(session.id))
+    }
+
+    @Test
+    fun `removing a user does not terminate a session with remaining users`() {
+        val session = manager.createSession()
+        val aliceId = manager.addUser(session, "alice")
+        manager.addUser(session, "bob")
+
+        assertFalse(manager.removeUser(session, aliceId))
+        assertSame(session, manager.getSession(session.id))
+    }
+
+    @Test
     fun `listUsers returns all added users`() {
         val session = manager.createSession()
         manager.addUser(session, "alice")

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import config.configuredServerEndpoint
 import location.LocationProvider
 import model.RestaurantCard
@@ -125,6 +126,7 @@ fun App() {
                                             onEnded = {
                                                 matchedRestaurant = null
                                                 screenState = ScreenState.JoinSession
+                                                scope.launch { client.disconnect() }
                                             },
                                             onError = {
                                                 status = it
@@ -173,6 +175,7 @@ fun App() {
                                             onEnded = {
                                                 matchedRestaurant = null
                                                 screenState = ScreenState.JoinSession
+                                                scope.launch { client.disconnect() }
                                             },
                                             onError = {
                                                 status = it
@@ -218,18 +221,16 @@ fun App() {
                                         )
                                     )
                                 } catch (_: Exception) {
-                                    leaveSession(client) {
-                                        screenState = ScreenState.JoinSession
-                                    }
+                                    leaveSession(client)
+                                    screenState = ScreenState.JoinSession
                                 }
                             }
                         },
                         onLeaveSession = {
                             scope.launch {
-                                leaveSession(client) {
-                                    status = ""
-                                    screenState = ScreenState.JoinSession
-                                }
+                                leaveSession(client)
+                                status = ""
+                                screenState = ScreenState.JoinSession
                             }
                         }
                     )
@@ -252,10 +253,9 @@ fun App() {
                             onMenuClick = {},
                             onLeaveSession = {
                                 scope.launch {
-                                    leaveSession(client) {
-                                        matchedRestaurant = null
-                                        screenState = ScreenState.JoinSession
-                                    }
+                                    leaveSession(client)
+                                    matchedRestaurant = null
+                                    screenState = ScreenState.JoinSession
                                 }
                             }
                         )
@@ -268,15 +268,8 @@ fun App() {
     }
 }
 
-private suspend fun leaveSession(
-    client: NetworkClient,
-    onComplete: () -> Unit
-) {
-    try {
-        client.disconnect()
-    } finally {
-        onComplete()
-    }
+private suspend fun leaveSession(client: NetworkClient) {
+    client.disconnect()
 }
 
 private fun startMessageReceiver(
@@ -322,9 +315,10 @@ private fun startMessageReceiver(
                     is Message.MatchDecision -> Unit
                 }
             }
+        } catch (_: ClosedReceiveChannelException) {
+            println("Client message receiver closed")
         } catch (e: Exception) {
             println("Client message receiver failed: ${e.message}")
-            e.printStackTrace()
             onError("Connection closed: ${e.message ?: "unknown error"}")
         }
     }
