@@ -18,12 +18,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.Card
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import model.FilterCriteria
 
 @Composable
 fun LobbyScreen(
@@ -31,9 +37,12 @@ fun LobbyScreen(
     usernames: List<String>,
     isAdmin: Boolean,
     isStarting: Boolean,
+    filters: FilterCriteria,
+    onFiltersApplied: (FilterCriteria) -> Unit,
     onStart: () -> Unit,
     onLeaveSession: () -> Unit
 ) {
+    var showFilters by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -64,6 +73,10 @@ fun LobbyScreen(
         }
 
         Spacer(modifier = Modifier.height(32.dp))
+        OutlinedButton(onClick = { showFilters = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Filters")
+        }
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = "Waiting for everyone to join",
             style = MaterialTheme.typography.titleMedium
@@ -141,6 +154,19 @@ fun LobbyScreen(
                 .height(56.dp)
         ) {
             Text("Leave Session", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+
+    if (showFilters) {
+        Dialog(onDismissRequest = { showFilters = false }) {
+            FilterPanelScreen(
+                initialFilters = filters,
+                onApply = {
+                    onFiltersApplied(it)
+                    showFilters = false
+                },
+                onCloseClick = { showFilters = false }
+            )
         }
     }
 }

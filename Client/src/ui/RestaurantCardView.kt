@@ -25,6 +25,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import model.RestaurantCard
 import kotlinx.coroutines.launch
@@ -139,11 +140,53 @@ fun RestaurantCardView(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "${card.priceTier} • ${card.distanceString}",
+                    text = "${card.priceTier} • ${card.ratingLabel()} • ${card.distanceString}",
                     style = MaterialTheme.typography.bodyLarge,
                     color = Color.LightGray
                 )
             }
+
+            val dietaryFlags = (card.dietaryFlags + card.displayTags)
+                .map { it.trim().lowercase() }
+                .toSet()
+            val dietaryLabels = buildList {
+                listOf(
+                    "vegetarian" to "Vegetarian",
+                    "halal" to "Halal",
+                    "vegan" to "Vegan",
+                    "gluten-free" to "Gluten-free"
+                ).forEach { (flag, label) ->
+                    if (flag in dietaryFlags) add(label)
+                }
+            }
+            if (dietaryLabels.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    dietaryLabels.forEach { label ->
+                        Text(
+                            text = label,
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .background(
+                                    color = Color.Black.copy(alpha = 0.6f),
+                                    shape = RoundedCornerShape(8.dp)
+                                )
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
         }
     }
+}
+
+private fun RestaurantCard.ratingLabel(): String {
+    val roundedRating = kotlin.math.round(rating * 10f) / 10f
+    return "★ $roundedRating"
 }

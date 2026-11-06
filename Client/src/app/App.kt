@@ -32,6 +32,7 @@ import ui.MatchFoundScreen
 import ui.LobbyScreen
 import ui.SwipeDeckScreen
 import viewModel.SwipeViewModel
+import model.FilterCriteria
 
 private enum class ScreenState {
     Login,
@@ -56,6 +57,7 @@ fun App() {
     var adminUsername by remember { mutableStateOf("") }
     var isConnecting by remember { mutableStateOf(false) }
     var isStarting by remember { mutableStateOf(false) }
+    var sessionFilters by remember { mutableStateOf(FilterCriteria()) }
     val startJob = remember { mutableStateOf<Job?>(null) }
 
     val scope = rememberCoroutineScope()
@@ -88,12 +90,14 @@ fun App() {
             onContinued = { matchedRestaurant = null; screenState = ScreenState.SwipeDeck },
             onEnded = {
                 matchedRestaurant = null
+                sessionFilters = FilterCriteria()
                 screenState = ScreenState.JoinSession
                 scope.launch { client.disconnect() }
             },
             onError = {
                 isStarting = false
                 startJob.value = null
+                sessionFilters = FilterCriteria()
                 status = it
                 screenState = ScreenState.JoinSession
             }
@@ -191,6 +195,17 @@ fun App() {
                             usernames = lobbyUsers,
                             isAdmin = signedInProfile.username == adminUsername,
                             isStarting = isStarting,
+                            filters = sessionFilters,
+                            onFiltersApplied = { filters ->
+                                sessionFilters = filters
+                                scope.launch {
+                                    try {
+                                        client.sendMessage(Message.UpdateFilters(filters))
+                                    } catch (e: Exception) {
+                                        status = "Unable to update filters: ${e.message ?: "connection closed"}"
+                                    }
+                                }
+                            },
                             onStart = {
                                 if (!isStarting) {
                                     startJob.value = startSessionWithRetry(
@@ -212,6 +227,7 @@ fun App() {
                                 scope.launch {
                                     leaveSession(client)
                                     status = ""
+                                    sessionFilters = FilterCriteria()
                                     screenState = ScreenState.JoinSession
                                 }
                             }
@@ -231,6 +247,7 @@ fun App() {
                                     )
                                 } catch (_: Exception) {
                                     leaveSession(client)
+                                    sessionFilters = FilterCriteria()
                                     screenState = ScreenState.JoinSession
                                 }
                             }
@@ -239,6 +256,7 @@ fun App() {
                             scope.launch {
                                 leaveSession(client)
                                 status = ""
+                                sessionFilters = FilterCriteria()
                                 screenState = ScreenState.JoinSession
                             }
                         }
@@ -399,6 +417,7 @@ private fun startMessageReceiver(
                         )
                     )
                     is Message.Join,
+                    is Message.UpdateFilters,
                     is Message.Swipe,
                     is Message.StartSession,
                     is Message.MatchDecision -> Unit

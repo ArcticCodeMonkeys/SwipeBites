@@ -31,7 +31,8 @@ class SwipeViewModel {
                 priceTier = r.priceLevel,
                 rating = r.rating,
                 distanceString = "${r.distanceKm} km away",
-                displayTags = r.cuisineTags
+                displayTags = r.cuisineTags,
+                dietaryFlags = (r.dietaryFlags + r.cuisineTags).distinct()
             )
         }
 

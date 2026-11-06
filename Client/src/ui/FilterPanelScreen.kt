@@ -1,4 +1,4 @@
-package com.example.cs346_project.ui
+package ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -8,18 +8,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import model.FilterCriteria
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilterPanelScreen(
+    initialFilters: FilterCriteria,
+    onApply: (FilterCriteria) -> Unit,
     onCloseClick: () -> Unit
 ) {
     // State variables to track the current slider and toggle values
-    var distance by remember { mutableFloatStateOf(10f) }
-    var rating by remember { mutableFloatStateOf(4f) }
-    var popularity by remember { mutableFloatStateOf(3f) }
-    var vegan by remember { mutableStateOf(false) }
-    var halal by remember { mutableStateOf(false) }
+    var distance by remember(initialFilters) { mutableFloatStateOf(initialFilters.maxDistanceKm) }
+    var rating by remember(initialFilters) { mutableFloatStateOf(initialFilters.minimumRating) }
+    var priceLevel by remember(initialFilters) { mutableStateOf(initialFilters.maxPriceLevel) }
+    var vegan by remember(initialFilters) { mutableStateOf(initialFilters.vegan) }
+    var halal by remember(initialFilters) { mutableStateOf(initialFilters.halal) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -37,7 +40,7 @@ fun FilterPanelScreen(
                 }
             }
 
-            Divider(modifier = Modifier.padding(vertical = 16.dp))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 
             Text("Distance: ${distance.toInt()} km", fontWeight = FontWeight.Medium)
             Slider(
@@ -48,22 +51,34 @@ fun FilterPanelScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text("Minimum Rating: ${String.format("%.1f", rating)} Stars", fontWeight = FontWeight.Medium)
+            Text("Minimum Rating: ${rating.toString()} Stars", fontWeight = FontWeight.Medium)
             Slider(
                 value = rating,
                 onValueChange = { rating = it },
                 valueRange = 1f..5f,
-                steps = 8 // Allows half-star increments
+                steps = 7 // Allows half-star increments
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text("Popularity", fontWeight = FontWeight.Medium)
-            Slider(
-                value = popularity,
-                onValueChange = { popularity = it },
-                valueRange = 1f..5f
-            )
+            Text("Maximum Price", fontWeight = FontWeight.Medium)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = priceLevel == null,
+                    onClick = { priceLevel = null },
+                    label = { Text("Any") }
+                )
+                listOf("$", "$$", "$$$").forEach { level ->
+                    FilterChip(
+                        selected = priceLevel == level,
+                        onClick = { priceLevel = level },
+                        label = { Text(level) }
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -87,7 +102,17 @@ fun FilterPanelScreen(
             Spacer(modifier = Modifier.weight(1f))
 
             Button(
-                onClick = onCloseClick,
+                onClick = {
+                    onApply(
+                        FilterCriteria(
+                            maxDistanceKm = distance,
+                            minimumRating = rating,
+                            maxPriceLevel = priceLevel,
+                            vegan = vegan,
+                            halal = halal
+                        )
+                    )
+                },
                 modifier = Modifier.fillMaxWidth().height(56.dp)
             ) {
                 Text("Apply Filters", fontSize = 18.sp, fontWeight = FontWeight.Bold)

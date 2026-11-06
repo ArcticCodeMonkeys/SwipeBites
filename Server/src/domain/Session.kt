@@ -1,4 +1,5 @@
 import io.ktor.server.websocket.*
+import model.FilterCriteria
 
 class Session(
     val id: String
@@ -6,12 +7,16 @@ class Session(
     val users = mutableMapOf<String, User>()
     val connections = mutableSetOf<DefaultWebSocketServerSession>()
     val userConnections = mutableMapOf<DefaultWebSocketServerSession, String>()
+    val userFilters = mutableMapOf<String, FilterCriteria>()
     var adminUserId: String? = null
     var started: Boolean = false
     var ended: Boolean = false
 
     // Generated deck for this session (set when first user joins)
     var deck: List<Restaurant> = emptyList()
+
+    fun combinedFilters(): FilterCriteria =
+        synchronized(this) { combineFilters(userFilters.values) }
 
     // Swipe results: restaurantId -> (userId -> liked)
     val swipes = mutableMapOf<String, MutableMap<String, Boolean>>()
@@ -56,6 +61,7 @@ class Session(
     fun removeUser(userId: String) {
         synchronized(this) {
             users.remove(userId)
+            userFilters.remove(userId)
             swipes.values.forEach { it.remove(userId) }
             if (adminUserId == userId) {
                 adminUserId = users.keys.firstOrNull()

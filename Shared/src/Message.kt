@@ -2,6 +2,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
+import model.FilterCriteria
 
 private val messageJson = Json { ignoreUnknownKeys = true }
 
@@ -23,6 +24,13 @@ sealed interface Message {
         val username: String,
         val latitude: Double? = null,
         val longitude: Double? = null
+    ) : Message
+
+    /** Updates this user's hard filters for the shared session deck. */
+    @Serializable
+    @SerialName("update_filters")
+    data class UpdateFilters(
+        val filters: FilterCriteria
     ) : Message
 
     /** Client swiped on a restaurant. */
@@ -111,6 +119,7 @@ data class DeckRestaurant(
     val rating: Float,
     val distanceKm: String,
     val cuisineTags: List<String>,
+    val dietaryFlags: List<String> = emptyList(),
     val photoUrl: String? = null,
     val photoUrls: List<String> = emptyList(),
     val menuItems: List<String> = emptyList(),

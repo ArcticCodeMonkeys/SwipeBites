@@ -52,7 +52,7 @@ private fun Location.toRestaurantOrNull(): Restaurant? {
         latitude = restaurantLatitude,
         longitude = restaurantLongitude,
         cuisineTags = cuisine_tags.orEmpty(),
-        dietaryFlags = dietary_flags.orEmpty(),
+        dietaryFlags = (dietary_flags.orEmpty() + cuisine_tags.orEmpty()).distinct(),
         photoUrl = photo_url,
         photoUrls = photo_urls.orEmpty(),
         menuItems = menu_items.orEmpty(),
@@ -196,6 +196,17 @@ fun Application.module() {
                                     }
                                 }
 
+                                is Message.UpdateFilters -> {
+                                    val uid = userId ?: continue
+                                    if (session.started) {
+                                        sendMessage(Message.Error(reason = "Filters cannot be changed after the session starts"))
+                                        continue
+                                    }
+                                    synchronized(session) {
+                                        session.userFilters[uid] = message.filters
+                                    }
+                                }
+
                                 is Message.StartSession -> {
                                     val uid = userId ?: continue
                                     if (uid != session.adminUserId) {
@@ -225,8 +236,21 @@ fun Application.module() {
 
                                     val latitude = sessionLatitude(session)
                                     val longitude = sessionLongitude(session)
+                                    val filters = session.combinedFilters()
+                                    val dietaryRestrictions = buildSet {
+                                        if (filters.vegan) add("vegan")
+                                        if (filters.halal) add("halal")
+                                    }
                                     val deck = try {
-                                        recommendationEngine.generateDeck(restaurants, latitude, longitude)
+                                        recommendationEngine.generateDeck(
+                                            allRestaurants = restaurants,
+                                            userLat = latitude,
+                                            userLng = longitude,
+                                            dietaryRestrictions = dietaryRestrictions,
+                                            maxPriceLevel = filters.maxPriceLevel,
+                                            maxDistanceKm = filters.maxDistanceKm.toDouble(),
+                                            minimumRating = filters.minimumRating
+                                        )
                                     } catch (e: Exception) {
                                         println("Server error generating deck for $sessionId: ${e.message}")
                                         try {
@@ -375,6 +399,7 @@ fun Application.module() {
 
                                 // Server doesn't expect to receive these from clients
                                 is Message.DeckDelivery,
+                                is Message.UpdateFilters,
                                 is Message.MatchFound,
                                 is Message.SessionEnded,
                                 is Message.SessionContinued,
@@ -436,6 +461,7 @@ private fun buildDeckDelivery(deck: List<Restaurant>, userLat: Double, userLng: 
             rating = r.rating,
             distanceKm = "%.1f".format(distKm),
             cuisineTags = r.cuisineTags,
+            dietaryFlags = r.dietaryFlags,
             photoUrl = r.photoUrl,
             photoUrls = r.photoUrls,
             menuItems = r.menuItems,

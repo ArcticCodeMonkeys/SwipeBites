@@ -16,9 +16,10 @@ class RecommendationEngine {
      *
      * 1. Hard-filter: remove restaurants that don't satisfy ALL dietary restrictions
      * 2. Hard-filter: remove restaurants outside the max price tier (if set)
-     * 3. Compute distance from the session's origin using Haversine
-     * 4. Score each survivor using a weighted blend of normalized rating, inverse distance, and price match
-     * 5. Return sorted descending (highest score first)
+     * 3. Hard-filter by minimum rating and maximum distance
+     * 4. Compute distance from the session's origin using Haversine
+     * 5. Score each survivor using a weighted blend of normalized rating, inverse distance, and price match
+     * 6. Return sorted descending (highest score first)
      *
      * @param allRestaurants full restaurant catalog
      * @param userLat session/user latitude
@@ -27,6 +28,8 @@ class RecommendationEngine {
      *        A restaurant must have ALL of these flags to pass. Empty set = no filtering.
      * @param maxPriceLevel maximum price tier the group is willing to pay ("$", "$$", "$$$", "$$$$").
      *        Null = no price ceiling.
+     * @param maxDistanceKm maximum distance from the session origin.
+     * @param minimumRating minimum restaurant rating.
      * @return sorted list, best recommendation first
      */
     fun generateDeck(
@@ -34,17 +37,22 @@ class RecommendationEngine {
         userLat: Double,
         userLng: Double,
         dietaryRestrictions: Set<String> = emptySet(),
-        maxPriceLevel: String? = null
+        maxPriceLevel: String? = null,
+        maxDistanceKm: Double = Double.POSITIVE_INFINITY,
+        minimumRating: Float = 0f
     ): List<Restaurant> {
         val maxPriceRank = maxPriceLevel?.let { priceLevelToRank(it) }
 
         // Step 1: Hard-filter by dietary restrictions and price ceiling
         val filtered = allRestaurants.filter { restaurant ->
+            val restaurantDietaryFlags = restaurant.dietaryFlags.map { it.trim().lowercase() }.toSet()
             val passesDiet = dietaryRestrictions.isEmpty() ||
-                dietaryRestrictions.all { it in restaurant.dietaryFlags }
+                dietaryRestrictions.all { it.lowercase() in restaurantDietaryFlags }
             val passesPrice = maxPriceRank == null ||
                 priceLevelToRank(restaurant.priceLevel) <= maxPriceRank
-            passesDiet && passesPrice
+            passesDiet && passesPrice &&
+                restaurant.rating >= minimumRating &&
+                haversineKm(userLat, userLng, restaurant.latitude, restaurant.longitude) <= maxDistanceKm
         }
 
         if (filtered.isEmpty()) return emptyList()
