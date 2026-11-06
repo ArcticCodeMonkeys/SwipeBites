@@ -29,7 +29,8 @@ fun LobbyScreen(
     sessionId: String,
     usernames: List<String>,
     isAdmin: Boolean,
-    onStart: () -> Unit
+    onStart: () -> Unit,
+    onLeaveSession: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -117,6 +118,16 @@ fun LobbyScreen(
             ) {
                 Text("Waiting for host to start", fontSize = 18.sp)
             }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+        OutlinedButton(
+            onClick = onLeaveSession,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+        ) {
+            Text("Leave Session", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

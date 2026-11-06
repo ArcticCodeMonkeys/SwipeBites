@@ -205,6 +205,13 @@ fun App() {
                                         println("Client error starting session")
                                     }
                                 }
+                            },
+                            onLeaveSession = {
+                                scope.launch {
+                                    leaveSession(client)
+                                    status = ""
+                                    screenState = ScreenState.JoinSession
+                                }
                             }
                         )
                     } ?: run { screenState = ScreenState.Login }
