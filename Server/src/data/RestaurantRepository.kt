@@ -13,6 +13,9 @@ data class Location(
     val id: String? = null,
     val name: String = "",
     val photo_url: String? = null,
+    val photo_urls: List<String>? = null,
+    val menu_items: List<String>? = null,
+    val menu_url: String? = null,
     val address: String? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
@@ -28,17 +31,21 @@ private fun Location.toRestaurantOrNull(): Restaurant? {
     val restaurantLatitude = latitude ?: return null
     val restaurantLongitude = longitude ?: return null
     if (name.isBlank()) return null
+    if (!restaurantLatitude.isFinite() || !restaurantLongitude.isFinite()) return null
 
     return Restaurant(
         id = restaurantId,
         name = name,
-        rating = rating ?: 0f,
+        rating = rating?.takeIf { it.isFinite() } ?: 0f,
         priceLevel = price_level ?: "$$",
         latitude = restaurantLatitude,
         longitude = restaurantLongitude,
         cuisineTags = cuisine_tags.orEmpty(),
         dietaryFlags = dietary_flags.orEmpty(),
         photoUrl = photo_url,
+        photoUrls = photo_urls.orEmpty(),
+        menuItems = menu_items.orEmpty(),
+        menuUrl = menu_url,
         address = address
     )
 }

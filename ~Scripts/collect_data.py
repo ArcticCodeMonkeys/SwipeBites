@@ -1,9 +1,11 @@
+import concurrent.futures
 import json
 import math
 import os
 import re
 import urllib.parse
 import urllib.request
+from enrich_restaurants import enrich_restaurant
 
 # --- Configuration ---
 def load_google_key():
@@ -20,20 +22,65 @@ def load_google_key():
 
 GOOGLE_API_KEY = load_google_key()
 
-# Major restaurant hubs across Kitchener-Waterloo to reach 100+ unique places
+# Expanded restaurant hubs strictly across Waterloo and Kitchener to reach 400+ unique places
 KW_CENTERS = [
-    ("UW / University Plaza", 43.4735, -80.5365),
-    ("Uptown Waterloo", 43.4650, -80.5224),
-    ("Downtown Kitchener", 43.4516, -80.4925),
-    ("Conestoga Mall area", 43.4984, -80.5285),
-    ("The Boardwalk area", 43.4475, -80.5650),
-    ("Belmont Village / Midtown", 43.4560, -80.5090),
-    ("King & Columbia / Northdale", 43.4780, -80.5250),
-    ("Fairway / Fairview Mall", 43.4215, -80.4410),
-    ("Highland / Westmount", 43.4350, -80.5100),
+    # Waterloo
+    ("UW / University Plaza", 43.4725, -80.5375, 1000.0),
+    ("Northdale / King & Columbia", 43.4775, -80.5255, 1000.0),
+    ("Wilfrid Laurier / King & University", 43.4730, -80.5245, 1000.0),
+    ("Uptown Waterloo North", 43.4675, -80.5230, 1000.0),
+    ("Uptown Waterloo South", 43.4620, -80.5215, 1000.0),
+    ("Conestoga Mall / King St N", 43.4984, -80.5285, 1500.0),
+    ("Northfield & Weber / St. Jacobs", 43.5080, -80.5420, 1800.0),
+    ("The Boardwalk / Ira Needles", 43.4475, -80.5650, 1600.0),
+    ("Beechwood / Erb & Fischer-Hallman", 43.4570, -80.5530, 1500.0),
+    ("Laurelwood / Columbia & Fischer-Hallman", 43.4720, -80.5660, 1500.0),
+    ("Bridgeport Plaza / Weber & Bridgeport", 43.4695, -80.5110, 1300.0),
+    ("University & Weber / Marsland", 43.4785, -80.5145, 1200.0),
+    ("Lexington & Davenport", 43.4920, -80.5050, 1500.0),
+    ("Rim Park / University Ave E", 43.5020, -80.4850, 1800.0),
+    # Kitchener
+    ("Belmont Village / Midtown", 43.4560, -80.5090, 1200.0),
+    ("Downtown Kitchener West (Victoria Park)", 43.4505, -80.4965, 1000.0),
+    ("Downtown Kitchener East (King & Scott)", 43.4485, -80.4855, 1000.0),
+    ("Downtown Kitchener Market", 43.4455, -80.4810, 1100.0),
+    ("Victoria St N / Lackner", 43.4640, -80.4580, 1800.0),
+    ("Lancaster St W / Bridge", 43.4740, -80.4910, 1500.0),
+    ("Highland Hills / Highland & Westmount", 43.4350, -80.5150, 1500.0),
+    ("Sunrise Shopping Centre (Ottawa & Fischer-Hallman)", 43.4175, -80.5270, 1600.0),
+    ("Forest Glen / Strasburg & Block Line", 43.4125, -80.4920, 1500.0),
+    ("Stanley Park Mall / Ottawa St N", 43.4430, -80.4450, 1600.0),
+    ("Fairview Park Mall / Fairway Rd S", 43.4215, -80.4410, 1500.0),
+    ("Fairway & Wilson / Kingsway", 43.4190, -80.4560, 1300.0),
+    ("Sportsworld / King St E & Hwy 8", 43.4040, -80.4020, 1800.0),
+    ("Doon / Conestoga College (Homer Watson)", 43.3910, -80.4150, 1800.0),
+    ("Huron Village / Fischer-Hallman South", 43.3920, -80.5150, 1800.0),
 ]
 
-TARGET_COUNT = 100
+# Multiple type passes per center to bypass the 20-result-per-request limit
+TYPE_BATCHES = [
+    ["restaurant"],
+    ["cafe", "bakery", "coffee_shop", "ice_cream_shop", "dessert_shop"],
+    ["fast_food_restaurant", "meal_takeaway", "pizza_restaurant", "sandwich_shop", "bar"],
+]
+
+# Supplemental Text Search queries to catch high-demand spots across the region
+TEXT_SEARCH_QUERIES = [
+    "best restaurants in Waterloo Ontario",
+    "best restaurants in Kitchener Ontario",
+    "shawarma and halal food in Waterloo Kitchener",
+    "bubble tea and cafes in Waterloo Ontario",
+    "sushi and ramen in Waterloo Kitchener",
+    "indian restaurants in Kitchener Waterloo",
+    "chinese restaurants near University of Waterloo",
+    "pizza and wings in Kitchener Waterloo",
+    "breakfast and brunch in Waterloo Kitchener",
+    "mexican tacos and burritos in Kitchener Waterloo",
+    "korean restaurants in Waterloo Kitchener",
+    "vietnamese pho in Kitchener Waterloo",
+]
+
+TARGET_COUNT = 450
 
 PRICE_MAP = {
     "PRICE_LEVEL_FREE": "Free",
@@ -66,10 +113,9 @@ CUISINE_RENAME = {
     "Dessert Shop": "Dessert"
 }
 
-# Bounding Box for Overpass API: (min_lat, min_lon, max_lat, max_lon)
-KW_BBOX = (43.40, -80.60, 43.55, -80.40)
+# Bounding Box for Overpass API: covers Waterloo and Kitchener
+KW_BBOX = (43.38, -80.60, 43.55, -80.38)
 
-# Overpass API Mirrors (openstreetmap.fr is fastest and most reliable for regional queries)
 OVERPASS_MIRRORS = [
     "https://overpass.openstreetmap.fr/api/interpreter",
     "https://overpass-api.de/api/interpreter",
@@ -77,9 +123,14 @@ OVERPASS_MIRRORS = [
 ]
 
 
-# --- 1. Fetch Primary Data from Google Places API (Multi-Hub Search) ---
-def fetch_google_places(api_key: str, target_count: int = 100):
-    url = "https://places.googleapis.com/v1/places:searchNearby"
+def norm_key(name: str, address: str) -> tuple[str, str]:
+    return ((name or "").strip().lower(), (address or "").strip().lower())
+
+
+# --- 1. Fetch Primary Data from Google Places API (Multi-Hub + Multi-Batch + Text Search) ---
+def fetch_google_places(api_key: str, target_count: int = 450, existing_keys: set | None = None):
+    nearby_url = "https://places.googleapis.com/v1/places:searchNearby"
+    text_url = "https://places.googleapis.com/v1/places:searchText"
     headers = {
         "Content-Type": "application/json",
         "X-Goog-Api-Key": api_key,
@@ -90,37 +141,91 @@ def fetch_google_places(api_key: str, target_count: int = 100):
         )
     }
 
+    existing_keys = existing_keys or set()
     unique_places = {}
+    seen_norm_keys = set(existing_keys)
 
-    for name, lat, lng in KW_CENTERS:
-        if len(unique_places) >= target_count:
+    def add_places(places_list):
+        added = 0
+        for place in places_list:
+            pid = place.get("id")
+            name = place.get("displayName", {}).get("text", "")
+            addr = place.get("formattedAddress", "")
+            loc = place.get("location", {})
+            if not pid or not name or not addr or loc.get("latitude") is None or loc.get("longitude") is None:
+                continue
+            nk = norm_key(name, addr)
+            if pid not in unique_places and nk not in seen_norm_keys:
+                unique_places[pid] = place
+                seen_norm_keys.add(nk)
+                added += 1
+        return added
+
+    total_target_new = max(0, target_count - len(existing_keys))
+
+    for name, lat, lng, radius in KW_CENTERS:
+        if len(unique_places) >= total_target_new:
             break
 
-        payload = {
-            "includedTypes": ["restaurant", "fast_food_restaurant", "cafe"],
-            "maxResultCount": 20,
-            "locationRestriction": {
-                "circle": {
-                    "center": {"latitude": lat, "longitude": lng},
-                    "radius": 1500.0
+        hub_added = 0
+        for batch_types in TYPE_BATCHES:
+            if len(unique_places) >= total_target_new:
+                break
+
+            payload = {
+                "includedTypes": batch_types,
+                "maxResultCount": 20,
+                "locationRestriction": {
+                    "circle": {
+                        "center": {"latitude": lat, "longitude": lng},
+                        "radius": radius
+                    }
                 }
             }
-        }
 
-        req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers)
-        try:
-            with urllib.request.urlopen(req) as response:
-                data = json.loads(response.read().decode("utf-8"))
-                places = data.get("places", [])
-                for place in places:
-                    pid = place.get("id")
-                    if pid and pid not in unique_places:
-                        unique_places[pid] = place
-                print(f"   [{name}] Fetched {len(places)} places -> {len(unique_places)} total unique so far.")
-        except Exception as e:
-            print(f"[!] Error querying Google Places API for {name}: {e}")
+            req = urllib.request.Request(nearby_url, data=json.dumps(payload).encode("utf-8"), headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=15) as response:
+                    data = json.loads(response.read().decode("utf-8"))
+                    places = data.get("places", [])
+                    hub_added += add_places(places)
+            except Exception as e:
+                print(f"   [!] Error querying searchNearby ({name}, {batch_types[0]}): {e}")
 
-    return list(unique_places.values())[:target_count]
+        print(
+            f"   [{name}] +{hub_added} new places -> "
+            f"{len(existing_keys) + len(unique_places)} total unique ({len(unique_places)} newly fetched)."
+        )
+
+    # Supplement with Text Search if still below target_count
+    if len(unique_places) < total_target_new:
+        for query_text in TEXT_SEARCH_QUERIES:
+            if len(unique_places) >= total_target_new:
+                break
+            payload = {
+                "textQuery": query_text,
+                "maxResultCount": 20,
+                "locationBias": {
+                    "circle": {
+                        "center": {"latitude": 43.4643, "longitude": -80.5204},
+                        "radius": 15000.0
+                    }
+                }
+            }
+            req = urllib.request.Request(text_url, data=json.dumps(payload).encode("utf-8"), headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=15) as response:
+                    data = json.loads(response.read().decode("utf-8"))
+                    places = data.get("places", [])
+                    added = add_places(places)
+                    print(
+                        f"   [TextSearch: '{query_text}'] +{added} new -> "
+                        f"{len(existing_keys) + len(unique_places)} total unique."
+                    )
+            except Exception as e:
+                print(f"   [!] Error querying searchText ('{query_text}'): {e}")
+
+    return list(unique_places.values())[:total_target_new]
 
 
 # --- 2. Fetch Dietary Flags from OpenStreetMap (Broadened Query) ---
@@ -197,13 +302,15 @@ def resolve_photo_url(api_key: str, photo_name: str, max_width: int = 800) -> st
     Calls the Google Places photo media endpoint and follows the redirect
     to get the public lh3.googleusercontent.com URL.
     """
+    if not photo_name:
+        return None
     url = (
         f"https://places.googleapis.com/v1/{photo_name}/media"
         f"?maxWidthPx={max_width}&skipHttpRedirect=true&key={api_key}"
     )
     req = urllib.request.Request(url)
     try:
-        with urllib.request.urlopen(req) as resp:
+        with urllib.request.urlopen(req, timeout=12) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             return data.get("photoUri")
     except Exception as e:
@@ -212,7 +319,8 @@ def resolve_photo_url(api_key: str, photo_name: str, max_width: int = 800) -> st
 
 
 # --- 3. Parse and Merge Data ---
-def process_and_merge(google_places, osm_elements, api_key: str = ""):
+def process_and_merge(google_places, osm_elements, api_key: str = "", existing_cdn_by_key: dict | None = None):
+    existing_cdn_by_key = existing_cdn_by_key or {}
     osm_restaurants = []
     for elem in osm_elements:
         tags = elem.get("tags", {})
@@ -254,11 +362,40 @@ def process_and_merge(google_places, osm_elements, api_key: str = ""):
                 "dietary_flags": list(dietary_flags)
             })
 
+    # Pre-resolve photo URLs concurrently for newly fetched places
+    photo_tasks = {}
+    for idx, place in enumerate(google_places):
+        name = place.get("displayName", {}).get("text", "")
+        addr = place.get("formattedAddress", "")
+        nk = norm_key(name, addr)
+        if nk in existing_cdn_by_key:
+            continue
+        photos = place.get("photos", [])
+        if photos and photos[0].get("name"):
+            photo_tasks[idx] = photos[0]["name"]
+
+    resolved_photos = {}
+    if photo_tasks:
+        print(f"   Resolving {len(photo_tasks)} new photo URLs in parallel...")
+        with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
+            future_to_idx = {
+                executor.submit(resolve_photo_url, api_key, pname): idx
+                for idx, pname in photo_tasks.items()
+            }
+            done_count = 0
+            for future in concurrent.futures.as_completed(future_to_idx):
+                idx = future_to_idx[future]
+                resolved_photos[idx] = future.result()
+                done_count += 1
+                if done_count % 50 == 0 or done_count == len(photo_tasks):
+                    print(f"      Resolved {done_count}/{len(photo_tasks)} photos...")
+
     final_locations = []
     matched_count = 0
 
-    for place in google_places:
+    for idx, place in enumerate(google_places):
         name = place.get("displayName", {}).get("text", "")
+        addr = place.get("formattedAddress", "")
         loc = place.get("location", {})
         g_lat = loc.get("latitude")
         g_lng = loc.get("longitude")
@@ -298,14 +435,14 @@ def process_and_merge(google_places, osm_elements, api_key: str = ""):
         if "vegetarian_restaurant" in raw_types:
             flags.add("vegetarian")
 
-        # 2. Strict & Token-Based Matching with OSM
+        # 2. Strict & Token-Based Matching with OSM (within 100m, high similarity)
         c_name = clean_name(name)
         for osm in osm_restaurants:
             dist = haversine(g_lat, g_lng, osm["lat"], osm["lon"])
-            if dist < 350:
+            if dist < 100:
                 sim = token_similarity(name, osm["name"])
-                is_sub = (len(c_name) > 3 and c_name in osm["clean_name"]) or (len(osm["clean_name"]) > 3 and osm["clean_name"] in c_name)
-                if sim >= 0.25 or is_sub:
+                is_sub = (len(c_name) > 5 and c_name in osm["clean_name"]) or (len(osm["clean_name"]) > 5 and osm["clean_name"] in c_name)
+                if sim >= 0.50 or is_sub:
                     flags.update(osm["dietary_flags"])
 
         # 3. Known KW Cuisine & Keyword Heuristics
@@ -320,13 +457,8 @@ def process_and_merge(google_places, osm_elements, api_key: str = ""):
         if "Indian" in cuisine_tags or "indian" in lower_name:
             flags.add("vegetarian")
 
-        if flags:
-            matched_count += 1
-
-        photo_name = place.get("photos", [{}])[0].get("name")
-        photo_url = None
-        if photo_name:
-            photo_url = resolve_photo_url(api_key, photo_name)
+        nk = norm_key(name, addr)
+        photo_url = existing_cdn_by_key.get(nk) or resolved_photos.get(idx)
 
         # Extract price_level, rating, hours_of_operation
         raw_price = place.get("priceLevel")
@@ -338,10 +470,10 @@ def process_and_merge(google_places, osm_elements, api_key: str = ""):
 
         hours = place.get("regularOpeningHours", {}).get("weekdayDescriptions")
 
-        final_locations.append({
+        record = enrich_restaurant({
             "name": name,
             "photo_url": photo_url,
-            "address": place.get("formattedAddress"),
+            "address": addr,
             "latitude": g_lat,
             "longitude": g_lng,
             "price_level": price_level,
@@ -351,28 +483,55 @@ def process_and_merge(google_places, osm_elements, api_key: str = ""):
             "dietary_flags": sorted(list(flags))
         })
 
-    print(f"   Enriched {matched_count} out of {len(final_locations)} restaurants with dietary flags ({matched_count}% coverage).")
+        if record["dietary_flags"]:
+            matched_count += 1
+
+        final_locations.append(record)
+
+    pct = round(100 * matched_count / len(final_locations), 1) if final_locations else 0
+    print(f"   Enriched {matched_count} out of {len(final_locations)} new restaurants with dietary flags ({pct}% coverage).")
     return final_locations
 
 
 def main():
-    print(f"1. Fetching {TARGET_COUNT} restaurants from Google Places across KW hubs...")
-    google_places = fetch_google_places(GOOGLE_API_KEY, TARGET_COUNT)
-    print(f"   Collected {len(google_places)} unique places from Google.\n")
+    output_path = os.path.join(os.path.dirname(__file__), "kw_restaurants.json")
+    existing_records = []
+    existing_keys = set()
+    existing_cdn_by_key = {}
+
+    if os.path.isfile(output_path):
+        with open(output_path, "r", encoding="utf-8") as f:
+            existing_records = json.load(f)
+        for item in existing_records:
+            nk = norm_key(item.get("name", ""), item.get("address", ""))
+            existing_keys.add(nk)
+            purl = item.get("photo_url") or ""
+            if "lh3.googleusercontent.com" in purl:
+                existing_cdn_by_key[nk] = purl
+        print(f"0. Loaded {len(existing_records)} existing restaurants from {output_path} (preserving resolved CDN URLs).\n")
+
+    print(f"1. Fetching additional restaurants from Google Places across {len(KW_CENTERS)} hubs (target: {TARGET_COUNT}+ total)...")
+    google_places = fetch_google_places(GOOGLE_API_KEY, TARGET_COUNT, existing_keys=existing_keys)
+    print(f"   Collected {len(google_places)} new unique places from Google ({len(existing_records) + len(google_places)} total).\n")
 
     print("2. Fetching OpenStreetMap Overpass dietary data...")
     osm_elements = fetch_osm_dietary_data(KW_BBOX)
     print(f"   Found {len(osm_elements)} dietary elements from OSM.\n")
 
     print("3. Matching and merging datasets with clean cuisine tags and dietary flags...")
-    print("   (Resolving photo URLs to public CDN links — this may take a moment)\n")
-    merged_data = process_and_merge(google_places, osm_elements, api_key=GOOGLE_API_KEY)
+    new_records = process_and_merge(
+        google_places,
+        osm_elements,
+        api_key=GOOGLE_API_KEY,
+        existing_cdn_by_key=existing_cdn_by_key,
+    )
 
-    output_path = os.path.join(os.path.dirname(__file__), "kw_restaurants.json")
+    combined = [enrich_restaurant(r) for r in existing_records] + new_records
+
     with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(merged_data, f, indent=2)
+        json.dump(combined, f, indent=2)
 
-    print(f"\nSuccessfully saved {len(merged_data)} restaurants to {output_path}!")
+    print(f"\nSuccessfully saved {len(combined)} total restaurants to {output_path}!")
 
 
 if __name__ == "__main__":

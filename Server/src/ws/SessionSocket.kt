@@ -19,6 +19,11 @@ class SessionSocket(
 
     suspend fun onJoin(message: Message.Join) {
         if (userId != null) return // already joined
+        if (synchronized(session) { session.ended }) {
+            connection.sendMessage(Message.Error("This session has ended"))
+            connection.close()
+            return
+        }
 
         if (message.username.isBlank()) {
             println("Server error: username is required to join session ${session.id}")
@@ -66,10 +71,23 @@ class SessionSocket(
         }
         if (restaurants.isEmpty()) {
             println("Server error: no valid restaurants available for ${session.id}")
+            trySend(connection) { connection.sendMessage(Message.Error("No restaurants are available for this session")) }
             return
         }
 
-        session.deck = recommendationEngine.generateDeck(restaurants, sessionLatitude(), sessionLongitude())
+        val deck = try {
+            recommendationEngine.generateDeck(restaurants, sessionLatitude(), sessionLongitude())
+        } catch (e: Exception) {
+            println("Server error generating deck for ${session.id}: ${e.message}")
+            trySend(connection) { connection.sendMessage(Message.Error("Unable to start session")) }
+            return
+        }
+        if (deck.isEmpty()) {
+            println("Server error: recommendation deck is empty for ${session.id}")
+            trySend(connection) { connection.sendMessage(Message.Error("No restaurants are available for this session")) }
+            return
+        }
+        session.deck = deck
         session.started = true
         sendDeckToEveryone(Message.SessionStarted)
     }
@@ -114,6 +132,8 @@ class SessionSocket(
         if (message.accepted) {
             println("Session ${session.id} accepted by admin; ending session")
             broadcast(Message.SessionEnded)
+            closeEveryone(CloseReason(CloseReason.Codes.NORMAL, "Session ended"))
+            sessionManager.terminateSession(session)
         } else {
             println("Session ${session.id} match rejected by admin; continuing")
             val restaurantId = session.deck.firstOrNull {
@@ -131,18 +151,23 @@ class SessionSocket(
     }
 
     suspend fun onDisconnect() {
-        userId?.let {
-            sessionManager.removeUser(session, it)
-            println(
-                "User $userId ($username) disconnected from session ${session.id}. " +
-                    "Users: ${sessionManager.listUsers(session)}"
-            )
-        }
         synchronized(session) {
             session.connections.remove(connection)
             session.userConnections.remove(connection)
         }
-        broadcastLobby()
+        userId?.let {
+            val terminated = sessionManager.removeUser(session, it)
+            println(
+                "User $userId ($username) disconnected from session ${session.id}. " +
+                    "Users: ${sessionManager.listUsers(session)}"
+            )
+            if (terminated) {
+                println("Session ${session.id} terminated because its last user disconnected")
+            }
+        }
+        if (sessionManager.getSession(session.id) != null) {
+            broadcastLobby()
+        }
     }
 
     private suspend fun broadcastLobby() {
@@ -174,6 +199,13 @@ class SessionSocket(
         }
     }
 
+    private suspend fun closeEveryone(reason: CloseReason) {
+        val connections = synchronized(session) { session.connections.toList() }
+        connections.forEach { participant ->
+            trySend(participant) { participant.close(reason) }
+        }
+    }
+
     /** Runs [send]; a failure on one socket is logged so it can't stop delivery to the others. */
     private suspend fun trySend(participant: DefaultWebSocketServerSession, send: suspend () -> Unit) {
         try {
@@ -197,7 +229,10 @@ class SessionSocket(
                 rating = r.rating,
                 distanceKm = "%.1f".format(distKm),
                 cuisineTags = r.cuisineTags,
-                photoUrl = r.photoUrl
+                photoUrl = r.photoUrl,
+                photoUrls = r.photoUrls,
+                menuItems = r.menuItems,
+                menuUrl = r.menuUrl
             )
         }
         return Message.DeckDelivery(restaurants = restaurants)

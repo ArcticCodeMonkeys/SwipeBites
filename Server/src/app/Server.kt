@@ -14,7 +14,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
 import java.io.File
 
-
+private val lenientJson = Json { ignoreUnknownKeys = true }
 
 fun Application.module(restaurantRepository: RestaurantRepository, sessionManager: SessionManager) {
     install(WebSockets)
@@ -31,7 +31,7 @@ fun Application.module(restaurantRepository: RestaurantRepository, sessionManage
             try {
                 val locations = restaurantRepository.loadLocations()
                 call.respondText(
-                    Json.encodeToString(locations),
+                    lenientJson.encodeToString(locations),
                     ContentType.Application.Json
                 )
             } catch (e: Exception) {
@@ -46,13 +46,13 @@ fun Application.module(restaurantRepository: RestaurantRepository, sessionManage
         get("/seed") {
             try {
                 val candidateFiles = listOf(
-                    File("scripts/kw_restaurants.json"),
-                    File("../scripts/kw_restaurants.json")
+                    File("~Scripts/kw_restaurants.json"),
+                    File("../~Scripts/kw_restaurants.json")
                 )
                 val jsonFile = candidateFiles.firstOrNull { it.isFile }
-                    ?: return@get call.respondText("Error: scripts/kw_restaurants.json not found")
+                    ?: return@get call.respondText("Error: ~Scripts/kw_restaurants.json not found")
 
-                val items = Json.decodeFromString<List<Location>>(jsonFile.readText())
+                val items = lenientJson.decodeFromString<List<Location>>(jsonFile.readText())
                 restaurantRepository.insertLocations(items)
                 call.respondText("Successfully seeded ${items.size} locations into Supabase!")
             } catch (e: Exception) {
@@ -67,6 +67,7 @@ fun Application.module(restaurantRepository: RestaurantRepository, sessionManage
         webSocket("/session/{id}") {
             val sessionId = call.parameters["id"] ?: return@webSocket
             val session = sessionManager.getSession(sessionId) ?: return@webSocket
+            if (synchronized(session) { session.ended }) return@webSocket
 
             synchronized(session) {
                 session.connections.add(this)

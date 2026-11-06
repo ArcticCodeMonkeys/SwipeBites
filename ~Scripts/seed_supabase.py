@@ -1,6 +1,8 @@
 import json
 import os
+import urllib.error
 import urllib.request
+
 
 def load_env_vars():
     env = {}
@@ -15,10 +17,49 @@ def load_env_vars():
             break
     return env
 
+
+def norm_key(name: str, address: str) -> tuple[str, str]:
+    return ((name or "").strip().lower(), (address or "").strip().lower())
+
+
+def fetch_existing_locations(supabase_url: str, service_key: str) -> list[dict]:
+    endpoint = f"{supabase_url.rstrip('/')}/rest/v1/locations?select=id,name,address&limit=2000"
+    headers = {
+        "apikey": service_key,
+        "Authorization": f"Bearer {service_key}",
+    }
+    req = urllib.request.Request(endpoint, headers=headers)
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def insert_batch(supabase_url: str, service_key: str, batch: list[dict]) -> int:
+    endpoint = f"{supabase_url.rstrip('/')}/rest/v1/locations"
+    headers = {
+        "apikey": service_key,
+        "Authorization": f"Bearer {service_key}",
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+    }
+    req = urllib.request.Request(
+        endpoint,
+        data=json.dumps(batch).encode("utf-8"),
+        headers=headers,
+        method="POST"
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return resp.status
+
+
 def main():
     env = load_env_vars()
     supabase_url = os.getenv("SUPABASE_URL") or env.get("supabase-url")
-    service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY") or env.get("supabase-service-role-key") or env.get("supabase-key")
+    service_key = (
+        os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+        or env.get("supabase-service-role-key")
+        or env.get("supabase-key")
+        or env.get("supabase-publishable-key")
+    )
 
     if not supabase_url or not service_key:
         print("[!] Error: Missing supabase-url or supabase-service-role-key in .env")
@@ -35,32 +76,50 @@ def main():
     print(f"Loaded {len(restaurants)} restaurants from {json_path}")
     print(f"Connecting to Supabase at {supabase_url}...")
 
-    # PostgREST bulk insert endpoint
-    endpoint = f"{supabase_url.rstrip('/')}/rest/v1/locations"
-    headers = {
-        "apikey": service_key,
-        "Authorization": f"Bearer {service_key}",
-        "Content-Type": "application/json",
-        "Prefer": "return=minimal"
-    }
+    try:
+        existing_rows = fetch_existing_locations(supabase_url, service_key)
+        existing_keys = {
+            norm_key(r.get("name", ""), r.get("address", ""))
+            for r in existing_rows
+        }
+        print(f"Found {len(existing_rows)} existing locations in Supabase.")
+    except Exception as e:
+        print(f"[!] Could not fetch existing locations ({e}), proceeding with insert...")
+        existing_keys = set()
 
-    req = urllib.request.Request(
-        endpoint,
-        data=json.dumps(restaurants).encode("utf-8"),
-        headers=headers,
-        method="POST"
-    )
+    new_restaurants = []
+    seen_in_batch = set(existing_keys)
+    for item in restaurants:
+        nk = norm_key(item.get("name", ""), item.get("address", ""))
+        if nk not in seen_in_batch:
+            new_restaurants.append(item)
+            seen_in_batch.add(nk)
+
+    if not new_restaurants:
+        print("All restaurants in kw_restaurants.json are already present in Supabase 'locations'!")
+        return
+
+    print(f"Inserting {len(new_restaurants)} new unique restaurants in batches of 100...")
+    batch_size = 100
+    inserted_total = 0
 
     try:
-        with urllib.request.urlopen(req) as resp:
-            if resp.status in (200, 201):
-                print(f"[SUCCESS] Successfully bulk inserted {len(restaurants)} restaurants into Supabase 'locations' table!")
+        for i in range(0, len(new_restaurants), batch_size):
+            batch = new_restaurants[i:i + batch_size]
+            status = insert_batch(supabase_url, service_key, batch)
+            if status in (200, 201):
+                inserted_total += len(batch)
+                print(f"   [Batch {i // batch_size + 1}] Inserted {len(batch)} rows ({inserted_total}/{len(new_restaurants)})")
             else:
-                print(f"Server returned status {resp.status}")
+                print(f"   [!] Batch {i // batch_size + 1} returned status {status}")
+
+        final_rows = fetch_existing_locations(supabase_url, service_key)
+        print(f"\n[SUCCESS] Inserted {inserted_total} new restaurants. Supabase 'locations' now holds {len(final_rows)} total restaurants!")
     except urllib.error.HTTPError as e:
         print(f"[!] HTTP Error {e.code}: {e.read().decode('utf-8')}")
     except Exception as e:
         print(f"[!] Error during bulk insert: {e}")
+
 
 if __name__ == "__main__":
     main()

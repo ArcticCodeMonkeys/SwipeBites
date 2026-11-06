@@ -57,6 +57,9 @@ class Session(
         synchronized(this) {
             users.remove(userId)
             swipes.values.forEach { it.remove(userId) }
+            if (adminUserId == userId) {
+                adminUserId = users.keys.firstOrNull()
+            }
         }
     }
 }

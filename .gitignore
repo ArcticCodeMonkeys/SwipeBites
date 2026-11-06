@@ -13,4 +13,4 @@
 /build
 .env
 GEMINI.md
-scripts/*.json
+/~Scripts/*.json
