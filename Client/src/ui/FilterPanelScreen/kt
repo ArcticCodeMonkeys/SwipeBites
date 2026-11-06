@@ -1,0 +1,97 @@
+package com.example.cs346_project.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FilterPanelScreen(
+    onCloseClick: () -> Unit
+) {
+    // State variables to track the current slider and toggle values
+    var distance by remember { mutableFloatStateOf(10f) }
+    var rating by remember { mutableFloatStateOf(4f) }
+    var popularity by remember { mutableFloatStateOf(3f) }
+    var vegan by remember { mutableStateOf(false) }
+    var halal by remember { mutableStateOf(false) }
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        Column(modifier = Modifier.padding(24.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Filters", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                TextButton(onClick = onCloseClick) {
+                    Text("Close")
+                }
+            }
+
+            Divider(modifier = Modifier.padding(vertical = 16.dp))
+
+            Text("Distance: ${distance.toInt()} km", fontWeight = FontWeight.Medium)
+            Slider(
+                value = distance,
+                onValueChange = { distance = it },
+                valueRange = 1f..50f
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text("Minimum Rating: ${String.format("%.1f", rating)} Stars", fontWeight = FontWeight.Medium)
+            Slider(
+                value = rating,
+                onValueChange = { rating = it },
+                valueRange = 1f..5f,
+                steps = 8 // Allows half-star increments
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text("Popularity", fontWeight = FontWeight.Medium)
+            Slider(
+                value = popularity,
+                onValueChange = { popularity = it },
+                valueRange = 1f..5f
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text("Dietary Restrictions", fontWeight = FontWeight.Medium)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = vegan,
+                    onClick = { vegan = !vegan },
+                    label = { Text("Vegan") }
+                )
+                FilterChip(
+                    selected = halal,
+                    onClick = { halal = !halal },
+                    label = { Text("Halal") }
+                )
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Button(
+                onClick = onCloseClick,
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) {
+                Text("Apply Filters", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
