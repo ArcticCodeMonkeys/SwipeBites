@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -29,6 +30,7 @@ fun LobbyScreen(
     sessionId: String,
     usernames: List<String>,
     isAdmin: Boolean,
+    isStarting: Boolean,
     onStart: () -> Unit,
     onLeaveSession: () -> Unit
 ) {
@@ -99,6 +101,7 @@ fun LobbyScreen(
         if (isAdmin) {
             Button(
                 onClick = onStart,
+                enabled = !isStarting,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -106,7 +109,17 @@ fun LobbyScreen(
                     containerColor = MaterialTheme.colorScheme.secondary
                 )
             ) {
-                Text("Start Session", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                if (isStarting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.padding(end = 8.dp),
+                        strokeWidth = 2.dp
+                    )
+                }
+                Text(
+                    if (isStarting) "Starting Session..." else "Start Session",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         } else {
             OutlinedButton(

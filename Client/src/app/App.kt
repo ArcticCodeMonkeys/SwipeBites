@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -20,6 +21,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import config.configuredServerEndpoint
 import location.LocationProvider
 import model.RestaurantCard
@@ -36,6 +41,10 @@ private enum class ScreenState {
     MatchFound
 }
 
+private const val MAX_CONNECTION_ATTEMPTS = 3
+private const val CONNECTION_TIMEOUT_MS = 15_000L
+private const val START_ATTEMPT_TIMEOUT_MS = 5_000L
+
 @Composable
 fun App() {
     var sessionId by remember { mutableStateOf("") }
@@ -45,6 +54,9 @@ fun App() {
     var matchedRestaurant by remember { mutableStateOf<RestaurantCard?>(null) }
     var lobbyUsers by remember { mutableStateOf<List<String>>(emptyList()) }
     var adminUsername by remember { mutableStateOf("") }
+    var isConnecting by remember { mutableStateOf(false) }
+    var isStarting by remember { mutableStateOf(false) }
+    val startJob = remember { mutableStateOf<Job?>(null) }
 
     val scope = rememberCoroutineScope()
     val client = remember {
@@ -53,6 +65,40 @@ fun App() {
     val locationProvider = remember { LocationProvider() }
     val swipeViewModel = remember { SwipeViewModel() }
     val currentProfile = profile
+
+    fun enterConnectedSession() {
+        isConnecting = false
+        isStarting = false
+        startJob.value?.cancel()
+        startJob.value = null
+        status = ""
+        screenState = ScreenState.Lobby
+        startMessageReceiver(
+            client, scope,
+            onLobby = { users, admin -> lobbyUsers = users; adminUsername = admin },
+            onStarted = {},
+            onDeck = {
+                isStarting = false
+                startJob.value?.cancel()
+                startJob.value = null
+                swipeViewModel.loadDeck(it)
+                screenState = ScreenState.SwipeDeck
+            },
+            onMatch = { matchedRestaurant = it; screenState = ScreenState.MatchFound },
+            onContinued = { matchedRestaurant = null; screenState = ScreenState.SwipeDeck },
+            onEnded = {
+                matchedRestaurant = null
+                screenState = ScreenState.JoinSession
+                scope.launch { client.disconnect() }
+            },
+            onError = {
+                isStarting = false
+                startJob.value = null
+                status = it
+                screenState = ScreenState.JoinSession
+            }
+        )
+    }
 
     MaterialTheme {
         Surface(
@@ -84,107 +130,54 @@ fun App() {
                             sessionId = sessionId,
                             profile = signedInProfile,
                             status = status,
+                            isConnecting = isConnecting,
                             onSessionIdChange = { sessionId = it },
                             onCreate = {
-                                scope.launch {
-                                    val username = signedInProfile.username
-                                    if (username.isNullOrBlank()) {
-                                        println("Client error: profile does not have a username")
-                                        return@launch
+                                connectToSession(
+                                    create = true,
+                                    sessionId = sessionId,
+                                    profile = signedInProfile,
+                                    client = client,
+                                    locationProvider = locationProvider,
+                                    scope = scope,
+                                    onAttempt = { attempt ->
+                                        isConnecting = true
+                                        status = "Starting server (attempt $attempt of $MAX_CONNECTION_ATTEMPTS)..."
+                                    },
+                                    onSuccess = { connectedSessionId ->
+                                        sessionId = connectedSessionId
+                                        enterConnectedSession()
+                                    },
+                                    onFailure = {
+                                        isConnecting = false
+                                        status = "Unable to start a session. Please try again."
                                     }
-                                    val location = try {
-                                        locationProvider.requestCurrentLocation()
-                                    } catch (_: Exception) {
-                                        null
-                                    }
-
-                                    try {
-                                        sessionId = client.createSession()
-                                    } catch (e: Exception) {
-                                        println("Client error creating session: ${e.message ?: "server unavailable"}")
-                                        return@launch
-                                    }
-
-                                    try {
-                                        client.connect(
-                                            sessionId = sessionId.trim(),
-                                            username = username.trim(),
-                                            latitude = location?.latitude,
-                                            longitude = location?.longitude
-                                        )
-                                        screenState = ScreenState.Lobby
-                                        startMessageReceiver(
-                                            client, scope,
-                                            onLobby = { users, admin -> lobbyUsers = users; adminUsername = admin },
-                                            onStarted = {},
-                                            onDeck = {
-                                                swipeViewModel.loadDeck(it)
-                                                screenState = ScreenState.SwipeDeck
-                                            },
-                                            onMatch = { matchedRestaurant = it; screenState = ScreenState.MatchFound },
-                                            onContinued = { matchedRestaurant = null; screenState = ScreenState.SwipeDeck },
-                                            onEnded = {
-                                                matchedRestaurant = null
-                                                screenState = ScreenState.JoinSession
-                                                scope.launch { client.disconnect() }
-                                            },
-                                            onError = {
-                                                status = it
-                                                screenState = ScreenState.JoinSession
-                                            }
-                                        )
-                                    } catch (e: Exception) {
-                                        println("Client error joining created session ${sessionId}: ${e.message ?: "server unavailable"}")
-                                    }
-                                }
+                                )
                             },
                             onJoin = {
-                                scope.launch {
-                                    val username = signedInProfile.username
-                                    if (sessionId.isBlank()) {
-                                        println("Client error: session ID is required")
-                                        return@launch
-                                    }
-                                    if (username.isNullOrBlank()) {
-                                        println("Client error: profile does not have a username")
-                                        return@launch
-                                    }
-                                    val location = try {
-                                        locationProvider.requestCurrentLocation()
-                                    } catch (_: Exception) {
-                                        null
-                                    }
-                                    try {
-                                        client.connect(
-                                            sessionId = sessionId.trim(),
-                                            username = username.trim(),
-                                            latitude = location?.latitude,
-                                            longitude = location?.longitude
-                                        )
-                                        screenState = ScreenState.Lobby
-                                        startMessageReceiver(
-                                            client, scope,
-                                            onLobby = { users, admin -> lobbyUsers = users; adminUsername = admin },
-                                            onStarted = {},
-                                            onDeck = {
-                                                swipeViewModel.loadDeck(it)
-                                                screenState = ScreenState.SwipeDeck
-                                            },
-                                            onMatch = { matchedRestaurant = it; screenState = ScreenState.MatchFound },
-                                            onContinued = { matchedRestaurant = null; screenState = ScreenState.SwipeDeck },
-                                            onEnded = {
-                                                matchedRestaurant = null
-                                                screenState = ScreenState.JoinSession
-                                                scope.launch { client.disconnect() }
-                                            },
-                                            onError = {
-                                                status = it
-                                                screenState = ScreenState.JoinSession
-                                            }
-                                        )
-                                    } catch (_: Exception) {
-                                        println("Client error joining session")
-                                    }
+                                if (sessionId.isBlank()) {
+                                    status = "Enter a session ID first."
+                                } else {
+                                    connectToSession(
+                                        create = false,
+                                        sessionId = sessionId,
+                                        profile = signedInProfile,
+                                        client = client,
+                                        locationProvider = locationProvider,
+                                        scope = scope,
+                                        onAttempt = { attempt ->
+                                            isConnecting = true
+                                            status = "Connecting (attempt $attempt of $MAX_CONNECTION_ATTEMPTS)..."
+                                        },
+                                        onSuccess = { connectedSessionId ->
+                                            sessionId = connectedSessionId
+                                            enterConnectedSession()
+                                        },
+                                        onFailure = {
+                                            isConnecting = false
+                                            status = "Unable to join the session. Please try again."
+                                        }
+                                    )
                                 }
                             }
                         )
@@ -197,13 +190,22 @@ fun App() {
                             sessionId = sessionId,
                             usernames = lobbyUsers,
                             isAdmin = signedInProfile.username == adminUsername,
+                            isStarting = isStarting,
                             onStart = {
-                                scope.launch {
-                                    try {
-                                        client.sendMessage(Message.StartSession)
-                                    } catch (_: Exception) {
-                                        println("Client error starting session")
-                                    }
+                                if (!isStarting) {
+                                    startJob.value = startSessionWithRetry(
+                                        client = client,
+                                        scope = scope,
+                                        onAttempt = { attempt ->
+                                            isStarting = true
+                                            status = "Starting session (attempt $attempt of $MAX_CONNECTION_ATTEMPTS)..."
+                                        },
+                                        onFailure = {
+                                            isStarting = false
+                                            startJob.value = null
+                                            status = "The session could not be started. Please try again."
+                                        }
+                                    )
                                 }
                             },
                             onLeaveSession = {
@@ -279,6 +281,86 @@ private suspend fun leaveSession(client: NetworkClient) {
     client.disconnect()
 }
 
+private fun connectToSession(
+    create: Boolean,
+    sessionId: String,
+    profile: Profile,
+    client: NetworkClient,
+    locationProvider: LocationProvider,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onAttempt: (Int) -> Unit,
+    onSuccess: (String) -> Unit,
+    onFailure: () -> Unit
+) {
+    scope.launch {
+        val username = profile.username
+        if (username.isNullOrBlank()) {
+            println("Client error: profile does not have a username")
+            onFailure()
+            return@launch
+        }
+
+        val location = try {
+            locationProvider.requestCurrentLocation()
+        } catch (_: Exception) {
+            null
+        }
+
+        repeat(MAX_CONNECTION_ATTEMPTS) { attemptIndex ->
+            val attempt = attemptIndex + 1
+            onAttempt(attempt)
+            try {
+                client.disconnect()
+                val connectedSessionId = withTimeout(CONNECTION_TIMEOUT_MS) {
+                    val targetSessionId = if (create) client.createSession() else sessionId.trim()
+                    client.connect(
+                        sessionId = targetSessionId,
+                        username = username.trim(),
+                        latitude = location?.latitude,
+                        longitude = location?.longitude
+                    )
+                    targetSessionId
+                }
+                onSuccess(connectedSessionId)
+                return@launch
+            } catch (e: Exception) {
+                println("Client connection attempt $attempt failed: ${e.message}")
+                client.disconnect()
+                if (attempt < MAX_CONNECTION_ATTEMPTS) {
+                    delay(attempt * 1_000L)
+                }
+            }
+        }
+        onFailure()
+    }
+}
+
+private fun startSessionWithRetry(
+    client: NetworkClient,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onAttempt: (Int) -> Unit,
+    onFailure: () -> Unit
+): Job = scope.launch {
+    repeat(MAX_CONNECTION_ATTEMPTS) { attemptIndex ->
+        val attempt = attemptIndex + 1
+        onAttempt(attempt)
+        try {
+            withTimeout(START_ATTEMPT_TIMEOUT_MS) {
+                client.sendMessage(Message.StartSession)
+            }
+            delay(START_ATTEMPT_TIMEOUT_MS)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            println("Client start-session attempt $attempt failed: ${e.message}")
+            client.disconnect()
+            onFailure()
+            return@launch
+        }
+    }
+    onFailure()
+}
+
 private fun startMessageReceiver(
     client: NetworkClient,
     scope: kotlinx.coroutines.CoroutineScope,
@@ -336,6 +418,7 @@ private fun JoinScreen(
     sessionId: String,
     profile: Profile,
     status: String,
+    isConnecting: Boolean,
     onSessionIdChange: (String) -> Unit,
     onCreate: () -> Unit,
     onJoin: () -> Unit
@@ -360,19 +443,36 @@ private fun JoinScreen(
         TextField(
             value = sessionId,
             onValueChange = onSessionIdChange,
-            label = { Text("Session ID") }
+            label = { Text("Session ID") },
+            enabled = !isConnecting
         )
+
+        if (status.isNotBlank()) {
+            Text(
+                text = status,
+                modifier = Modifier.padding(top = 12.dp),
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
 
         Button(
             onClick = onJoin,
-            modifier = Modifier.padding(top = 16.dp)
+            modifier = Modifier.padding(top = 16.dp),
+            enabled = !isConnecting
         ) {
+            if (isConnecting) {
+                CircularProgressIndicator(
+                    modifier = Modifier.padding(end = 8.dp),
+                    strokeWidth = 2.dp
+                )
+            }
             Text("Join session")
         }
 
         Button(
             onClick = onCreate,
-            modifier = Modifier.padding(top = 8.dp)
+            modifier = Modifier.padding(top = 8.dp),
+            enabled = !isConnecting
         ) {
             Text("Create session")
         }
