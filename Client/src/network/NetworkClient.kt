@@ -73,9 +73,11 @@ class NetworkClient(
                             println("Client received ${it::class.simpleName}")
                         }
                     } catch (e: Exception) {
-                        println("Failed to decode server message: ${e.message}")
-                        null
+                        error("Failed to decode server message: ${e.message}")
                     }
+                }
+                is Frame.Close -> {
+                    error("Server closed the connection: ${frame.readReason()}")
                 }
                 else -> {}
             }

@@ -115,15 +115,21 @@ fun App() {
                                         startMessageReceiver(
                                             client, scope,
                                             onLobby = { users, admin -> lobbyUsers = users; adminUsername = admin },
-                                            onStarted = { screenState = ScreenState.SwipeDeck },
-                                            onDeck = { swipeViewModel.loadDeck(it) },
+                                            onStarted = {},
+                                            onDeck = {
+                                                swipeViewModel.loadDeck(it)
+                                                screenState = ScreenState.SwipeDeck
+                                            },
                                             onMatch = { matchedRestaurant = it; screenState = ScreenState.MatchFound },
                                             onContinued = { matchedRestaurant = null; screenState = ScreenState.SwipeDeck },
                                             onEnded = {
                                                 matchedRestaurant = null
                                                 screenState = ScreenState.JoinSession
                                             },
-                                            onError = { println("Server error: $it") }
+                                            onError = {
+                                                status = it
+                                                screenState = ScreenState.JoinSession
+                                            }
                                         )
                                     } catch (e: Exception) {
                                         println("Client error joining created session ${sessionId}: ${e.message ?: "server unavailable"}")
@@ -157,15 +163,21 @@ fun App() {
                                         startMessageReceiver(
                                             client, scope,
                                             onLobby = { users, admin -> lobbyUsers = users; adminUsername = admin },
-                                            onStarted = { screenState = ScreenState.SwipeDeck },
-                                            onDeck = { swipeViewModel.loadDeck(it) },
+                                            onStarted = {},
+                                            onDeck = {
+                                                swipeViewModel.loadDeck(it)
+                                                screenState = ScreenState.SwipeDeck
+                                            },
                                             onMatch = { matchedRestaurant = it; screenState = ScreenState.MatchFound },
                                             onContinued = { matchedRestaurant = null; screenState = ScreenState.SwipeDeck },
                                             onEnded = {
                                                 matchedRestaurant = null
                                                 screenState = ScreenState.JoinSession
                                             },
-                                            onError = { println("Server error: $it") }
+                                            onError = {
+                                                status = it
+                                                screenState = ScreenState.JoinSession
+                                            }
                                         )
                                     } catch (_: Exception) {
                                         println("Client error joining session")
@@ -310,8 +322,10 @@ private fun startMessageReceiver(
                     is Message.MatchDecision -> Unit
                 }
             }
-        } catch (_: Exception) {
-            onError("Connection closed")
+        } catch (e: Exception) {
+            println("Client message receiver failed: ${e.message}")
+            e.printStackTrace()
+            onError("Connection closed: ${e.message ?: "unknown error"}")
         }
     }
 }

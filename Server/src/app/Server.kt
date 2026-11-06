@@ -42,11 +42,12 @@ private fun Location.toRestaurantOrNull(): Restaurant? {
     val restaurantLatitude = latitude ?: return null
     val restaurantLongitude = longitude ?: return null
     if (name.isBlank()) return null
+    if (!restaurantLatitude.isFinite() || !restaurantLongitude.isFinite()) return null
 
     return Restaurant(
         id = restaurantId,
         name = name,
-        rating = rating ?: 0f,
+        rating = rating?.takeIf { it.isFinite() } ?: 0f,
         priceLevel = price_level ?: "$$",
         latitude = restaurantLatitude,
         longitude = restaurantLongitude,
@@ -207,12 +208,37 @@ fun Application.module() {
                                     }
                                     if (restaurants.isEmpty()) {
                                         println("Server error: no valid restaurants available for $sessionId")
+                                        try {
+                                            sendMessage(Message.Error(reason = "No restaurants are available for this session"))
+                                        } catch (_: Exception) {
+                                            // The connection may already be closing.
+                                        }
                                         continue
                                     }
 
                                     val latitude = sessionLatitude(session)
                                     val longitude = sessionLongitude(session)
-                                    session.deck = recommendationEngine.generateDeck(restaurants, latitude, longitude)
+                                    val deck = try {
+                                        recommendationEngine.generateDeck(restaurants, latitude, longitude)
+                                    } catch (e: Exception) {
+                                        println("Server error generating deck for $sessionId: ${e.message}")
+                                        try {
+                                            sendMessage(Message.Error(reason = "Unable to start session"))
+                                        } catch (_: Exception) {
+                                            // The connection may already be closing.
+                                        }
+                                        continue
+                                    }
+                                    if (deck.isEmpty()) {
+                                        println("Server error: recommendation deck is empty for $sessionId")
+                                        try {
+                                            sendMessage(Message.Error(reason = "No restaurants are available for this session"))
+                                        } catch (_: Exception) {
+                                            // The connection may already be closing.
+                                        }
+                                        continue
+                                    }
+                                    session.deck = deck
                                     session.started = true
                                     val connections = synchronized(session) { session.connections.toList() }
                                     connections.forEach { connection ->
@@ -220,14 +246,21 @@ fun Application.module() {
                                             session.userConnections[connection]
                                         }
                                         if (connectedUserId != null) {
-                                            connection.sendMessage(Message.SessionStarted)
-                                            connection.sendMessage(
-                                                buildDeckDelivery(
+                                            try {
+                                                val deckDelivery = buildDeckDelivery(
                                                     session.remainingDeck(connectedUserId),
                                                     latitude,
                                                     longitude
                                                 )
-                                            )
+                                                connection.sendMessage(Message.SessionStarted)
+                                                connection.sendMessage(deckDelivery)
+                                            } catch (e: Exception) {
+                                                println(
+                                                    "Unable to notify participant of session start " +
+                                                        "in session $sessionId: ${e.message}"
+                                                )
+                                                e.printStackTrace()
+                                            }
                                         }
                                     }
                                 }
