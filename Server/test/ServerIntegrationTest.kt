@@ -1,18 +1,20 @@
 import io.ktor.client.plugins.websocket.*
 import io.ktor.server.application.*
-import io.ktor.server.routing.*
 import io.ktor.server.testing.*
-import io.ktor.server.websocket.*
-import io.ktor.server.websocket.WebSockets
 import io.ktor.websocket.*
 import kotlin.test.*
+
+class FakeRestaurantRepository( private val items: List<Restaurant>) : RestaurantRepository {
+    override suspend fun loadRestaurants() = items
+    override suspend fun loadLocations() = emptyList<Location>()
+    override suspend fun insertLocations(items: List<Location>) {}
+}
 
 /**
  * Integration tests for the WebSocket endpoint.
  *
- * These bypass Supabase by manually configuring a SessionManager with
- * pre-populated sessions/decks, then mounting only the WebSocket route
- * under test.
+ * These run the real [module] with a [FakeRestaurantRepository] in place of
+ * Supabase, and a [SessionManager] the test controls.
  */
 class ServerIntegrationTest {
 
@@ -21,107 +23,15 @@ class ServerIntegrationTest {
         Restaurant("r2", "Sushi House", 4.8f, "$$$", 43.475, -80.535, listOf("japanese"), emptyList(), "https://example.com/sushi.jpg")
     )
 
-    /**
-     * Sets up a test application with WebSockets and a single `/session/{id}` route
-     * that uses the provided [SessionManager] (no Supabase).
-     */
+    /** Starts the real server module backed by [sessionManager] and a fake restaurant repository. */
     private fun testApp(
         sessionManager: SessionManager,
         block: suspend ApplicationTestBuilder.() -> Unit
     ) = testApplication {
-        install(WebSockets)
-        routing {
-            webSocket("/session/{id}") {
-                val sessionId = call.parameters["id"] ?: return@webSocket
-                val session = sessionManager.getSession(sessionId) ?: return@webSocket
-
-                synchronized(session) { session.connections.add(this) }
-                var userId: String? = null
-
-                try {
-                    for (frame in incoming) {
-                        if (frame !is Frame.Text) continue
-                        val message = try { Message.decode(frame.readText()) } catch (_: Exception) { continue }
-
-                        when (message) {
-                            is Message.Join -> {
-                                if (userId != null) continue
-                                if (message.username.isBlank()) {
-                                    send(Message.encode(Message.Error(reason = "Username is required to join the session")))
-                                    return@webSocket
-                                }
-                                userId = sessionManager.addUser(session, message.username)
-                                // Send lobby update
-                                val lobby = synchronized(session) {
-                                    Message.LobbyUpdate(
-                                        usernames = session.users.values.map { it.name },
-                                        adminUsername = session.adminUserId?.let { session.users[it]?.name }.orEmpty()
-                                    )
-                                }
-                                val connections = synchronized(session) { session.connections.toList() }
-                                connections.forEach { conn ->
-                                    try { conn.send(Message.encode(lobby)) } catch (_: Exception) {}
-                                }
-                                // If session already started, send deck
-                                if (session.started && session.deck.isNotEmpty()) {
-                                    send(Message.encode(Message.SessionStarted))
-                                    send(Message.encode(buildTestDeckDelivery(session.deck)))
-                                }
-                            }
-                            is Message.StartSession -> {
-                                val uid = userId ?: continue
-                                if (uid != session.adminUserId || session.started) continue
-                                session.started = true
-                                val connections = synchronized(session) { session.connections.toList() }
-                                connections.forEach { conn ->
-                                    try {
-                                        conn.send(Message.encode(Message.SessionStarted))
-                                        conn.send(Message.encode(buildTestDeckDelivery(session.deck)))
-                                    } catch (_: Exception) {}
-                                }
-                            }
-                            is Message.Swipe -> {
-                                val uid = userId ?: continue
-                                val isMatch = session.recordSwipe(uid, message.restaurantId, message.liked)
-                                if (isMatch) {
-                                    val restaurant = session.deck.firstOrNull { it.id == message.restaurantId }
-                                    val match = Message.MatchFound(
-                                        restaurantId = message.restaurantId,
-                                        restaurantName = restaurant?.name ?: message.restaurantId,
-                                        photoUrl = restaurant?.photoUrl
-                                    )
-                                    val connections = synchronized(session) { session.connections.toList() }
-                                    connections.forEach { conn ->
-                                        try { conn.send(Message.encode(match)) } catch (_: Exception) {}
-                                    }
-                                }
-                            }
-                            else -> {}
-                        }
-                    }
-                } finally {
-                    userId?.let { sessionManager.removeUser(session, it) }
-                    synchronized(session) { session.connections.remove(this) }
-                }
-            }
+        application {
+            module(FakeRestaurantRepository(sampleDeck), sessionManager)
         }
         block()
-    }
-
-    private fun buildTestDeckDelivery(deck: List<Restaurant>): Message.DeckDelivery {
-        return Message.DeckDelivery(
-            restaurants = deck.map { r ->
-                DeckRestaurant(
-                    id = r.id,
-                    name = r.name,
-                    priceLevel = r.priceLevel,
-                    rating = r.rating,
-                    distanceKm = "1.0",
-                    cuisineTags = r.cuisineTags,
-                    photoUrl = r.photoUrl
-                )
-            }
-        )
     }
 
     /** Helper: receive the next text frame and decode it. */
@@ -141,7 +51,6 @@ class ServerIntegrationTest {
     fun `full lifecycle - join, start, swipe, match`() {
         val manager = SessionManager()
         val session = manager.createSession()
-        session.deck = sampleDeck
 
         testApp(manager) {
             val client = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
@@ -201,6 +110,78 @@ class ServerIntegrationTest {
         }
     }
 
+    // ── Admin match decision ────────────────────────────────
+
+    /**
+     * Joins alice (admin) and bob, starts the session, has both like r1, and
+     * drains every message up to and including MatchFound. Then runs [afterMatch].
+     */
+    private fun withMatchedPair(
+        afterMatch: suspend (alice: ClientWebSocketSession, bob: ClientWebSocketSession) -> Unit
+    ) {
+        val manager = SessionManager()
+        val session = manager.createSession()
+
+        testApp(manager) {
+            val client1 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+            val client2 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+
+            client1.webSocket("/session/${session.id}") {
+                val alice = this
+                alice.sendMessage(Message.Join(username = "alice"))
+                alice.receiveMessage() // lobby
+
+                client2.webSocket("/session/${session.id}") {
+                    val bob = this
+                    bob.sendMessage(Message.Join(username = "bob"))
+                    bob.receiveMessage() // lobby
+                    alice.receiveMessage() // lobby
+
+                    alice.sendMessage(Message.StartSession)
+                    repeat(2) { alice.receiveMessage() } // SessionStarted + DeckDelivery
+                    repeat(2) { bob.receiveMessage() }
+
+                    alice.sendMessage(Message.Swipe(restaurantId = "r1", liked = true))
+                    bob.sendMessage(Message.Swipe(restaurantId = "r1", liked = true))
+                    assertTrue(alice.receiveMessage() is Message.MatchFound)
+                    assertTrue(bob.receiveMessage() is Message.MatchFound)
+
+                    afterMatch(alice, bob)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `admin accepting a match ends the session for everyone`() = withMatchedPair { alice, bob ->
+        alice.sendMessage(Message.MatchDecision(accepted = true))
+
+        assertTrue(alice.receiveMessage() is Message.SessionEnded)
+        assertTrue(bob.receiveMessage() is Message.SessionEnded)
+    }
+
+    @Test
+    fun `admin rejecting a match continues with each user's remaining deck`() = withMatchedPair { alice, bob ->
+        alice.sendMessage(Message.MatchDecision(accepted = false))
+
+        for (player in listOf(alice, bob)) {
+            assertTrue(player.receiveMessage() is Message.SessionContinued)
+            val deck = player.receiveMessage()
+            assertTrue(deck is Message.DeckDelivery)
+            // r1 was already swiped, so only r2 remains
+            assertEquals(listOf("r2"), deck.restaurants.map { it.id })
+        }
+    }
+
+    @Test
+    fun `non-admin match decision is ignored`() = withMatchedPair { alice, bob ->
+        bob.sendMessage(Message.MatchDecision(accepted = true))
+
+        // Nothing should be sent; prove it by having alice reject and seeing that arrive first
+        alice.sendMessage(Message.MatchDecision(accepted = false))
+        assertTrue(bob.receiveMessage() is Message.SessionContinued)
+    }
+
     // ── Invalid session ID ──────────────────────────────────
 
     @Test
@@ -224,7 +205,6 @@ class ServerIntegrationTest {
     fun `two clients in same session both receive deck after start`() {
         val manager = SessionManager()
         val session = manager.createSession()
-        session.deck = sampleDeck
 
         testApp(manager) {
             val client1 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
