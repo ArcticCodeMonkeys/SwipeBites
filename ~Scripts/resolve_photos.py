@@ -1,9 +1,11 @@
 """
 Resolves Google Places API photo references in the Supabase 'locations' table
-to public lh3.googleusercontent.com URLs.
+and local '~Scripts/kw_restaurants.json' to public lh3.googleusercontent.com URLs.
 
-Run this once to patch existing rows. Future runs of collect_data.py will
-resolve photos at collection time.
+1. First syncs any already-resolved CDN URLs from Supabase 'locations' into
+   '~Scripts/kw_restaurants.json' by matching on (name, address) — zero Google API cost.
+2. Resolves any remaining 'places.googleapis.com' photo URLs via the Google Places
+   media endpoint and updates both Supabase and '~Scripts/kw_restaurants.json'.
 
 Requires .env with:
   - google-places-api-key
@@ -15,6 +17,7 @@ import json
 import os
 import urllib.request
 
+
 def load_env_vars():
     env = {}
     for candidate in [".env", "../.env", os.path.join(os.path.dirname(__file__), "../.env")]:
@@ -24,9 +27,13 @@ def load_env_vars():
                     line = line.strip()
                     if line and not line.startswith("#") and "=" in line:
                         k, v = line.split("=", 1)
-                        env[k.strip()] = v.strip().strip('"\'')
+                        env[k.strip()] = v.strip().strip("\"'")
             break
     return env
+
+
+def get_json_path() -> str:
+    return os.path.join(os.path.dirname(__file__), "kw_restaurants.json")
 
 
 def resolve_photo_url(api_key: str, api_photo_url: str, max_width: int = 800) -> str | None:
@@ -48,7 +55,7 @@ def resolve_photo_url(api_key: str, api_photo_url: str, max_width: int = 800) ->
 
 def fetch_locations(supabase_url: str, service_key: str):
     """Fetch all rows from the locations table."""
-    endpoint = f"{supabase_url.rstrip('/')}/rest/v1/locations?select=id,photo_url"
+    endpoint = f"{supabase_url.rstrip('/')}/rest/v1/locations?select=id,name,address,photo_url"
     headers = {
         "apikey": service_key,
         "Authorization": f"Bearer {service_key}",
@@ -82,55 +89,103 @@ def main():
         os.getenv("SUPABASE_SERVICE_ROLE_KEY")
         or env.get("supabase-service-role-key")
         or env.get("supabase-key")
+        or env.get("supabase-publishable-key")
     )
 
-    if not google_key:
-        print("[!] Missing google-places-api-key in .env")
-        return
-    if not supabase_url or not service_key:
-        print("[!] Missing supabase-url or supabase-service-role-key in .env")
-        return
+    json_path = get_json_path()
+    local_restaurants = []
+    if os.path.isfile(json_path):
+        with open(json_path, "r", encoding="utf-8") as f:
+            local_restaurants = json.load(f)
+        print(f"Loaded {len(local_restaurants)} local restaurants from {json_path}")
 
-    print("Fetching locations from Supabase...")
-    locations = fetch_locations(supabase_url, service_key)
-    print(f"Found {len(locations)} locations.\n")
+    locations = []
+    if supabase_url and service_key:
+        print("Fetching locations from Supabase...")
+        try:
+            locations = fetch_locations(supabase_url, service_key)
+            print(f"Found {len(locations)} locations in Supabase.\n")
+        except Exception as e:
+            print(f"[!] Could not fetch from Supabase ({e}), continuing with local JSON only.\n")
 
-    needs_resolving = [
+    # Build lookup of already-resolved CDN URLs from Supabase by (name, address) and name
+    cdn_by_key = {}
+    cdn_by_name = {}
+    for loc in locations:
+        purl = loc.get("photo_url") or ""
+        if "lh3.googleusercontent.com" in purl:
+            key = ((loc.get("name") or "").strip(), (loc.get("address") or "").strip())
+            cdn_by_key[key] = purl
+            cdn_by_name[(loc.get("name") or "").strip()] = purl
+
+    # Step 1: Resolve Supabase rows that still have places.googleapis.com URLs
+    needs_resolving_db = [
         loc for loc in locations
-        if loc.get("photo_url")
-        and "places.googleapis.com" in loc["photo_url"]
+        if loc.get("photo_url") and "places.googleapis.com" in loc["photo_url"]
     ]
-    already_resolved = [
+    already_resolved_db = [
         loc for loc in locations
-        if loc.get("photo_url")
-        and "lh3.googleusercontent.com" in loc["photo_url"]
+        if loc.get("photo_url") and "lh3.googleusercontent.com" in loc["photo_url"]
     ]
-    no_photo = [loc for loc in locations if not loc.get("photo_url")]
+    print(f"Supabase status: {len(already_resolved_db)} CDN URLs, {len(needs_resolving_db)} needing resolution.")
 
-    print(f"   {len(already_resolved)} already have public CDN URLs (skipping)")
-    print(f"   {len(no_photo)} have no photo URL at all (skipping)")
-    print(f"   {len(needs_resolving)} need API reference -> CDN resolution\n")
+    if needs_resolving_db and google_key:
+        resolved_db = 0
+        for loc in needs_resolving_db:
+            row_id = loc["id"]
+            api_url = loc["photo_url"]
+            public_url = resolve_photo_url(google_key, api_url)
+            if public_url:
+                update_photo_url(supabase_url, service_key, row_id, public_url)
+                resolved_db += 1
+                key = ((loc.get("name") or "").strip(), (loc.get("address") or "").strip())
+                cdn_by_key[key] = public_url
+                cdn_by_name[(loc.get("name") or "").strip()] = public_url
+                print(f"   [Supabase {resolved_db}/{len(needs_resolving_db)}] Resolved: {loc.get('name')}")
 
-    if not needs_resolving:
-        print("Nothing to do!")
-        return
+    # Step 2: Sync/resolve local ~Scripts/kw_restaurants.json
+    if local_restaurants:
+        synced_from_db = 0
+        resolved_via_api = 0
+        already_local_cdn = 0
+        failed_local = 0
 
-    resolved = 0
-    failed = 0
+        for item in local_restaurants:
+            purl = item.get("photo_url") or ""
+            if "lh3.googleusercontent.com" in purl:
+                already_local_cdn += 1
+                continue
 
-    for loc in needs_resolving:
-        row_id = loc["id"]
-        api_url = loc["photo_url"]
+            key = ((item.get("name") or "").strip(), (item.get("address") or "").strip())
+            name_only = (item.get("name") or "").strip()
 
-        public_url = resolve_photo_url(google_key, api_url)
-        if public_url:
-            update_photo_url(supabase_url, service_key, row_id, public_url)
-            resolved += 1
-            print(f"   [{resolved}/{len(needs_resolving)}] Resolved: {row_id[:8]}...")
-        else:
-            failed += 1
+            if key in cdn_by_key:
+                item["photo_url"] = cdn_by_key[key]
+                synced_from_db += 1
+            elif name_only in cdn_by_name:
+                item["photo_url"] = cdn_by_name[name_only]
+                synced_from_db += 1
+            elif "places.googleapis.com" in purl and google_key:
+                public_url = resolve_photo_url(google_key, purl)
+                if public_url:
+                    item["photo_url"] = public_url
+                    resolved_via_api += 1
+                    print(f"   [Local API {resolved_via_api}] Resolved: {name_only}")
+                else:
+                    failed_local += 1
+            else:
+                failed_local += 1
 
-    print(f"\nDone! Resolved {resolved} photo URLs, {failed} failed.")
+        with open(json_path, "w", encoding="utf-8") as f:
+            json.dump(local_restaurants, f, indent=2)
+
+        print(
+            f"\nLocal JSON ({json_path}) summary:\n"
+            f"   - {already_local_cdn} already had CDN URLs\n"
+            f"   - {synced_from_db} synced from Supabase CDN URLs\n"
+            f"   - {resolved_via_api} newly resolved via Google Places API\n"
+            f"   - {failed_local} unresolved/missing"
+        )
 
 
 if __name__ == "__main__":

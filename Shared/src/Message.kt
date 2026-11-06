@@ -111,5 +111,8 @@ data class DeckRestaurant(
     val rating: Float,
     val distanceKm: String,
     val cuisineTags: List<String>,
-    val photoUrl: String? = null
+    val photoUrl: String? = null,
+    val photoUrls: List<String> = emptyList(),
+    val menuItems: List<String> = emptyList(),
+    val menuUrl: String? = null
 )

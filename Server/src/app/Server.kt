@@ -17,11 +17,16 @@ import kotlinx.serialization.encodeToString
 import java.io.File
 import kotlin.math.*
 
+private val lenientJson = Json { ignoreUnknownKeys = true }
+
 @Serializable
 data class Location(
     val id: String? = null,
     val name: String = "",
     val photo_url: String? = null,
+    val photo_urls: List<String>? = null,
+    val menu_items: List<String>? = null,
+    val menu_url: String? = null,
     val address: String? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
@@ -48,6 +53,9 @@ private fun Location.toRestaurantOrNull(): Restaurant? {
         cuisineTags = cuisine_tags.orEmpty(),
         dietaryFlags = dietary_flags.orEmpty(),
         photoUrl = photo_url,
+        photoUrls = photo_urls.orEmpty(),
+        menuItems = menu_items.orEmpty(),
+        menuUrl = menu_url,
         address = address
     )
 }
@@ -82,7 +90,7 @@ fun Application.module() {
             try {
                 val locations = supabase.from("locations").select().decodeList<Location>()
                 call.respondText(
-                    Json.encodeToString(locations),
+                    lenientJson.encodeToString(locations),
                     ContentType.Application.Json
                 )
             } catch (e: Exception) {
@@ -97,13 +105,13 @@ fun Application.module() {
         get("/seed") {
             try {
                 val candidateFiles = listOf(
-                    File("scripts/kw_restaurants.json"),
-                    File("../scripts/kw_restaurants.json")
+                    File("~Scripts/kw_restaurants.json"),
+                    File("../~Scripts/kw_restaurants.json")
                 )
                 val jsonFile = candidateFiles.firstOrNull { it.isFile }
-                    ?: return@get call.respondText("Error: scripts/kw_restaurants.json not found")
+                    ?: return@get call.respondText("Error: ~Scripts/kw_restaurants.json not found")
 
-                val items = Json.decodeFromString<List<Location>>(jsonFile.readText())
+                val items = lenientJson.decodeFromString<List<Location>>(jsonFile.readText())
                 supabase.from("locations").insert(items)
                 call.respondText("Successfully seeded ${items.size} locations into Supabase!")
             } catch (e: Exception) {
@@ -376,7 +384,10 @@ private fun buildDeckDelivery(deck: List<Restaurant>, userLat: Double, userLng: 
             rating = r.rating,
             distanceKm = "%.1f".format(distKm),
             cuisineTags = r.cuisineTags,
-            photoUrl = r.photoUrl
+            photoUrl = r.photoUrl,
+            photoUrls = r.photoUrls,
+            menuItems = r.menuItems,
+            menuUrl = r.menuUrl
         )
     }
     return Message.DeckDelivery(restaurants = restaurants)
