@@ -8,8 +8,10 @@ fun combineFilters(filters: Collection<FilterCriteria>): FilterCriteria {
         minimumRating = filters.maxOf { it.minimumRating },
         maxPriceLevel = filters.mapNotNull { it.maxPriceLevel }
             .minByOrNull { priceLevelRank(it) },
+        vegetarian = filters.any { it.vegetarian },
         vegan = filters.any { it.vegan },
-        halal = filters.any { it.halal }
+        halal = filters.any { it.halal },
+        glutenFree = filters.any { it.glutenFree }
     )
 }
 

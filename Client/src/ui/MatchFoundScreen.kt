@@ -41,7 +41,7 @@ fun MatchFoundScreen(
 
         // Reusing your existing card so the user recognizes their choice
         Box(modifier = Modifier.weight(1f)) {
-            RestaurantCardView(card = restaurant)
+            RestaurantCardView(card = restaurant, isSwipeable = false)
         }
 
         Spacer(modifier = Modifier.height(32.dp))

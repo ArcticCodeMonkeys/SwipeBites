@@ -81,7 +81,8 @@ sealed interface Message {
     data class MatchFound(
         val restaurantId: String,
         val restaurantName: String,
-        val photoUrl: String? = null
+        val photoUrl: String? = null,
+        val restaurant: DeckRestaurant? = null
     ) : Message
 
     /** The admin accepted the match and the session is over. */

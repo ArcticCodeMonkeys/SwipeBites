@@ -8,6 +8,8 @@ data class FilterCriteria(
     val maxDistanceKm: Float = 50f,
     val minimumRating: Float = 1f,
     val maxPriceLevel: String? = null,
+    val vegetarian: Boolean = false,
     val vegan: Boolean = false,
-    val halal: Boolean = false
+    val halal: Boolean = false,
+    val glutenFree: Boolean = false
 )

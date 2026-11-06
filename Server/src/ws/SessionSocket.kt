@@ -78,8 +78,10 @@ class SessionSocket(
         val deck = try {
             val filters = session.combinedFilters()
             val dietaryRestrictions = buildSet {
+                if (filters.vegetarian) add("vegetarian")
                 if (filters.vegan) add("vegan")
                 if (filters.halal) add("halal")
+                if (filters.glutenFree) add("gluten-free")
             }
             recommendationEngine.generateDeck(
                 allRestaurants = restaurants,
@@ -131,7 +133,12 @@ class SessionSocket(
             val match = Message.MatchFound(
                 restaurantId = message.restaurantId,
                 restaurantName = restaurant?.name ?: message.restaurantId,
-                photoUrl = restaurant?.photoUrl
+                photoUrl = restaurant?.photoUrl,
+                restaurant = restaurant?.let {
+                    buildDeckDelivery(listOf(it), sessionLatitude(), sessionLongitude())
+                        .restaurants
+                        .firstOrNull()
+                }
             )
             broadcast(match)
         }

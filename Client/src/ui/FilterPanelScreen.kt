@@ -21,8 +21,10 @@ fun FilterPanelScreen(
     var distance by remember(initialFilters) { mutableFloatStateOf(initialFilters.maxDistanceKm) }
     var rating by remember(initialFilters) { mutableFloatStateOf(initialFilters.minimumRating) }
     var priceLevel by remember(initialFilters) { mutableStateOf(initialFilters.maxPriceLevel) }
+    var vegetarian by remember(initialFilters) { mutableStateOf(initialFilters.vegetarian) }
     var vegan by remember(initialFilters) { mutableStateOf(initialFilters.vegan) }
     var halal by remember(initialFilters) { mutableStateOf(initialFilters.halal) }
+    var glutenFree by remember(initialFilters) { mutableStateOf(initialFilters.glutenFree) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -88,6 +90,11 @@ fun FilterPanelScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FilterChip(
+                    selected = vegetarian,
+                    onClick = { vegetarian = !vegetarian },
+                    label = { Text("Vegetarian") }
+                )
+                FilterChip(
                     selected = vegan,
                     onClick = { vegan = !vegan },
                     label = { Text("Vegan") }
@@ -96,6 +103,11 @@ fun FilterPanelScreen(
                     selected = halal,
                     onClick = { halal = !halal },
                     label = { Text("Halal") }
+                )
+                FilterChip(
+                    selected = glutenFree,
+                    onClick = { glutenFree = !glutenFree },
+                    label = { Text("Gluten Free") }
                 )
             }
 
@@ -108,8 +120,10 @@ fun FilterPanelScreen(
                             maxDistanceKm = distance,
                             minimumRating = rating,
                             maxPriceLevel = priceLevel,
+                            vegetarian = vegetarian,
                             vegan = vegan,
-                            halal = halal
+                            halal = halal,
+                            glutenFree = glutenFree
                         )
                     )
                 },

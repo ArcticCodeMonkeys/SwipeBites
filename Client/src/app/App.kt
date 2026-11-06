@@ -406,7 +406,18 @@ private fun startMessageReceiver(
                         return@launch
                     }
                     is Message.MatchFound -> onMatch(
-                        RestaurantCard(
+                        message.restaurant?.let { restaurant ->
+                            RestaurantCard(
+                                restaurantId = restaurant.id,
+                                name = restaurant.name,
+                                photoUrl = restaurant.photoUrl,
+                                priceTier = restaurant.priceLevel,
+                                rating = restaurant.rating,
+                                distanceString = "${restaurant.distanceKm} km away",
+                                displayTags = restaurant.cuisineTags,
+                                dietaryFlags = restaurant.dietaryFlags
+                            )
+                        } ?: RestaurantCard(
                             restaurantId = message.restaurantId,
                             name = message.restaurantName,
                             photoUrl = message.photoUrl,
