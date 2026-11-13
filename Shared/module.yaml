@@ -12,6 +12,7 @@ plugins:
 dependencies:
   - io.github.jan-tennert.supabase:auth-kt:3.8.0
   - io.github.jan-tennert.supabase:postgrest-kt:3.8.0
+  - io.github.jan-tennert.supabase:storage-kt:3.8.0
   - io.ktor:ktor-client-core:3.5.2
   - org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0
 

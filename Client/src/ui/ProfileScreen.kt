@@ -11,9 +11,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 
 data class UserProfile(
     val name: String,
@@ -21,7 +23,8 @@ data class UserProfile(
     val location: String,
     val preferences: List<String>,
     val dietaryRestrictions: List<String>,
-    val savedRestaurants: List<String>
+    val savedRestaurants: List<String>,
+    val avatarUrl: String? = null
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -46,7 +49,16 @@ fun ProfileScreen(user: UserProfile,
                 .background(Color.LightGray),
             contentAlignment = Alignment.Center
         ) {
-            Text(user.initials, fontSize = 40.sp, color = Color.DarkGray, fontWeight = FontWeight.Bold)
+            if (user.avatarUrl != null) {
+                AsyncImage(
+                    model = user.avatarUrl,
+                    contentDescription = "Profile photo",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Text(user.initials, fontSize = 40.sp, color = Color.DarkGray, fontWeight = FontWeight.Bold)
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))

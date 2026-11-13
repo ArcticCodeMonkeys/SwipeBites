@@ -14,8 +14,10 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun EditProfileScreen(
     initialUser: UserProfile,
+    onPickAvatarClick: () -> Unit,
     onSaveClick: (UserProfile) -> Unit,
-    onCancelClick: () -> Unit
+    onCancelClick: () -> Unit,
+    status: String = ""
 ) {
     // 1. Text input states
     var name by remember { mutableStateOf(initialUser.name) }
@@ -36,6 +38,16 @@ fun EditProfileScreen(
             .verticalScroll(rememberScrollState())
     ) {
         Text("Edit Profile", fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 24.dp))
+        OutlinedButton(onClick = onPickAvatarClick) {
+            Text("Choose profile photo")
+        }
+        if (status.isNotBlank()) {
+            Text(
+                text = status,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
 
         OutlinedTextField(
             value = name,

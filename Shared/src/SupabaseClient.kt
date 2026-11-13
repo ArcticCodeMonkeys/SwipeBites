@@ -4,6 +4,8 @@ import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.storage.Storage
+import io.github.jan.supabase.storage.storage
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonNull
@@ -12,6 +14,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.contentOrNull
+import io.ktor.http.ContentType
+import avatar.AvatarImage
+import kotlin.random.Random
 
 data class Profile(
     val id: String,
@@ -32,6 +37,7 @@ val supabase = createSupabaseClient(
 ) {
     install(Auth)
     install(Postgrest)
+    install(Storage)
 }
 
 suspend fun signInWithGoogle() {
@@ -75,19 +81,54 @@ suspend fun loadCurrentProfile(): Profile {
 }
 
 suspend fun updateProfile(profile: Profile) {
-    supabase
-        .from("profiles")
-        .update(
-            buildJsonObject {
-                put("username", profile.username?.let(::JsonPrimitive) ?: JsonNull)
-                put("avatar_url", profile.avatar_url?.let(::JsonPrimitive) ?: JsonNull)
-                put("preferences", JsonArray(profile.preferences.orEmpty().map(::JsonPrimitive)))
+    println(
+        "Profile update: id=${profile.id}, username=${profile.username}, " +
+            "preferences=${profile.preferences?.size ?: 0}, avatarUrl=${profile.avatar_url}"
+    )
+    try {
+        supabase
+            .from("profiles")
+            .update(
+                buildJsonObject {
+                    put("username", profile.username?.let(::JsonPrimitive) ?: JsonNull)
+                    put("avatar_url", profile.avatar_url?.let(::JsonPrimitive) ?: JsonNull)
+                    put("preferences", JsonArray(profile.preferences.orEmpty().map(::JsonPrimitive)))
+                }
+            ) {
+                filter {
+                    eq("id", profile.id)
+                }
             }
-        ) {
-            filter {
-                eq("id", profile.id)
+    } catch (e: Exception) {
+        println("Profile update failed for id=${profile.id}: ${e.stackTraceToString()}")
+        throw e
+    }
+    println("Profile update complete: id=${profile.id}")
+
+}
+
+suspend fun uploadProfileAvatar(profileId: String, image: AvatarImage): String {
+    val path = "$profileId.jpg"
+    println("Avatar upload started: bucket=avatars, path=$path, bytes=${image.bytes.size}")
+    try {
+        supabase.storage
+            .from("avatars")
+            .upload(path, image.bytes) {
+                upsert = true
+                contentType = ContentType.Image.JPEG
             }
-        }
+    } catch (e: Exception) {
+        println(
+            "Avatar upload failed: bucket=avatars, path=$path. " +
+                "Check storage.objects RLS policies: ${e.stackTraceToString()}"
+        )
+        throw e
+    }
+
+    val url = supabase.storage.from("avatars").publicUrl(path) +
+        "?v=${Random.nextLong().toString().replace("-", "")}"
+    println("Avatar upload complete: path=$path, publicUrl=$url")
+    return url
 }
 
 private fun JsonObject.toProfile(): Profile {

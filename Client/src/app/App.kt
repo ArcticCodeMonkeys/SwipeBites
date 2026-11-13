@@ -60,6 +60,8 @@ import model.RestaurantCard
 import com.example.cs346_project.ui.ProfileScreen
 import com.example.cs346_project.ui.EditProfileScreen
 import com.example.cs346_project.ui.UserProfile
+import avatar.pickAvatarImage
+import avatar.AvatarImage
 import ui.MatchFoundScreen
 import ui.LobbyScreen
 import ui.SwipeDeckScreen
@@ -145,6 +147,7 @@ fun App() {
     var profile by remember { mutableStateOf<Profile?>(null) }
     var userProfile by remember { mutableStateOf<UserProfile?>(null) }
     var isEditingProfile by remember { mutableStateOf(false) }
+    var pendingAvatar by remember { mutableStateOf<AvatarImage?>(null) }
     var matchedRestaurant by remember { mutableStateOf<RestaurantCard?>(null) }
     var lobbyUsers by remember { mutableStateOf<List<String>>(emptyList()) }
     var adminUsername by remember { mutableStateOf("") }
@@ -474,6 +477,20 @@ fun App() {
                         ) {
                             EditProfileScreen(
                                 initialUser = editableProfile,
+                                onPickAvatarClick = {
+                                    scope.launch {
+                                        try {
+                                            pendingAvatar = pickAvatarImage()
+                                            println(
+                                                "Avatar selection complete: " +
+                                                    "${pendingAvatar?.bytes?.size ?: 0} bytes"
+                                            )
+                                        } catch (e: Exception) {
+                                            println("Avatar selection failed: ${e.stackTraceToString()}")
+                                            status = "Unable to choose avatar: ${e.message ?: "unknown error"}"
+                                        }
+                                    }
+                                },
                                 onSaveClick = { updatedProfile ->
                                     scope.launch {
                                         val current = profile
@@ -483,8 +500,16 @@ fun App() {
                                         }
 
                                         try {
+                                            println(
+                                                "Saving profile: id=${current.id}, " +
+                                                    "pendingAvatarBytes=${pendingAvatar?.bytes?.size ?: 0}"
+                                            )
+                                            val avatarUrl = pendingAvatar?.let {
+                                                uploadProfileAvatar(current.id, it)
+                                            } ?: current.avatar_url
                                             val updated = current.copy(
                                                 username = updatedProfile.name,
+                                                avatar_url = avatarUrl,
                                                 preferences = (
                                                     updatedProfile.preferences +
                                                         updatedProfile.dietaryRestrictions
@@ -493,14 +518,17 @@ fun App() {
                                             updateProfile(updated)
                                             profile = updated
                                             userProfile = updated.toUserProfile()
+                                            pendingAvatar = null
                                             isEditingProfile = false
                                             status = ""
                                         } catch (e: Exception) {
+                                            println("Profile save failed: ${e.stackTraceToString()}")
                                             status = "Unable to update profile: ${e.message ?: "unknown error"}"
                                         }
                                     }
                                 },
-                                onCancelClick = { isEditingProfile = false }
+                                onCancelClick = { isEditingProfile = false },
+                                status = status
                             )
                         }
                     }
@@ -523,6 +551,7 @@ private fun Profile.toUserProfile(): UserProfile {
         initials = initials.ifEmpty { "?" },
         location = "Location not set",
         preferences = preferences.orEmpty(),
+        avatarUrl = avatar_url,
         dietaryRestrictions = emptyList(),
         savedRestaurants = emptyList()
     )
