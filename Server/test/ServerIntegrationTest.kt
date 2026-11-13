@@ -35,9 +35,20 @@ class ServerIntegrationTest {
     }
 
     /** Helper: receive the next text frame and decode it. */
-    private suspend fun ClientWebSocketSession.receiveMessage(): Message {
+    private suspend fun ClientWebSocketSession.receiveAnyMessage(): Message {
         val frame = incoming.receive() as Frame.Text
         return Message.decode(frame.readText())
+    }
+
+    /**
+     * Helper: receive the next message, skipping [Message.DeckReordered]. Reorders are sent after
+     * every non-matching swipe and can interleave with other messages, so most tests ignore them.
+     */
+    private suspend fun ClientWebSocketSession.receiveMessage(): Message {
+        while (true) {
+            val message = receiveAnyMessage()
+            if (message !is Message.DeckReordered) return message
+        }
     }
 
     /** Helper: send a typed message. */
@@ -241,6 +252,52 @@ class ServerIntegrationTest {
                     val bobDeck = bob.receiveMessage()
                     assertTrue(bobDeck is Message.DeckDelivery)
                     assertEquals(2, bobDeck.restaurants.size)
+                }
+            }
+        }
+    }
+
+    // ── Personalization + in-session adaptation ─────────────
+
+    @Test
+    fun `profile preferences explain picks and a like moves that restaurant up for others`() {
+        val manager = SessionManager()
+        val session = manager.createSession()
+
+        testApp(manager) {
+            val client1 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+            val client2 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+
+            client1.webSocket("/session/${session.id}") {
+                val alice = this
+                alice.sendMessage(Message.Join(username = "alice", preferences = listOf("Sushi")))
+                assertTrue(alice.receiveMessage() is Message.JoinAccepted)
+                alice.receiveMessage() // lobby
+
+                client2.webSocket("/session/${session.id}") {
+                    val bob = this
+                    bob.sendMessage(Message.Join(username = "bob"))
+                    assertTrue(bob.receiveMessage() is Message.JoinAccepted)
+                    bob.receiveMessage() // lobby
+                    alice.receiveMessage() // lobby
+
+                    alice.sendMessage(Message.StartSession)
+                    assertTrue(alice.receiveMessage() is Message.SessionStarted)
+                    val aliceDeck = alice.receiveMessage()
+                    assertTrue(aliceDeck is Message.DeckDelivery)
+                    val sushi = aliceDeck.restaurants.single { it.id == "r2" }
+                    assertEquals("Because 1 of 2 of you like Japanese", sushi.reason)
+                    repeat(2) { bob.receiveMessage() } // SessionStarted + DeckDelivery
+
+                    alice.sendMessage(Message.Swipe(restaurantId = "r1", liked = true))
+
+                    // Alice has only r2 left; bob should now see r1 first since alice liked it
+                    val aliceOrder = alice.receiveAnyMessage()
+                    assertTrue(aliceOrder is Message.DeckReordered)
+                    assertEquals(listOf("r2"), aliceOrder.restaurantIds)
+                    val bobOrder = bob.receiveAnyMessage()
+                    assertTrue(bobOrder is Message.DeckReordered)
+                    assertEquals(listOf("r1", "r2"), bobOrder.restaurantIds)
                 }
             }
         }

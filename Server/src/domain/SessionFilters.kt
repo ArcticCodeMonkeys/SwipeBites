@@ -7,17 +7,10 @@ fun combineFilters(filters: Collection<FilterCriteria>): FilterCriteria {
         maxDistanceKm = filters.minOf { it.maxDistanceKm },
         minimumRating = filters.maxOf { it.minimumRating },
         maxPriceLevel = filters.mapNotNull { it.maxPriceLevel }
-            .minByOrNull { priceLevelRank(it) },
+            .minByOrNull { priceRankOrNull(it) ?: Int.MAX_VALUE },
         vegetarian = filters.any { it.vegetarian },
         vegan = filters.any { it.vegan },
         halal = filters.any { it.halal },
         glutenFree = filters.any { it.glutenFree }
     )
-}
-
-private fun priceLevelRank(level: String): Int = when (level) {
-    "$" -> 1
-    "$$" -> 2
-    "$$$" -> 3
-    else -> Int.MAX_VALUE
 }

@@ -117,6 +117,7 @@ fun Application.module(restaurantRepository: RestaurantRepository, sessionManage
 
                                 // Server doesn't expect to receive these from clients
                                 is Message.DeckDelivery,
+                                is Message.DeckReordered,
                                 is Message.MatchFound,
                                 is Message.SessionEnded,
                                 is Message.AccountSessionReplaced,

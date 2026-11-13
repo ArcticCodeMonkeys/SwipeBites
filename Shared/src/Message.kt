@@ -24,7 +24,9 @@ sealed interface Message {
         val username: String,
         val latitude: Double? = null,
         val longitude: Double? = null,
-        val accountId: String? = null
+        val accountId: String? = null,
+        /** Profile cuisine/dietary picks, used to personalize the session deck. */
+        val preferences: List<String> = emptyList()
     ) : Message
 
     /** The server accepted the join request. */
@@ -81,6 +83,16 @@ sealed interface Message {
         val restaurants: List<DeckRestaurant>
     ) : Message
 
+    /**
+     * New order for the receiver's remaining cards, sent after swipes as the deck adapts to the
+     * group. Clients reorder the cards they already have; IDs they don't have are ignored.
+     */
+    @Serializable
+    @SerialName("deck_reordered")
+    data class DeckReordered(
+        val restaurantIds: List<String>
+    ) : Message
+
     /** All users in the session agreed on a restaurant. */
     @Serializable
     @SerialName("match")
@@ -135,5 +147,7 @@ data class DeckRestaurant(
     val photoUrl: String? = null,
     val photoUrls: List<String> = emptyList(),
     val menuItems: List<String> = emptyList(),
-    val menuUrl: String? = null
+    val menuUrl: String? = null,
+    /** Why the engine picked this restaurant, e.g. "Because everyone likes Japanese". */
+    val reason: String? = null
 )

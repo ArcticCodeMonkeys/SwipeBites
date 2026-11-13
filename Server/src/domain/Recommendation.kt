@@ -1,0 +1,45 @@
+/** What the engine knows about one session member's tastes. */
+data class MemberProfile(
+    val userId: String,
+    val cuisines: Set<CuisineCategory> = emptySet(),
+    val dietaryNeeds: Set<String> = emptySet()
+) {
+    val hasTaste: Boolean get() = cuisines.isNotEmpty()
+
+    companion object {
+        /** Builds a profile from the raw preference strings stored on a Supabase profile. */
+        fun fromPreferences(userId: String, preferences: Collection<String>) = MemberProfile(
+            userId = userId,
+            cuisines = CuisineTaxonomy.categoriesFor(preferences),
+            dietaryNeeds = CuisineTaxonomy.dietaryFlagsFor(preferences)
+        )
+    }
+}
+
+/** Everything needed to build one session's deck. */
+data class DeckRequest(
+    val originLat: Double,
+    val originLng: Double,
+    /** Required dietary flags (e.g. {"halal", "vegetarian"}). Never relaxed. */
+    val dietaryRestrictions: Set<String> = emptySet(),
+    /** Price ceiling ("$" … "$$$$"). Never relaxed. Null = no ceiling. */
+    val maxPriceLevel: String? = null,
+    /** Soft limit: widened if too few restaurants survive. */
+    val maxDistanceKm: Double = Double.POSITIVE_INFINITY,
+    /** Soft limit: dropped if too few restaurants survive. */
+    val minimumRating: Float = 0f,
+    val members: List<MemberProfile> = emptyList()
+)
+
+/** A restaurant plus how the engine scored it, kept so the deck can be re-ranked and explained. */
+data class ScoredRestaurant(
+    val restaurant: Restaurant,
+    val distanceKm: Double,
+    val categories: Set<CuisineCategory>,
+    /** Group score in [0, 1] before diversity re-ranking or in-session adaptation. */
+    val score: Double,
+    /** Group-average value of each feature, for logging and debugging. */
+    val breakdown: Map<String, Double>,
+    /** Short human-readable reason this restaurant was recommended, if there is a good one. */
+    val reason: String? = null
+)
