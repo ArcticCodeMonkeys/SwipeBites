@@ -36,7 +36,10 @@ data class ScoredRestaurant(
     val restaurant: Restaurant,
     val distanceKm: Double,
     val categories: Set<CuisineCategory>,
-    /** Group score in [0, 1] before diversity re-ranking or in-session adaptation. */
+    /**
+     * Group score in [0, 1] before diversity re-ranking or in-session adaptation. Negative for
+     * restaurants that miss the group's dietary restrictions (see [RestaurantScorer]).
+     */
     val score: Double,
     /** Group-average value of each feature, for logging and debugging. */
     val breakdown: Map<String, Double>,

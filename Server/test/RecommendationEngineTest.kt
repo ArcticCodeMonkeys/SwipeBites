@@ -2,7 +2,8 @@ import kotlin.test.*
 
 class RecommendationEngineTest {
 
-    private val engine = RecommendationEngine()
+    // These tests check the filters themselves, so turn relaxation off (see RecommendationPipelineTest)
+    private val engine = RecommendationEngine(CandidateGenerator(minCandidates = 0))
 
     // ── Helper ──────────────────────────────────────────────
 

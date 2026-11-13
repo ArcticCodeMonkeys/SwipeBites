@@ -16,6 +16,10 @@ import kotlin.math.sqrt
  *
  * Group score = mean(member scores) − [disagreementPenalty] × stddev(member scores), so a place
  * everyone likes beats one that half the group loves and the other half doesn't.
+ *
+ * Restaurants that miss the group's dietary restrictions (only present when candidate generation
+ * had to relax them) lose [DIETARY_VIOLATION_PENALTY], so they sit below every compliant one, and
+ * their reason becomes a warning naming the missing flags.
  */
 class RestaurantScorer(
     private val distanceScaleKm: Double = 3.0,
@@ -27,6 +31,7 @@ class RestaurantScorer(
         const val WEIGHT_PRICE = 0.05
         const val WEIGHT_TASTE = 0.30
         const val WEIGHT_DIETARY = 0.10
+        const val DIETARY_VIOLATION_PENALTY = 1.0
 
         private const val RATING_FLOOR = 2.5
         private const val RATING_CEILING = 5.0
@@ -40,7 +45,7 @@ class RestaurantScorer(
         val averageRating = candidates.map { it.restaurant.rating }.filter { it > 0f }
             .takeIf { it.isNotEmpty() }?.average() ?: 4.0
 
-        return candidates.map { (restaurant, distanceKm) ->
+        return candidates.map { (restaurant, distanceKm, missingDietary) ->
             val categories = CuisineTaxonomy.categoriesFor(restaurant.cuisineTags)
             val flags = restaurant.dietaryFlags.map { it.trim().lowercase() }.toSet()
 
@@ -66,7 +71,9 @@ class RestaurantScorer(
             }
             val mean = memberScores.average()
             val spread = stdDev(memberScores, mean)
-            val groupScore = (mean - disagreementPenalty * spread).coerceIn(0.0, 1.0)
+            val violation = if (missingDietary.isEmpty()) 0.0 else DIETARY_VIOLATION_PENALTY
+            // Applied after clamping so non-compliant places land in [-1, 0) but keep their relative order
+            val groupScore = (mean - disagreementPenalty * spread).coerceIn(0.0, 1.0) - violation
 
             val tasteValues = tastes.filterNotNull()
             val dietaryValues = dietaryFits.filterNotNull()
@@ -82,8 +89,13 @@ class RestaurantScorer(
                     if (tasteValues.isNotEmpty()) put("taste", tasteValues.average())
                     if (dietaryValues.isNotEmpty()) put("dietary", dietaryValues.average())
                     put("disagreement", spread)
+                    if (missingDietary.isNotEmpty()) put("dietaryViolation", violation)
                 },
-                reason = reasonFor(categories, scoringMembers, dietaryValues, quality, distanceKm)
+                reason = if (missingDietary.isNotEmpty()) {
+                    "⚠ Not marked ${missingDietary.sorted().joinToString(" or ")}"
+                } else {
+                    reasonFor(categories, scoringMembers, dietaryValues, quality, distanceKm)
+                }
             )
         }
     }

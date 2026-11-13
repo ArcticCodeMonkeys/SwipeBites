@@ -1,68 +1,130 @@
 /**
  * Stage 1: narrows the full catalog down to restaurants the group could actually go to.
  *
- * Dietary restrictions and the price ceiling are hard constraints and are never relaxed.
- * Distance and minimum rating are soft: if fewer than [minCandidates] restaurants survive,
- * they are loosened step by step so a strict filter combination doesn't produce an empty deck.
+ * Distance, minimum rating and the price ceiling are soft. Each has a few relaxation levels with
+ * a cost (how far that level strays from what the group asked for). If fewer than [minCandidates]
+ * restaurants pass, every combination of levels is tried and the cheapest one that reaches
+ * [minCandidates] wins. With 3 soft filters that's only ~32 combinations, so trying them all is
+ * cheap and, unlike relaxing one filter at a time, never loosens more than it has to.
+ *
+ * Dietary restrictions are relaxed only as a last resort: when fewer than [dietaryFloor]
+ * restaurants meet them even with every soft filter fully relaxed. Then every compliant
+ * restaurant is kept, and the deck is topped up with the closest-to-compliant others, each
+ * marked with the flags it's missing so the scorer can sink and label them.
  */
-class CandidateGenerator(private val minCandidates: Int = 20) {
-
-    data class Candidate(val restaurant: Restaurant, val distanceKm: Double)
+class CandidateGenerator(
+    private val minCandidates: Int = 20,
+    private val dietaryFloor: Int = 5
+) {
+    data class Candidate(
+        val restaurant: Restaurant,
+        val distanceKm: Double,
+        /** Required dietary flags this restaurant doesn't have (only non-empty when dietary was relaxed). */
+        val missingDietary: Set<String> = emptySet()
+    )
 
     data class Result(
         val candidates: List<Candidate>,
-        /** Description of how the soft filters were loosened, or null if they weren't. */
+        /** Description of what was loosened, or null if the group's filters were used as set. */
         val relaxation: String?
     )
 
-    private data class Step(val maxDistanceKm: Double, val minimumRating: Float, val label: String?)
+    /** One level of one soft filter. [label] describes the change, null for "as set". */
+    private data class Level(val cost: Int, val label: String?, val passes: (Candidate) -> Boolean)
 
-    fun generate(allRestaurants: List<Restaurant>, request: DeckRequest): Result {
-        val maxPriceRank = request.maxPriceLevel?.let(::priceRank)
-        val required = request.dietaryRestrictions.map { it.trim().lowercase() }.toSet()
-
-        val hardFiltered = allRestaurants
-            .filter { restaurant ->
-                val flags = restaurant.dietaryFlags.map { it.trim().lowercase() }.toSet()
-                val passesDiet = required.all { it in flags }
-                val passesPrice = maxPriceRank == null || priceRank(restaurant.priceLevel) <= maxPriceRank
-                passesDiet && passesPrice
-            }
-            .map { restaurant ->
-                Candidate(
-                    restaurant,
-                    haversineKm(request.originLat, request.originLng, restaurant.latitude, restaurant.longitude)
-                )
-            }
-
-        val steps = relaxationSteps(request)
-        val strictCount = survivorsFor(hardFiltered, steps.first()).size
-        var survivors = emptyList<Candidate>()
-        for (step in steps) {
-            survivors = survivorsFor(hardFiltered, step)
-            if (survivors.size >= minCandidates) break
-        }
-        // If relaxing didn't add anything (small catalog), report the deck as unrelaxed.
-        val label = steps.firstOrNull { survivorsFor(hardFiltered, it).size == survivors.size }
-            ?.label
-            ?.takeIf { survivors.size > strictCount }
-        return Result(survivors, label)
+    private data class Choice(val levels: List<Level>, val survivors: List<Candidate>) {
+        val cost = levels.sumOf { it.cost }
+        val description = levels.mapNotNull { it.label }.joinToString().ifEmpty { null }
     }
 
-    private fun survivorsFor(candidates: List<Candidate>, step: Step): List<Candidate> =
-        candidates.filter {
-            it.distanceKm <= step.maxDistanceKm && it.restaurant.rating >= step.minimumRating
+    fun generate(allRestaurants: List<Restaurant>, request: DeckRequest): Result {
+        val required = request.dietaryRestrictions.map { it.trim().lowercase() }.toSet()
+        val all = allRestaurants.map { restaurant ->
+            val flags = restaurant.dietaryFlags.map { it.trim().lowercase() }.toSet()
+            Candidate(
+                restaurant,
+                haversineKm(request.originLat, request.originLng, restaurant.latitude, restaurant.longitude),
+                missingDietary = required - flags
+            )
+        }
+        val (compliant, nonCompliant) = all.partition { it.missingDietary.isEmpty() }
+        val filters = softFilters(request)
+
+        // Most compliant restaurants we can get with every soft filter at its loosest
+        val mostCompliant = cheapestChoice(compliant, filters, Int.MAX_VALUE)
+        val needsDietaryRelaxation =
+            required.isNotEmpty() && mostCompliant.survivors.size < minOf(dietaryFloor, minCandidates)
+        if (!needsDietaryRelaxation) {
+            val choice = cheapestChoice(compliant, filters, minCandidates)
+            return Result(choice.survivors, choice.description)
         }
 
-    private fun relaxationSteps(request: DeckRequest): List<Step> {
+        // Last resort: keep every compliant restaurant, then fill up with the ones missing the fewest flags.
+        val kept = mostCompliant.survivors
+        val missing = minCandidates - kept.size
+        val topUp = cheapestChoice(nonCompliant, filters, missing)
+        val fill = topUp.survivors
+            .sortedWith(compareBy({ it.missingDietary.size }, { it.distanceKm }))
+            .take(missing)
+        val description = listOfNotNull(
+            "only ${kept.size} restaurants meet ${required.sorted().joinToString(" + ")}",
+            "added ${fill.size} that don't",
+            topUp.description
+        ).joinToString("; ")
+        return Result(kept + fill, description)
+    }
+
+    /**
+     * Tries every combination of soft-filter levels. Returns the cheapest one with at least
+     * [target] survivors, or, if none gets there, the one with the most survivors.
+     */
+    private fun cheapestChoice(candidates: List<Candidate>, filters: List<List<Level>>, target: Int): Choice {
+        val choices = combinations(filters).map { levels ->
+            Choice(levels, candidates.filter { candidate -> levels.all { it.passes(candidate) } })
+        }
+        return choices
+            .filter { it.survivors.size >= target }
+            .minWithOrNull(compareBy<Choice>({ it.cost }, { -it.survivors.size }))
+            ?: choices.maxWith(compareBy<Choice>({ it.survivors.size }, { -it.cost }))
+    }
+
+    private fun combinations(filters: List<List<Level>>): List<List<Level>> =
+        filters.fold(listOf(emptyList())) { partial, levels ->
+            partial.flatMap { prefix -> levels.map { prefix + it } }
+        }
+
+    /**
+     * Relaxation levels and their costs. The costs are a product call: small changes are cheap,
+     * removing a limit entirely is expensive, and going over budget costs the most.
+     */
+    private fun softFilters(request: DeckRequest): List<List<Level>> {
         val distance = request.maxDistanceKm
-        val rating = request.minimumRating
-        return listOf(
-            Step(distance, rating, null),
-            Step(distance * 1.5, rating, "widened distance to ${"%.1f".format(distance * 1.5)} km"),
-            Step(distance * 2.5, rating, "widened distance to ${"%.1f".format(distance * 2.5)} km"),
-            Step(distance * 2.5, 0f, "widened distance to ${"%.1f".format(distance * 2.5)} km and dropped rating floor"),
-            Step(Double.POSITIVE_INFINITY, 0f, "dropped distance and rating limits")
+        val distanceLevels = listOf(
+            Level(0, null) { it.distanceKm <= distance },
+            Level(1, "widened distance to ${"%.1f".format(distance * 1.5)} km") { it.distanceKm <= distance * 1.5 },
+            Level(3, "widened distance to ${"%.1f".format(distance * 2.5)} km") { it.distanceKm <= distance * 2.5 },
+            Level(6, "removed the distance limit") { true }
         )
+
+        val rating = request.minimumRating
+        val ratingLevels = listOf(
+            Level(0, null) { it.restaurant.rating >= rating },
+            Level(1, "lowered rating floor to ${"%.1f".format(rating - 0.5f)}★") { it.restaurant.rating >= rating - 0.5f },
+            Level(3, "lowered rating floor to ${"%.1f".format(rating - 1f)}★") { it.restaurant.rating >= rating - 1f },
+            Level(6, "removed the rating floor") { true }
+        )
+
+        val maxPriceRank = request.maxPriceLevel?.let(::priceRank)
+        val priceLevels = if (maxPriceRank == null) {
+            listOf(Level(0, null) { true })
+        } else {
+            listOf(
+                Level(0, null) { priceRank(it.restaurant.priceLevel) <= maxPriceRank },
+                Level(8, "allowed one price tier above ${request.maxPriceLevel}") {
+                    priceRank(it.restaurant.priceLevel) <= maxPriceRank + 1
+                }
+            )
+        }
+        return listOf(distanceLevels, ratingLevels, priceLevels)
     }
 }

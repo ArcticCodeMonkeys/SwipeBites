@@ -34,19 +34,26 @@ Code lives in `Server/src/domain/`:
 
 ## Stage 1: candidate generation
 
-Hard constraints are **never relaxed**:
-- Dietary restrictions: the restaurant must have **all** the required flags.
-- Price ceiling.
+Distance, minimum rating and the price ceiling are **soft filters**. Each has relaxation levels with a cost: how far that level strays from what the group asked for.
 
-Soft constraints are relaxed step by step while fewer than 20 restaurants survive, so strict filters don't end the session with an empty deck:
+| Filter | Levels (cost) |
+|---|---|
+| Distance | as set (0), ×1.5 (1), ×2.5 (3), no limit (6) |
+| Minimum rating | as set (0), −0.5★ (1), −1★ (3), no floor (6) |
+| Price ceiling | as set (0), one tier higher (8) |
 
-1. As set
-2. Distance × 1.5
-3. Distance × 2.5
-4. Distance × 2.5 and no rating floor
-5. No distance or rating limit
+If fewer than 20 restaurants pass, the generator tries **every combination** of levels (at most 4 × 4 × 2 = 32) and picks the cheapest one that reaches 20. Ties go to the combination with more restaurants. If no combination reaches 20, it uses the one with the most restaurants.
 
-Each relaxation is logged.
+Trying every combination never loosens more than necessary. Example: if lowering the rating floor by 0.5★ (cost 1) is enough, distance isn't touched. If two small changes together are enough (cost 1 + 1), neither filter is dropped entirely. Relaxing one filter at a time can't guarantee that.
+
+**Dietary restrictions are relaxed only as a last resort**: when fewer than 5 restaurants meet them even with every soft filter at its loosest. When that happens:
+1. Every compliant restaurant is kept, regardless of distance or rating.
+2. The deck is topped up with the restaurants missing the fewest required flags.
+3. Each top-up restaurant is marked with the flags it's missing. In stage 2 it loses 1.0 from its score, so it always ranks below every compliant restaurant, and its card shows "⚠ Not marked vegan" (or whichever flag) instead of a reason.
+
+On the KW catalog, vegan alone (18 restaurants) never triggers this. Halal + vegan + gluten-free (0 restaurants) does.
+
+Each relaxation is logged, e.g. "widened distance to 1.5 km, lowered rating floor to 4.0★".
 
 ## Stage 2: scoring
 
