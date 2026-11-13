@@ -43,6 +43,7 @@ class SessionSocket(
         synchronized(session) {
             session.userConnections[connection] = joinedUserId
         }
+        connection.sendMessage(Message.JoinAccepted)
         println(
             "User $userId (${message.username}) joined session ${session.id}. " +
                 "Users: ${sessionManager.listUsers(session)}"

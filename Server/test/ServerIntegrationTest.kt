@@ -60,6 +60,7 @@ class ServerIntegrationTest {
                 val alice = this
                 // Client 1 joins
                 alice.sendMessage(Message.Join(username = "alice"))
+                assertTrue(alice.receiveMessage() is Message.JoinAccepted)
                 val lobby1 = alice.receiveMessage()
                 assertTrue(lobby1 is Message.LobbyUpdate)
                 assertEquals(listOf("alice"), lobby1.usernames)
@@ -69,6 +70,7 @@ class ServerIntegrationTest {
                 client2.webSocket("/session/${session.id}") {
                     val bob = this
                     bob.sendMessage(Message.Join(username = "bob"))
+                    assertTrue(bob.receiveMessage() is Message.JoinAccepted)
                     // Bob receives lobby update
                     val bobLobby = bob.receiveMessage()
                     assertTrue(bobLobby is Message.LobbyUpdate)
@@ -129,11 +131,13 @@ class ServerIntegrationTest {
             client1.webSocket("/session/${session.id}") {
                 val alice = this
                 alice.sendMessage(Message.Join(username = "alice"))
+                assertTrue(alice.receiveMessage() is Message.JoinAccepted)
                 alice.receiveMessage() // lobby
 
                 client2.webSocket("/session/${session.id}") {
                     val bob = this
                     bob.sendMessage(Message.Join(username = "bob"))
+                    assertTrue(bob.receiveMessage() is Message.JoinAccepted)
                     bob.receiveMessage() // lobby
                     alice.receiveMessage() // lobby
 
@@ -191,10 +195,9 @@ class ServerIntegrationTest {
         testApp(manager) {
             val client = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
             client.webSocket("/session/NONEXIST") {
-                // The server returns immediately for an unknown session, so the
-                // WebSocket should close without receiving any frames
-                val frame = incoming.receiveCatching()
-                assertTrue(frame.isClosed)
+                val error = receiveMessage()
+                assertEquals(Message.Error("Session not found"), error)
+                assertTrue(incoming.receiveCatching().isClosed)
             }
         }
     }
@@ -213,11 +216,13 @@ class ServerIntegrationTest {
             client1.webSocket("/session/${session.id}") {
                 val alice = this
                 alice.sendMessage(Message.Join(username = "alice"))
+                assertTrue(alice.receiveMessage() is Message.JoinAccepted)
                 alice.receiveMessage() // lobby update
 
                 client2.webSocket("/session/${session.id}") {
                     val bob = this
                     bob.sendMessage(Message.Join(username = "bob"))
+                    assertTrue(bob.receiveMessage() is Message.JoinAccepted)
                     bob.receiveMessage() // bob's lobby update
                     alice.receiveMessage() // alice's updated lobby
 

@@ -66,7 +66,12 @@ fun Application.module(restaurantRepository: RestaurantRepository, sessionManage
 
         webSocket("/session/{id}") {
             val sessionId = call.parameters["id"] ?: return@webSocket
-            val session = sessionManager.getSession(sessionId) ?: return@webSocket
+            val session = sessionManager.getSession(sessionId)
+            if (session == null) {
+                sendMessage(Message.Error("Session not found"))
+                close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "Session not found"))
+                return@webSocket
+            }
             if (synchronized(session) { session.ended }) return@webSocket
 
             synchronized(session) {
@@ -99,7 +104,8 @@ fun Application.module(restaurantRepository: RestaurantRepository, sessionManage
                                 is Message.SessionContinued,
                                 is Message.Error,
                                 is Message.LobbyUpdate,
-                                is Message.SessionStarted -> socket.onUnexpected(message)
+                                is Message.SessionStarted,
+                                is Message.JoinAccepted -> socket.onUnexpected(message)
                             }
                         } else -> {}
                     }

@@ -92,6 +92,18 @@ class SessionManagerTest {
     }
 
     @Test
+    fun `removing the admin transfers admin to a remaining user`() {
+        val session = manager.createSession()
+        val aliceId = manager.addUser(session, "alice")
+        val bobId = manager.addUser(session, "bob")
+
+        manager.removeUser(session, aliceId)
+
+        assertEquals(bobId, session.adminUserId)
+        assertSame(session, manager.getSession(session.id))
+    }
+
+    @Test
     fun `listUsers returns all added users`() {
         val session = manager.createSession()
         manager.addUser(session, "alice")

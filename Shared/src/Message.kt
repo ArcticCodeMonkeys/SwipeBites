@@ -26,6 +26,11 @@ sealed interface Message {
         val longitude: Double? = null
     ) : Message
 
+    /** The server accepted the join request. */
+    @Serializable
+    @SerialName("join_accepted")
+    data object JoinAccepted : Message
+
     /** Updates this user's hard filters for the shared session deck. */
     @Serializable
     @SerialName("update_filters")

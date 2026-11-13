@@ -33,6 +33,12 @@ class NetworkClient(
             )
         )
 
+        when (val response = receiveMessage()) {
+            Message.JoinAccepted -> Unit
+            is Message.Error -> error(response.reason)
+            else -> error("Unexpected response while joining session: ${response?.let { it::class.simpleName }}")
+        }
+
         println("Connected!")
     }
 

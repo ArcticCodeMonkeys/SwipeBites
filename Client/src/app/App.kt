@@ -279,7 +279,6 @@ fun App() {
                     ScreenState.JoinSession -> currentProfile?.let { signedInProfile ->
                         JoinScreen(
                             sessionId = sessionId,
-                            profile = signedInProfile,
                             status = status,
                             isConnecting = isConnecting,
                             onSessionIdChange = { sessionId = it },
@@ -721,7 +720,10 @@ private fun startMessageReceiver(
                     is Message.SessionStarted -> onStarted()
                     is Message.DeckDelivery -> onDeck(message.restaurants)
                     is Message.SessionContinued -> onContinued()
-                    is Message.SessionEnded -> onEnded()
+                    is Message.SessionEnded -> {
+                        onEnded()
+                        return@launch
+                    }
                     is Message.Error -> {
                         println("Server error: ${message.reason}")
                         client.disconnect()
@@ -751,6 +753,7 @@ private fun startMessageReceiver(
                         )
                     )
                     is Message.Join,
+                    is Message.JoinAccepted,
                     is Message.UpdateFilters,
                     is Message.Swipe,
                     is Message.StartSession,
@@ -769,7 +772,6 @@ private fun startMessageReceiver(
 @Composable
 private fun JoinScreen(
     sessionId: String,
-    profile: Profile,
     status: String,
     isConnecting: Boolean,
     onSessionIdChange: (String) -> Unit,
@@ -786,11 +788,6 @@ private fun JoinScreen(
         Text(
             text = "SwipeBites",
             style = MaterialTheme.typography.headlineLarge
-        )
-
-        Text(
-            text = "Signed in as ${profile.username ?: profile.id}",
-            modifier = Modifier.padding(16.dp)
         )
 
         TextField(
