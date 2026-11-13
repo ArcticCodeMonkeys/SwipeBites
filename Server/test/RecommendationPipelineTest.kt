@@ -48,6 +48,19 @@ class RecommendationPipelineTest {
         )
     }
 
+    // ── Session origin ──────────────────────────────────────
+
+    @Test
+    fun `session origin ignores members outside Kitchener-Waterloo`() {
+        val waterloo = 43.4643 to -80.5204
+        val toronto = 43.6532 to -79.3832
+        val vancouver = 49.2827 to -123.1207
+
+        assertEquals(waterloo, sessionOrigin(listOf(waterloo, toronto)))
+        assertEquals(SERVICE_AREA_LAT to SERVICE_AREA_LNG, sessionOrigin(listOf(toronto, vancouver)))
+        assertEquals(SERVICE_AREA_LAT to SERVICE_AREA_LNG, sessionOrigin(emptyList()))
+    }
+
     // ── Candidate generation ────────────────────────────────
 
     @Test

@@ -311,15 +311,17 @@ class SessionSocket(
         return Message.DeckDelivery(restaurants = restaurants)
     }
 
-    private fun sessionLatitude(): Double =
-        synchronized(session) {
-            session.users.values.mapNotNull { it.latitude }.average()
-        }.takeUnless { it.isNaN() } ?: 43.4735
+    private fun sessionLatitude(): Double = sessionOrigin().first
 
-    private fun sessionLongitude(): Double =
+    private fun sessionLongitude(): Double = sessionOrigin().second
+
+    private fun sessionOrigin(): Pair<Double, Double> = sessionOrigin(
         synchronized(session) {
-            session.users.values.mapNotNull { it.longitude }.average()
-        }.takeUnless { it.isNaN() } ?: -80.5365
+            session.users.values.mapNotNull { user ->
+                user.latitude?.let { lat -> user.longitude?.let { lng -> lat to lng } }
+            }
+        }
+    )
 
     /** Prints the top of a new deck with each score's breakdown, to explain the ranking. */
     private fun logDeck(deck: List<ScoredRestaurant>) {

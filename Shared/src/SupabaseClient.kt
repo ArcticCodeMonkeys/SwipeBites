@@ -43,7 +43,10 @@ val supabase = createSupabaseClient(
 }
 
 suspend fun signInWithGoogle() {
-    supabase.auth.signInWith(Google)
+    supabase.auth.signInWith(Google) {
+        // Always show Google's account picker so a second account can sign in on the same device
+        queryParams["prompt"] = "select_account"
+    }
 }
 
 suspend fun signOut() {
