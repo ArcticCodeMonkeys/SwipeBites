@@ -11,7 +11,7 @@ class MessageSerializationTest {
 
     @Test
     fun `Join round-trips correctly`() {
-        val original = Message.Join(username = "alice")
+        val original = Message.Join(username = "alice", accountId = "account-1")
         val decoded = roundTrip(original)
         assertEquals(original, decoded)
     }

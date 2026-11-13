@@ -1,4 +1,5 @@
 import io.ktor.client.plugins.websocket.*
+import io.ktor.client.request.*
 import io.ktor.server.application.*
 import io.ktor.server.testing.*
 import io.ktor.websocket.*
@@ -162,6 +163,60 @@ class ServerIntegrationTest {
 
         assertTrue(alice.receiveMessage() is Message.SessionEnded)
         assertTrue(bob.receiveMessage() is Message.SessionEnded)
+    }
+
+    @Test
+    fun `joining with the same account replaces the previous websocket`() {
+        val manager = SessionManager()
+        val session = manager.createSession()
+
+        testApp(manager) {
+            val firstClient = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+            val secondClient = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+
+            firstClient.webSocket("/session/${session.id}") {
+                sendMessage(Message.Join(username = "alice", accountId = "account-1"))
+                assertTrue(receiveMessage() is Message.JoinAccepted)
+                assertTrue(receiveMessage() is Message.LobbyUpdate)
+
+                secondClient.webSocket("/session/${session.id}") {
+                    sendMessage(Message.Join(username = "alice", accountId = "account-1"))
+                    assertTrue(receiveMessage() is Message.JoinAccepted)
+                    assertTrue(receiveMessage() is Message.LobbyUpdate)
+                }
+
+                var replacement: Message? = null
+                repeat(3) {
+                    if (replacement == null) {
+                        val next = receiveMessage()
+                        if (next == Message.AccountSessionReplaced) replacement = next
+                    }
+                }
+                assertEquals(Message.AccountSessionReplaced, replacement)
+                assertTrue(incoming.receiveCatching().isClosed)
+            }
+        }
+    }
+
+    @Test
+    fun `creating a session replaces an account's previous websocket`() {
+        val manager = SessionManager()
+        val existingSession = manager.createSession()
+
+        testApp(manager) {
+            val client = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+
+            client.webSocket("/session/${existingSession.id}") {
+                sendMessage(Message.Join(username = "alice", accountId = "account-2"))
+                assertTrue(receiveMessage() is Message.JoinAccepted)
+                assertTrue(receiveMessage() is Message.LobbyUpdate)
+
+                val response = client.post("/session?accountId=account-2")
+                assertEquals(201, response.status.value)
+                assertEquals(Message.AccountSessionReplaced, receiveMessage())
+                assertTrue(incoming.receiveCatching().isClosed)
+            }
+        }
     }
 
     @Test
