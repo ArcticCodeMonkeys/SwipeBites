@@ -271,15 +271,20 @@ fun App() {
             modifier = Modifier.fillMaxSize(),
             color = Color.White
         ) {
-            val isBaseScreen = screenState == ScreenState.JoinSession ||
-                screenState == ScreenState.Profile
+            val renderedScreenState = if (sessionTerminated) {
+                ScreenState.JoinSession
+            } else {
+                screenState
+            }
+            val isBaseScreen = renderedScreenState == ScreenState.JoinSession ||
+                renderedScreenState == ScreenState.Profile
 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(
                         if (isBaseScreen) {
-                            Modifier.pointerInput(screenState) {
+                            Modifier.pointerInput(renderedScreenState) {
                                 var horizontalDrag = 0f
                                 detectHorizontalDragGestures(
                                     onHorizontalDrag = { change, dragAmount ->
@@ -289,7 +294,7 @@ fun App() {
                                     onDragEnd = {
                                         if (kotlin.math.abs(horizontalDrag) >= 100f) {
                                             val currentIndex = switcherDestinations.indexOfFirst {
-                                                it.screen == screenState
+                                                it.screen == renderedScreenState
                                             }
                                             val direction = if (horizontalDrag < 0f) 1 else -1
                                             val targetIndex = (currentIndex + direction)
@@ -600,8 +605,11 @@ fun App() {
 
                 if (isBaseScreen) {
                     BaseScreenNavigation(
-                        selectedScreen = screenState,
-                        onScreenSelected = { screenState = it }
+                        selectedScreen = renderedScreenState,
+                        onScreenSelected = {
+                            sessionTerminated = false
+                            screenState = it
+                        }
                     )
                 }
             }
