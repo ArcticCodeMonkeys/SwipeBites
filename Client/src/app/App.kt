@@ -65,6 +65,9 @@ import avatar.AvatarImage
 import ui.MatchFoundScreen
 import ui.LobbyScreen
 import ui.SwipeDeckScreen
+import com.example.cs346_project.ui.FriendsModal
+import com.example.cs346_project.ui.AuthScreen
+import com.example.cs346_project.ui.JoinScreen
 import viewModel.SwipeViewModel
 import model.FilterCriteria
 
@@ -147,6 +150,11 @@ fun App() {
     var profile by remember { mutableStateOf<Profile?>(null) }
     var userProfile by remember { mutableStateOf<UserProfile?>(null) }
     var isEditingProfile by remember { mutableStateOf(false) }
+    var isShowingFriends by remember { mutableStateOf(false) }
+    var friendSearch by remember { mutableStateOf("") }
+    var friendNames by remember { mutableStateOf<List<String>>(emptyList()) }
+    var friendStatus by remember { mutableStateOf("") }
+    var isAddingFriend by remember { mutableStateOf(false) }
     var pendingAvatar by remember { mutableStateOf<AvatarImage?>(null) }
     var matchedRestaurant by remember { mutableStateOf<RestaurantCard?>(null) }
     var lobbyUsers by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -339,7 +347,20 @@ fun App() {
                         userProfile?.let { editableProfile ->
                             ProfileScreen(
                                 user = editableProfile,
-                                onEditProfileClick = { isEditingProfile = true }
+                                onEditProfileClick = { isEditingProfile = true },
+                                onFriendsClick = {
+                                    friendSearch = ""
+                                    friendStatus = ""
+                                    isShowingFriends = true
+                                    scope.launch {
+                                        friendNames = try {
+                                            loadFriendUsernames(profile?.friend_list.orEmpty())
+                                        } catch (e: Exception) {
+                                            friendStatus = e.message ?: "Unable to load friends"
+                                            emptyList()
+                                        }
+                                    }
+                                }
                             )
                         }
                     } ?: run {
@@ -447,6 +468,47 @@ fun App() {
                         screenState = ScreenState.SwipeDeck
                     }
                 }
+
+                if (isShowingFriends) {
+                    Dialog(
+                        onDismissRequest = { isShowingFriends = false },
+                        properties = DialogProperties(
+                            dismissOnBackPress = true,
+                            dismissOnClickOutside = true
+                        )
+                    ) {
+                        FriendsModal(
+                            friends = friendNames,
+                            search = friendSearch,
+                            isAdding = isAddingFriend,
+                            status = friendStatus,
+                            onSearchChange = { value ->
+                                friendSearch = value
+                                friendStatus = ""
+                            },
+                            onAdd = {
+                                profile?.let { current ->
+                                    scope.launch {
+                                        isAddingFriend = true
+                                        try {
+                                            val updated = addFriendByUsername(current, friendSearch)
+                                            profile = updated
+                                            userProfile = updated.toUserProfile()
+                                            friendNames = loadFriendUsernames(updated.friend_list.orEmpty())
+                                            friendSearch = ""
+                                            friendStatus = "Friend added"
+                                        } catch (e: Exception) {
+                                            friendStatus = e.message ?: "Unable to add friend"
+                                        } finally {
+                                            isAddingFriend = false
+                                        }
+                                    }
+                                }
+                            },
+                            onClose = { isShowingFriends = false }
+                        )
+                    }
+                }
                 }
 
                 if (isBaseScreen) {
@@ -488,6 +550,7 @@ fun App() {
                                             println("Avatar selection failed: ${e.stackTraceToString()}")
                                             status = "Unable to choose avatar: ${e.message ?: "unknown error"}"
                                         }
+
                                     }
                                 },
                                 onSaveClick = { updatedProfile ->
@@ -765,100 +828,6 @@ private fun startMessageReceiver(
         } catch (e: Exception) {
             println("Client message receiver failed: ${e.message}")
             onError("Connection closed: ${e.message ?: "unknown error"}")
-        }
-    }
-}
-
-@Composable
-private fun JoinScreen(
-    sessionId: String,
-    status: String,
-    isConnecting: Boolean,
-    onSessionIdChange: (String) -> Unit,
-    onCreate: () -> Unit,
-    onJoin: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "SwipeBites",
-            style = MaterialTheme.typography.headlineLarge
-        )
-
-        TextField(
-            value = sessionId,
-            onValueChange = onSessionIdChange,
-            label = { Text("Session ID") },
-            enabled = !isConnecting
-        )
-
-        if (status.isNotBlank()) {
-            Text(
-                text = status,
-                modifier = Modifier.padding(top = 12.dp),
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-
-        Button(
-            onClick = onJoin,
-            modifier = Modifier.padding(top = 16.dp),
-            enabled = !isConnecting
-        ) {
-            if (isConnecting) {
-                CircularProgressIndicator(
-                    modifier = Modifier.padding(end = 8.dp),
-                    strokeWidth = 2.dp
-                )
-            }
-            Text("Join session")
-        }
-
-        Button(
-            onClick = onCreate,
-            modifier = Modifier.padding(top = 8.dp),
-            enabled = !isConnecting
-        ) {
-            Text("Create session")
-        }
-    }
-}
-
-@Composable
-private fun AuthScreen(
-    onGoogleSignIn: () -> Unit,
-    status: String
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "SwipeBites",
-            style = MaterialTheme.typography.headlineLarge
-        )
-
-        Button(
-            onClick = onGoogleSignIn,
-            modifier = Modifier.padding(top = 16.dp)
-        ) {
-            Text("Continue with Google")
-        }
-
-        if (status.isNotBlank()) {
-            Text(
-                text = status,
-                modifier = Modifier.padding(top = 16.dp),
-                color = MaterialTheme.colorScheme.error
-            )
         }
     }
 }

@@ -93,6 +93,8 @@ suspend fun updateProfile(profile: Profile) {
                     put("username", profile.username?.let(::JsonPrimitive) ?: JsonNull)
                     put("avatar_url", profile.avatar_url?.let(::JsonPrimitive) ?: JsonNull)
                     put("preferences", JsonArray(profile.preferences.orEmpty().map(::JsonPrimitive)))
+                    put("friend_list", JsonArray(profile.friend_list.orEmpty().map(::JsonPrimitive)))
+                    put("friend_count", JsonPrimitive(profile.friend_count ?: profile.friend_list.orEmpty().size))
                 }
             ) {
                 filter {
@@ -106,6 +108,39 @@ suspend fun updateProfile(profile: Profile) {
     println("Profile update complete: id=${profile.id}")
 
 }
+
+suspend fun addFriendByUsername(profile: Profile, username: String): Profile {
+    val targetUsername = username.trim()
+    require(targetUsername.isNotBlank()) { "Enter a username" }
+    val target = supabase.from("profiles").select {
+        filter { eq("username", targetUsername) }
+    }.decodeList<JsonObject>().firstOrNull()
+        ?: error("No user found with that username")
+    val targetId = target["id"]?.jsonPrimitive?.content
+        ?: error("The matching profile is missing an ID")
+    require(targetId != profile.id) { "You cannot add yourself as a friend" }
+
+    val friends = profile.friend_list.orEmpty()
+    if (targetId in friends) return profile
+    val updated = profile.copy(friend_list = friends + targetId, friend_count = friends.size + 1)
+    supabase.from("profiles").update(buildJsonObject {
+        put("friend_list", JsonArray(updated.friend_list.orEmpty().map(::JsonPrimitive)))
+        put("friend_count", JsonPrimitive(updated.friend_count ?: updated.friend_list.orEmpty().size))
+    }) {
+        filter { eq("id", profile.id) }
+    }
+    return updated
+}
+
+suspend fun loadFriendUsernames(friendIds: List<String>): List<String> =
+    friendIds.mapNotNull { friendId ->
+        supabase.from("profiles").select {
+            filter { eq("id", friendId) }
+        }.decodeList<JsonObject>().firstOrNull()?.get("username")
+            ?.takeUnless { it is JsonNull }
+            ?.jsonPrimitive
+            ?.content
+    }
 
 suspend fun uploadProfileAvatar(profileId: String, image: AvatarImage): String {
     val path = "$profileId.jpg"
