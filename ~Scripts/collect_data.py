@@ -1,3 +1,9 @@
+"""
+Collects restaurant data across Kitchener-Waterloo using Google Places API (New)
+and enriches with OpenStreetMap dietary data.
+Automatically filters out any locations without valid photos.
+"""
+
 import concurrent.futures
 import json
 import math
@@ -152,8 +158,14 @@ def fetch_google_places(api_key: str, target_count: int = 450, existing_keys: se
             name = place.get("displayName", {}).get("text", "")
             addr = place.get("formattedAddress", "")
             loc = place.get("location", {})
+            photos = place.get("photos", [])
+
+            # Must have valid location and at least one photo reference from Google Places
             if not pid or not name or not addr or loc.get("latitude") is None or loc.get("longitude") is None:
                 continue
+            if not photos or not photos[0].get("name"):
+                continue
+
             nk = norm_key(name, addr)
             if pid not in unique_places and nk not in seen_norm_keys:
                 unique_places[pid] = place
@@ -460,6 +472,10 @@ def process_and_merge(google_places, osm_elements, api_key: str = "", existing_c
         nk = norm_key(name, addr)
         photo_url = existing_cdn_by_key.get(nk) or resolved_photos.get(idx)
 
+        # AUTOMATIC FILTER: Skip any restaurant if it has no resolved image
+        if not photo_url:
+            continue
+
         # Extract price_level, rating, hours_of_operation
         raw_price = place.get("priceLevel")
         price_level = PRICE_MAP.get(raw_price)
@@ -501,14 +517,16 @@ def main():
 
     if os.path.isfile(output_path):
         with open(output_path, "r", encoding="utf-8") as f:
-            existing_records = json.load(f)
+            raw_existing = json.load(f)
+        # Ensure only records with valid photo_url are loaded
+        existing_records = [r for r in raw_existing if r.get("photo_url")]
         for item in existing_records:
             nk = norm_key(item.get("name", ""), item.get("address", ""))
             existing_keys.add(nk)
             purl = item.get("photo_url") or ""
             if "lh3.googleusercontent.com" in purl:
                 existing_cdn_by_key[nk] = purl
-        print(f"0. Loaded {len(existing_records)} existing restaurants from {output_path} (preserving resolved CDN URLs).\n")
+        print(f"0. Loaded {len(existing_records)} existing restaurants from {output_path} (all with valid photos).\n")
 
     print(f"1. Fetching additional restaurants from Google Places across {len(KW_CENTERS)} hubs (target: {TARGET_COUNT}+ total)...")
     google_places = fetch_google_places(GOOGLE_API_KEY, TARGET_COUNT, existing_keys=existing_keys)
@@ -527,11 +545,13 @@ def main():
     )
 
     combined = [enrich_restaurant(r) for r in existing_records] + new_records
+    # Final assertion: filter out any entry without a valid photo_url
+    combined = [r for r in combined if r.get("photo_url")]
 
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(combined, f, indent=2)
 
-    print(f"\nSuccessfully saved {len(combined)} total restaurants to {output_path}!")
+    print(f"\nSuccessfully saved {len(combined)} total restaurants (all with valid photos) to {output_path}!")
 
 
 if __name__ == "__main__":
