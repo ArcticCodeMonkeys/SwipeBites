@@ -165,6 +165,7 @@ fun App() {
     var isConnecting by remember { mutableStateOf(false) }
     var isStarting by remember { mutableStateOf(false) }
     var sessionTerminated by remember { mutableStateOf(false) }
+    var sessionSwipes by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var sessionFilters by remember { mutableStateOf(FilterCriteria()) }
     val startJob = remember { mutableStateOf<Job?>(null) }
 
@@ -181,6 +182,7 @@ fun App() {
         isConnecting = false
         isStarting = false
         sessionTerminated = false
+        sessionSwipes = emptyMap()
         startJob.value?.cancel()
         startJob.value = null
         status = ""
@@ -216,7 +218,26 @@ fun App() {
                 matchedRestaurant = null
                 sessionFilters = FilterCriteria()
                 screenState = ScreenState.JoinSession
-                scope.launch { client.disconnect() }
+                scope.launch {
+                    try {
+                        profile?.let { currentProfile ->
+                            if (sessionSwipes.isNotEmpty()) {
+                                val updatedSwipes = updateProfileSwipes(
+                                    currentProfile.id,
+                                    sessionSwipes
+                                )
+                                profile = currentProfile.copy(swipes = updatedSwipes)
+                                userProfile = profile?.toUserProfile()
+                            }
+                        }
+                    } catch (e: Exception) {
+                        println("Unable to persist session swipes: ${e.message}")
+                        status = "Session ended, but swipes could not be saved."
+                    } finally {
+                        sessionSwipes = emptyMap()
+                        client.disconnect()
+                    }
+                }
             },
             onAccountSessionReplaced = {
                 scope.launch {
@@ -289,7 +310,11 @@ fun App() {
                 contentAlignment = Alignment.Center
             ) {
                 AnimatedContent(
-                    targetState = screenState,
+                    targetState = if (sessionTerminated) {
+                        ScreenState.JoinSession
+                    } else {
+                        screenState
+                    },
                     transitionSpec = {
                         val initialIndex = switcherDestinations.indexOfFirst { it.screen == initialState }
                         val targetIndex = switcherDestinations.indexOfFirst { it.screen == targetState }
@@ -452,7 +477,7 @@ fun App() {
                     ScreenState.SwipeDeck -> SwipeDeckScreen(
                         viewModel = swipeViewModel,
                         sessionUsers = lobbyUsers,
-                        onSwipe = { restaurantId, isLiked ->
+                        onSwipe = { restaurantId, restaurantName, isLiked ->
                             scope.launch {
                                 try {
                                     client.sendMessage(
@@ -461,11 +486,14 @@ fun App() {
                                             liked = isLiked
                                         )
                                     )
-                                } catch (_: Exception) {
+                                } catch (e: Exception) {
+                                    println("Unable to send swipe: ${e.message}")
                                     leaveSession(client)
                                     sessionFilters = FilterCriteria()
                                     screenState = ScreenState.JoinSession
+                                    return@launch
                                 }
+                                sessionSwipes = sessionSwipes + (restaurantName to isLiked)
                             }
                         },
                         onLeaveSession = {
@@ -600,11 +628,18 @@ fun App() {
                                 onPickAvatarClick = {
                                     scope.launch {
                                         try {
-                                            pendingAvatar = pickAvatarImage()
-                                            println(
-                                                "Avatar selection complete: " +
-                                                    "${pendingAvatar?.bytes?.size ?: 0} bytes"
-                                            )
+                                            val selectedAvatar = pickAvatarImage()
+                                            pendingAvatar = selectedAvatar?.takeIf { it.bytes.isNotEmpty() }
+                                            if (pendingAvatar == null) {
+                                                println("Avatar selection cancelled or image format is unsupported")
+                                                status = "Could not read that image. Choose a PNG or JPEG file."
+                                            } else {
+                                                println(
+                                                    "Avatar selection complete: " +
+                                                        "${pendingAvatar?.bytes?.size} bytes"
+                                                )
+                                                status = ""
+                                            }
                                         } catch (e: Exception) {
                                             println("Avatar selection failed: ${e.stackTraceToString()}")
                                             status = "Unable to choose avatar: ${e.message ?: "unknown error"}"
@@ -631,10 +666,9 @@ fun App() {
                                             val updated = current.copy(
                                                 username = updatedProfile.name,
                                                 avatar_url = avatarUrl,
-                                                preferences = (
-                                                    updatedProfile.preferences +
-                                                        updatedProfile.dietaryRestrictions
-                                                    ).distinct()
+                                                location = updatedProfile.location,
+                                                preferences = updatedProfile.preferences,
+                                                dietary_restrictions = updatedProfile.dietaryRestrictions
                                             )
                                             updateProfile(updated)
                                             profile = updated
@@ -670,11 +704,11 @@ private fun Profile.toUserProfile(): UserProfile {
     return UserProfile(
         name = displayName,
         initials = initials.ifEmpty { "?" },
-        location = "Location not set",
+        location = location ?: "Location not set",
         preferences = preferences.orEmpty(),
         avatarUrl = avatar_url,
-        dietaryRestrictions = emptyList(),
-        savedRestaurants = emptyList()
+        dietaryRestrictions = dietary_restrictions.orEmpty(),
+        savedRestaurants = swipes.orEmpty()
     )
 }
 

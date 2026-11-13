@@ -28,8 +28,27 @@ fun EditProfileScreen(
     val selectedPreferences = remember { mutableStateListOf(*initialUser.preferences.toTypedArray()) }
 
     // Hardcoded master lists of available options
-    val availableDietary = listOf("Halal", "Vegan", "Vegetarian", "Lactose Intolerant", "Gluten Free")
-    val availablePreferences = listOf("Korean BBQ", "Sushi", "Tacos", "Cafes", "Fast Food", "Fine Dining")
+    val availableDietary = listOf("Halal", "Vegan", "Vegetarian", "Gluten Free")
+    val availablePreferences = listOf(
+        "Acai Shop", "African", "American", "Art Gallery", "Asian", "Asian Fusion",
+        "Athletic Field", "Atm", "Auditorium", "Bagel Shop", "Bakery", "Banquet Hall",
+        "Bar", "Bar And Grill", "BBQ", "Beauty Salon", "Beer Garden", "Bistro",
+        "Brazilian", "Breakfast", "Brewery", "Brewpub", "British", "Brunch",
+        "Bubble Tea", "Budget", "Buffet", "Burgers", "Burrito", "Cafe", "Cajun",
+        "Cake Shop", "Canadian", "Caribbean", "Casual Dining", "Chicken",
+        "Chicken Wings", "Chinese", "Chinese Noodle", "Chocolate Shop", "Cocktail Bar",
+        "Coffee", "Coffee Roastery", "Coffee Stand", "Concert Hall", "Confectionery",
+        "Contemporary", "Corporate Office", "Deli", "Dessert", "Donuts", "European",
+        "Expensive", "Falafel", "Family", "Fast Food", "Finance", "Fine Dining",
+        "Florist", "French", "Fusion", "Gas Station", "Gastropub", "German",
+        "Gift Shop", "Golf Course", "Greek", "Groceries", "Healthy", "Hookah Bar",
+        "Ice Cream", "Indian", "Indoor Golf Course", "Irish Pub", "Italian",
+        "Japanese", "Juice Shop", "Karaoke", "Kebab Shop", "Korean", "Korean BBQ",
+        "Late Night", "Lebanese", "Local", "Lounge Bar", "Mediterranean", "Mexican",
+        "Middle Eastern", "Miniature Golf Course", "Nail Salon", "Noodles",
+        "North Indian", "Pakistani", "Pastries", "Pizza", "Pub", "Quick Bite",
+        "Ramen", "Salad", "Sandwich Shop"
+    )
 
     Column(
         modifier = Modifier

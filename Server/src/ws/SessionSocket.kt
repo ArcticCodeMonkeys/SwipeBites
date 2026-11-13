@@ -191,7 +191,6 @@ class SessionSocket(
         if (message.accepted) {
             println("Session ${session.id} accepted by admin; ending session")
             broadcast(Message.SessionEnded)
-            closeEveryone(CloseReason(CloseReason.Codes.NORMAL, "Session ended"))
             sessionManager.terminateSession(session)
         } else {
             println("Session ${session.id} match rejected by admin; continuing")
