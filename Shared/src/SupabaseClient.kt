@@ -7,13 +7,23 @@ import io.github.jan.supabase.postgrest.from
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.contentOrNull
 
 data class Profile(
     val id: String,
     val username: String? = null,
-    val avatar_url: String? = null
+    val avatar_url: String? = null,
+    val created_at: String? = null,
+    val weights: Double? = null,
+    val swipes: List<String>? = null,
+    val recent_swiptes: List<String>? = null,
+    val friend_count: Int? = null,
+    val friend_list: List<String>? = null,
+    val preferences: List<String>? = null
 )
 
 val supabase = createSupabaseClient(
@@ -64,6 +74,22 @@ suspend fun loadCurrentProfile(): Profile {
     return profile
 }
 
+suspend fun updateProfile(profile: Profile) {
+    supabase
+        .from("profiles")
+        .update(
+            buildJsonObject {
+                put("username", profile.username?.let(::JsonPrimitive) ?: JsonNull)
+                put("avatar_url", profile.avatar_url?.let(::JsonPrimitive) ?: JsonNull)
+                put("preferences", JsonArray(profile.preferences.orEmpty().map(::JsonPrimitive)))
+            }
+        ) {
+            filter {
+                eq("id", profile.id)
+            }
+        }
+}
+
 private fun JsonObject.toProfile(): Profile {
     return Profile(
         id = this["id"]?.jsonPrimitive?.content
@@ -75,6 +101,30 @@ private fun JsonObject.toProfile(): Profile {
         avatar_url = this["avatar_url"]
             ?.takeUnless { it is JsonNull }
             ?.jsonPrimitive
-            ?.content
+            ?.content,
+        created_at = this["created_at"]
+            ?.takeUnless { it is JsonNull }
+            ?.jsonPrimitive
+            ?.content,
+        weights = this["weights"].numberOrNull(),
+        swipes = this["swipes"].asStringList(),
+        recent_swiptes = this["recent_swiptes"].asStringList(),
+        friend_count = this["friend_count"].intOrNull(),
+        friend_list = this["friend_list"].asStringList(),
+        preferences = this["preferences"].asStringList()
     )
+}
+
+private fun kotlinx.serialization.json.JsonElement?.asStringList(): List<String>? {
+    return (this as? JsonArray)?.mapNotNull {
+        (it as? JsonPrimitive)?.contentOrNull
+    }
+}
+
+private fun kotlinx.serialization.json.JsonElement?.numberOrNull(): Double? {
+    return (this as? JsonPrimitive)?.doubleOrNull
+}
+
+private fun kotlinx.serialization.json.JsonElement?.intOrNull(): Int? {
+    return (this as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
 }

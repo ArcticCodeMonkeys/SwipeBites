@@ -1,14 +1,36 @@
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,7 +40,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import kotlinx.coroutines.delay
@@ -28,6 +57,9 @@ import kotlinx.coroutines.CancellationException
 import config.configuredServerEndpoint
 import location.LocationProvider
 import model.RestaurantCard
+import com.example.cs346_project.ui.ProfileScreen
+import com.example.cs346_project.ui.EditProfileScreen
+import com.example.cs346_project.ui.UserProfile
 import ui.MatchFoundScreen
 import ui.LobbyScreen
 import ui.SwipeDeckScreen
@@ -37,10 +69,69 @@ import model.FilterCriteria
 private enum class ScreenState {
     Login,
     JoinSession,
+    Profile,
     Lobby,
     SwipeDeck,
     MatchFound
 }
+
+private data class SwitcherDestination(
+    val screen: ScreenState,
+    val icon: ImageVector,
+    val description: String
+)
+
+private val JoinSessionIcon = ImageVector.Builder(
+    name = "JoinSession",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f
+).apply {
+    path(fill = SolidColor(Color.Black)) {
+        moveTo(12f, 3f)
+        lineTo(2f, 12f)
+        lineTo(5f, 12f)
+        lineTo(5f, 21f)
+        lineTo(10f, 21f)
+        lineTo(10f, 15f)
+        lineTo(14f, 15f)
+        lineTo(14f, 21f)
+        lineTo(19f, 21f)
+        lineTo(19f, 12f)
+        lineTo(22f, 12f)
+        close()
+    }
+}.build()
+
+private val ProfileIcon = ImageVector.Builder(
+    name = "Profile",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f
+).apply {
+    path(fill = SolidColor(Color.Black)) {
+        moveTo(12f, 12f)
+        curveTo(14.21f, 12f, 16f, 10.21f, 16f, 8f)
+        curveTo(16f, 5.79f, 14.21f, 4f, 12f, 4f)
+        curveTo(9.79f, 4f, 8f, 5.79f, 8f, 8f)
+        curveTo(8f, 10.21f, 9.79f, 12f, 12f, 12f)
+        close()
+        moveTo(12f, 14f)
+        curveTo(9.33f, 14f, 4f, 15.34f, 4f, 18f)
+        lineTo(4f, 20f)
+        lineTo(20f, 20f)
+        lineTo(20f, 18f)
+        curveTo(20f, 15.34f, 14.67f, 14f, 12f, 14f)
+        close()
+    }
+}.build()
+
+private val switcherDestinations = listOf(
+    SwitcherDestination(ScreenState.JoinSession, JoinSessionIcon, "Join Session"),
+    SwitcherDestination(ScreenState.Profile, ProfileIcon, "Profile")
+)
 
 private const val MAX_CONNECTION_ATTEMPTS = 3
 private const val CONNECTION_TIMEOUT_MS = 15_000L
@@ -52,6 +143,8 @@ fun App() {
     var status by remember { mutableStateOf("") }
     var screenState by remember { mutableStateOf(ScreenState.Login) }
     var profile by remember { mutableStateOf<Profile?>(null) }
+    var userProfile by remember { mutableStateOf<UserProfile?>(null) }
+    var isEditingProfile by remember { mutableStateOf(false) }
     var matchedRestaurant by remember { mutableStateOf<RestaurantCard?>(null) }
     var lobbyUsers by remember { mutableStateOf<List<String>>(emptyList()) }
     var adminUsername by remember { mutableStateOf("") }
@@ -109,24 +202,75 @@ fun App() {
             modifier = Modifier.fillMaxSize(),
             color = Color.White
         ) {
+            val isBaseScreen = screenState == ScreenState.JoinSession ||
+                screenState == ScreenState.Profile
+
             Box(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (isBaseScreen) {
+                            Modifier.pointerInput(screenState) {
+                                var horizontalDrag = 0f
+                                detectHorizontalDragGestures(
+                                    onHorizontalDrag = { change, dragAmount ->
+                                        change.consume()
+                                        horizontalDrag += dragAmount
+                                    },
+                                    onDragEnd = {
+                                        if (kotlin.math.abs(horizontalDrag) >= 100f) {
+                                            val currentIndex = switcherDestinations.indexOfFirst {
+                                                it.screen == screenState
+                                            }
+                                            val direction = if (horizontalDrag < 0f) 1 else -1
+                                            val targetIndex = (currentIndex + direction)
+                                                .coerceIn(0, switcherDestinations.lastIndex)
+                                            if (targetIndex != currentIndex) {
+                                                screenState = switcherDestinations[targetIndex].screen
+                                            }
+                                        }
+                                        horizontalDrag = 0f
+                                    },
+                                    onDragCancel = { horizontalDrag = 0f }
+                                )
+                            }
+                        } else {
+                            Modifier
+                        }
+                    ),
                 contentAlignment = Alignment.Center
             ) {
-                when (screenState) {
+                AnimatedContent(
+                    targetState = screenState,
+                    transitionSpec = {
+                        val initialIndex = switcherDestinations.indexOfFirst { it.screen == initialState }
+                        val targetIndex = switcherDestinations.indexOfFirst { it.screen == targetState }
+                        if (initialIndex >= 0 && targetIndex >= 0 && initialIndex != targetIndex) {
+                            val direction = if (targetIndex > initialIndex) 1 else -1
+                            (slideInHorizontally { width -> direction * width } + fadeIn()) togetherWith
+                                (slideOutHorizontally { width -> -direction * width } + fadeOut())
+                        } else {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        }
+                    },
+                    label = "screen switch"
+                ) { animatedScreen ->
+                when (animatedScreen) {
                     ScreenState.Login -> AuthScreen(
                         onGoogleSignIn = {
                             scope.launch {
                                 try {
                                     signInWithGoogle()
                                     profile = loadCurrentProfile()
+                                    userProfile = profile?.toUserProfile()
                                     status = ""
                                     screenState = ScreenState.JoinSession
                                 } catch (e: Exception) {
-                                    // Sign-in failed; user can retry
+                                    status = "Unable to load profile: ${e.message ?: "unknown error"}"
                                 }
                             }
-                        }
+                        },
+                        status = status
                     )
 
                     ScreenState.JoinSession -> currentProfile?.let { signedInProfile ->
@@ -185,6 +329,17 @@ fun App() {
                                 }
                             }
                         )
+                    } ?: run {
+                        screenState = ScreenState.Login
+                    }
+
+                    ScreenState.Profile -> currentProfile?.let { signedInProfile ->
+                        userProfile?.let { editableProfile ->
+                            ProfileScreen(
+                                user = editableProfile,
+                                onEditProfileClick = { isEditingProfile = true }
+                            )
+                        }
                     } ?: run {
                         screenState = ScreenState.Login
                     }
@@ -288,6 +443,145 @@ fun App() {
                         )
                     } ?: run {
                         screenState = ScreenState.SwipeDeck
+                    }
+                }
+                }
+
+                if (isBaseScreen) {
+                    BaseScreenNavigation(
+                        selectedScreen = screenState,
+                        onScreenSelected = { screenState = it }
+                    )
+                }
+            }
+
+            if (isEditingProfile) {
+                userProfile?.let { editableProfile ->
+                    Dialog(
+                        onDismissRequest = { isEditingProfile = false },
+                        properties = DialogProperties(
+                            dismissOnBackPress = true,
+                            dismissOnClickOutside = true
+                        )
+                    ) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 560.dp)
+                                .heightIn(max = 720.dp),
+                            shape = RoundedCornerShape(24.dp),
+                            tonalElevation = 6.dp
+                        ) {
+                            EditProfileScreen(
+                                initialUser = editableProfile,
+                                onSaveClick = { updatedProfile ->
+                                    scope.launch {
+                                        val current = profile
+                                        if (current == null) {
+                                            status = "Unable to update profile: not signed in"
+                                            return@launch
+                                        }
+
+                                        try {
+                                            val updated = current.copy(
+                                                username = updatedProfile.name,
+                                                preferences = (
+                                                    updatedProfile.preferences +
+                                                        updatedProfile.dietaryRestrictions
+                                                    ).distinct()
+                                            )
+                                            updateProfile(updated)
+                                            profile = updated
+                                            userProfile = updated.toUserProfile()
+                                            isEditingProfile = false
+                                            status = ""
+                                        } catch (e: Exception) {
+                                            status = "Unable to update profile: ${e.message ?: "unknown error"}"
+                                        }
+                                    }
+                                },
+                                onCancelClick = { isEditingProfile = false }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun Profile.toUserProfile(): UserProfile {
+    val displayName = username ?: id
+    val initials = displayName
+        .split(" ")
+        .mapNotNull { it.firstOrNull()?.uppercase() }
+        .joinToString("")
+        .take(2)
+
+    return UserProfile(
+        name = displayName,
+        initials = initials.ifEmpty { "?" },
+        location = "Location not set",
+        preferences = preferences.orEmpty(),
+        dietaryRestrictions = emptyList(),
+        savedRestaurants = emptyList()
+    )
+}
+
+@Composable
+private fun BoxScope.BaseScreenNavigation(
+    selectedScreen: ScreenState,
+    onScreenSelected: (ScreenState) -> Unit
+) {
+    val selectedIndex = switcherDestinations.indexOfFirst { it.screen == selectedScreen }
+    val indicatorOffset by animateDpAsState(
+        targetValue = (selectedIndex.coerceAtLeast(0) * 48).dp,
+        label = "switcher selection"
+    )
+
+    Surface(
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = 16.dp),
+        shape = RoundedCornerShape(24.dp),
+        shadowElevation = 6.dp,
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .size(width = 48.dp, height = 40.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(18.dp)
+                    )
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                switcherDestinations.forEach { destination ->
+                    val isSelected = destination.screen == selectedScreen
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp, 40.dp)
+                            .clickable(
+                                enabled = !isSelected,
+                                onClick = { onScreenSelected(destination.screen) }
+                            )
+                            .semantics { contentDescription = destination.description },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            destination.icon,
+                            null,
+                            tint = if (isSelected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
                     }
                 }
             }
@@ -511,7 +805,8 @@ private fun JoinScreen(
 
 @Composable
 private fun AuthScreen(
-    onGoogleSignIn: () -> Unit
+    onGoogleSignIn: () -> Unit,
+    status: String
 ) {
     Column(
         modifier = Modifier
@@ -530,6 +825,14 @@ private fun AuthScreen(
             modifier = Modifier.padding(top = 16.dp)
         ) {
             Text("Continue with Google")
+        }
+
+        if (status.isNotBlank()) {
+            Text(
+                text = status,
+                modifier = Modifier.padding(top = 16.dp),
+                color = MaterialTheme.colorScheme.error
+            )
         }
     }
 }
