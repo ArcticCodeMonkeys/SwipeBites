@@ -16,7 +16,7 @@ actual suspend fun pickAvatarImage(): AvatarImage? {
         return null
     }
     val image = ImageIO.read(java.io.File(dialog.directory, file)) ?: run {
-        println("Avatar picker could not decode file: $file")
+        println("Avatar picker could not decode file: $file. Supported formats are PNG and JPEG.")
         return null
     }
     val cropSize = minOf(image.width, image.height)

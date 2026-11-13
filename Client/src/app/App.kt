@@ -599,11 +599,18 @@ fun App() {
                                 onPickAvatarClick = {
                                     scope.launch {
                                         try {
-                                            pendingAvatar = pickAvatarImage()
-                                            println(
-                                                "Avatar selection complete: " +
-                                                    "${pendingAvatar?.bytes?.size ?: 0} bytes"
-                                            )
+                                            val selectedAvatar = pickAvatarImage()
+                                            pendingAvatar = selectedAvatar?.takeIf { it.bytes.isNotEmpty() }
+                                            if (pendingAvatar == null) {
+                                                println("Avatar selection cancelled or image format is unsupported")
+                                                status = "Could not read that image. Choose a PNG or JPEG file."
+                                            } else {
+                                                println(
+                                                    "Avatar selection complete: " +
+                                                        "${pendingAvatar?.bytes?.size} bytes"
+                                                )
+                                                status = ""
+                                            }
                                         } catch (e: Exception) {
                                             println("Avatar selection failed: ${e.stackTraceToString()}")
                                             status = "Unable to choose avatar: ${e.message ?: "unknown error"}"
@@ -630,10 +637,8 @@ fun App() {
                                             val updated = current.copy(
                                                 username = updatedProfile.name,
                                                 avatar_url = avatarUrl,
-                                                preferences = (
-                                                    updatedProfile.preferences +
-                                                        updatedProfile.dietaryRestrictions
-                                                    ).distinct()
+                                                preferences = updatedProfile.preferences,
+                                                dietary_restrictions = updatedProfile.dietaryRestrictions
                                             )
                                             updateProfile(updated)
                                             profile = updated
@@ -672,7 +677,7 @@ private fun Profile.toUserProfile(): UserProfile {
         location = "Location not set",
         preferences = preferences.orEmpty(),
         avatarUrl = avatar_url,
-        dietaryRestrictions = emptyList(),
+        dietaryRestrictions = dietary_restrictions.orEmpty(),
         savedRestaurants = emptyList()
     )
 }

@@ -28,7 +28,8 @@ data class Profile(
     val recent_swiptes: List<String>? = null,
     val friend_count: Int? = null,
     val friend_list: List<String>? = null,
-    val preferences: List<String>? = null
+    val preferences: List<String>? = null,
+    val dietary_restrictions: List<String>? = null
 )
 
 val supabase = createSupabaseClient(
@@ -87,7 +88,9 @@ suspend fun loadCurrentProfile(): Profile {
 suspend fun updateProfile(profile: Profile) {
     println(
         "Profile update: id=${profile.id}, username=${profile.username}, " +
-            "preferences=${profile.preferences?.size ?: 0}, avatarUrl=${profile.avatar_url}"
+            "preferences=${profile.preferences?.size ?: 0}, " +
+            "dietaryRestrictions=${profile.dietary_restrictions?.size ?: 0}, " +
+            "avatarUrl=${profile.avatar_url}"
     )
     try {
         supabase
@@ -97,6 +100,10 @@ suspend fun updateProfile(profile: Profile) {
                     put("username", profile.username?.let(::JsonPrimitive) ?: JsonNull)
                     put("avatar_url", profile.avatar_url?.let(::JsonPrimitive) ?: JsonNull)
                     put("preferences", JsonArray(profile.preferences.orEmpty().map(::JsonPrimitive)))
+                    put(
+                        "dietary_restrictions",
+                        JsonArray(profile.dietary_restrictions.orEmpty().map(::JsonPrimitive))
+                    )
                     put("friend_list", JsonArray(profile.friend_list.orEmpty().map(::JsonPrimitive)))
                     put("friend_count", JsonPrimitive(profile.friend_count ?: profile.friend_list.orEmpty().size))
                 }
@@ -191,7 +198,8 @@ private fun JsonObject.toProfile(): Profile {
         recent_swiptes = this["recent_swiptes"].asStringList(),
         friend_count = this["friend_count"].intOrNull(),
         friend_list = this["friend_list"].asStringList(),
-        preferences = this["preferences"].asStringList()
+        preferences = this["preferences"].asStringList(),
+        dietary_restrictions = this["dietary_restrictions"].asStringList()
     )
 }
 
