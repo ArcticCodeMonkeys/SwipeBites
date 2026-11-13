@@ -165,6 +165,7 @@ fun App() {
     var isConnecting by remember { mutableStateOf(false) }
     var isStarting by remember { mutableStateOf(false) }
     var sessionTerminated by remember { mutableStateOf(false) }
+    var sessionSwipes by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var sessionFilters by remember { mutableStateOf(FilterCriteria()) }
     val startJob = remember { mutableStateOf<Job?>(null) }
 
@@ -181,6 +182,7 @@ fun App() {
         isConnecting = false
         isStarting = false
         sessionTerminated = false
+        sessionSwipes = emptyMap()
         startJob.value?.cancel()
         startJob.value = null
         status = ""
@@ -215,7 +217,26 @@ fun App() {
                 matchedRestaurant = null
                 sessionFilters = FilterCriteria()
                 screenState = ScreenState.JoinSession
-                scope.launch { client.disconnect() }
+                scope.launch {
+                    try {
+                        profile?.let { currentProfile ->
+                            if (sessionSwipes.isNotEmpty()) {
+                                val updatedSwipes = updateProfileSwipes(
+                                    currentProfile.id,
+                                    sessionSwipes
+                                )
+                                profile = currentProfile.copy(swipes = updatedSwipes)
+                                userProfile = profile?.toUserProfile()
+                            }
+                        }
+                    } catch (e: Exception) {
+                        println("Unable to persist session swipes: ${e.message}")
+                        status = "Session ended, but swipes could not be saved."
+                    } finally {
+                        sessionSwipes = emptyMap()
+                        client.disconnect()
+                    }
+                }
             },
             onAccountSessionReplaced = {
                 scope.launch {
@@ -288,7 +309,11 @@ fun App() {
                 contentAlignment = Alignment.Center
             ) {
                 AnimatedContent(
-                    targetState = screenState,
+                    targetState = if (sessionTerminated) {
+                        ScreenState.JoinSession
+                    } else {
+                        screenState
+                    },
                     transitionSpec = {
                         val initialIndex = switcherDestinations.indexOfFirst { it.screen == initialState }
                         val targetIndex = switcherDestinations.indexOfFirst { it.screen == targetState }
@@ -451,7 +476,7 @@ fun App() {
                     ScreenState.SwipeDeck -> SwipeDeckScreen(
                         viewModel = swipeViewModel,
                         sessionUsers = lobbyUsers,
-                        onSwipe = { restaurantId, isLiked ->
+                        onSwipe = { restaurantId, restaurantName, isLiked ->
                             scope.launch {
                                 try {
                                     client.sendMessage(
@@ -460,11 +485,14 @@ fun App() {
                                             liked = isLiked
                                         )
                                     )
-                                } catch (_: Exception) {
+                                } catch (e: Exception) {
+                                    println("Unable to send swipe: ${e.message}")
                                     leaveSession(client)
                                     sessionFilters = FilterCriteria()
                                     screenState = ScreenState.JoinSession
+                                    return@launch
                                 }
+                                sessionSwipes = sessionSwipes + (restaurantName to isLiked)
                             }
                         },
                         onLeaveSession = {
@@ -679,7 +707,7 @@ private fun Profile.toUserProfile(): UserProfile {
         preferences = preferences.orEmpty(),
         avatarUrl = avatar_url,
         dietaryRestrictions = dietary_restrictions.orEmpty(),
-        savedRestaurants = emptyList()
+        savedRestaurants = swipes.orEmpty()
     )
 }
 

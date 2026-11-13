@@ -122,6 +122,42 @@ suspend fun updateProfile(profile: Profile) {
 
 }
 
+suspend fun updateProfileSwipes(
+    profileId: String,
+    sessionSwipes: Map<String, Boolean>
+): List<String> {
+    val profiles = supabase
+        .from("profiles")
+        .select {
+            filter {
+                eq("id", profileId)
+            }
+        }
+        .decodeList<JsonObject>()
+
+    val currentSwipes = profiles.firstOrNull()?.get("swipes").asStringList().orEmpty()
+    val updatedSwipes = currentSwipes
+        .filterNot { restaurantName ->
+            sessionSwipes[restaurantName] == false
+        }
+        .plus(sessionSwipes.filterValues { it }.keys)
+        .distinct()
+
+    supabase
+        .from("profiles")
+        .update(
+            buildJsonObject {
+                put("swipes", JsonArray(updatedSwipes.map(::JsonPrimitive)))
+            }
+        ) {
+            filter {
+                eq("id", profileId)
+            }
+        }
+
+    return updatedSwipes
+}
+
 suspend fun addFriendByUsername(profile: Profile, username: String): Profile {
     val targetUsername = username.trim()
     require(targetUsername.isNotBlank()) { "Enter a username" }
