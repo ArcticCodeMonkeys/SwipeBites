@@ -637,6 +637,7 @@ fun App() {
                                             val updated = current.copy(
                                                 username = updatedProfile.name,
                                                 avatar_url = avatarUrl,
+                                                location = updatedProfile.location,
                                                 preferences = updatedProfile.preferences,
                                                 dietary_restrictions = updatedProfile.dietaryRestrictions
                                             )
@@ -674,7 +675,7 @@ private fun Profile.toUserProfile(): UserProfile {
     return UserProfile(
         name = displayName,
         initials = initials.ifEmpty { "?" },
-        location = "Location not set",
+        location = location ?: "Location not set",
         preferences = preferences.orEmpty(),
         avatarUrl = avatar_url,
         dietaryRestrictions = dietary_restrictions.orEmpty(),

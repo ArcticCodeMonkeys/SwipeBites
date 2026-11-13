@@ -29,7 +29,8 @@ data class Profile(
     val friend_count: Int? = null,
     val friend_list: List<String>? = null,
     val preferences: List<String>? = null,
-    val dietary_restrictions: List<String>? = null
+    val dietary_restrictions: List<String>? = null,
+    val location: String? = null
 )
 
 val supabase = createSupabaseClient(
@@ -99,6 +100,7 @@ suspend fun updateProfile(profile: Profile) {
                 buildJsonObject {
                     put("username", profile.username?.let(::JsonPrimitive) ?: JsonNull)
                     put("avatar_url", profile.avatar_url?.let(::JsonPrimitive) ?: JsonNull)
+                    put("location", profile.location?.let(::JsonPrimitive) ?: JsonNull)
                     put("preferences", JsonArray(profile.preferences.orEmpty().map(::JsonPrimitive)))
                     put(
                         "dietary_restrictions",
@@ -199,7 +201,11 @@ private fun JsonObject.toProfile(): Profile {
         friend_count = this["friend_count"].intOrNull(),
         friend_list = this["friend_list"].asStringList(),
         preferences = this["preferences"].asStringList(),
-        dietary_restrictions = this["dietary_restrictions"].asStringList()
+        dietary_restrictions = this["dietary_restrictions"].asStringList(),
+        location = this["location"]
+            ?.takeUnless { it is JsonNull }
+            ?.jsonPrimitive
+            ?.content
     )
 }
 
