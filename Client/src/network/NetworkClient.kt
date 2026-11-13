@@ -20,7 +20,8 @@ class NetworkClient(
         username: String,
         latitude: Double? = null,
         longitude: Double? = null,
-        accountId: String? = null
+        accountId: String? = null,
+        preferences: List<String> = emptyList()
     ) {
         val url = "$serverUrl/session/$sessionId"
 
@@ -32,7 +33,8 @@ class NetworkClient(
                 username = username,
                 latitude = latitude,
                 longitude = longitude,
-                accountId = accountId
+                accountId = accountId,
+                preferences = preferences
             )
         )
 

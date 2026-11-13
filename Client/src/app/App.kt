@@ -200,6 +200,7 @@ fun App() {
                     screenState = ScreenState.SwipeDeck
                 }
             },
+            onDeckReordered = { swipeViewModel.reorderDeck(it) },
             onMatch = {
                 if (!sessionTerminated) {
                     matchedRestaurant = it
@@ -817,7 +818,9 @@ private fun connectToSession(
                         username = username.trim(),
                         latitude = location?.latitude,
                         longitude = location?.longitude,
-                        accountId = profile.id
+                        accountId = profile.id,
+                        // The server splits cuisines from dietary needs, so send both lists together
+                        preferences = profile.preferences.orEmpty() + profile.dietary_restrictions.orEmpty()
                     )
                     targetSessionId
                 }
@@ -867,6 +870,7 @@ private fun startMessageReceiver(
     onLobby: (List<String>, String) -> Unit,
     onStarted: () -> Unit,
     onDeck: (List<DeckRestaurant>) -> Unit,
+    onDeckReordered: (List<String>) -> Unit,
     onMatch: (RestaurantCard) -> Unit,
     onContinued: () -> Unit,
     onEnded: () -> Unit,
@@ -880,6 +884,7 @@ private fun startMessageReceiver(
                     is Message.LobbyUpdate -> onLobby(message.usernames, message.adminUsername)
                     is Message.SessionStarted -> onStarted()
                     is Message.DeckDelivery -> onDeck(message.restaurants)
+                    is Message.DeckReordered -> onDeckReordered(message.restaurantIds)
                     is Message.SessionContinued -> onContinued()
                     is Message.SessionEnded -> {
                         onEnded()
@@ -906,7 +911,8 @@ private fun startMessageReceiver(
                                 distanceString = "${restaurant.distanceKm} km away",
                                 displayTags = restaurant.cuisineTags,
                                 dietaryFlags = restaurant.dietaryFlags,
-                                menuUrl = restaurant.menuUrl
+                                menuUrl = restaurant.menuUrl,
+                                reason = restaurant.reason
                             )
                         } ?: RestaurantCard(
                             restaurantId = message.restaurantId,

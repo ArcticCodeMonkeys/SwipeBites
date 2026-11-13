@@ -9,5 +9,7 @@ data class RestaurantCard(
     val distanceString: String,
     val displayTags: List<String>,
     val dietaryFlags: List<String> = emptyList(),
-    val menuUrl: String? = null
+    val menuUrl: String? = null,
+    /** Why the recommendation engine picked this restaurant, if it gave a reason. */
+    val reason: String? = null
 )

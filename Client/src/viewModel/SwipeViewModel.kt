@@ -32,7 +32,8 @@ class SwipeViewModel {
                 rating = r.rating,
                 distanceString = "${r.distanceKm} km away",
                 displayTags = r.cuisineTags,
-                dietaryFlags = (r.dietaryFlags + r.cuisineTags).distinct()
+                dietaryFlags = (r.dietaryFlags + r.cuisineTags).distinct(),
+                reason = r.reason
             )
         }
 
@@ -42,6 +43,24 @@ class SwipeViewModel {
                 isLoading = false,
                 isDeckEmpty = cards.isEmpty()
             )
+        }
+    }
+
+    /**
+     * Applies a new order from the server to the cards already in the deck. The top card stays
+     * put so it can't change under the user mid-swipe, and cards the server didn't list are kept
+     * at the end rather than dropped.
+     */
+    fun reorderDeck(restaurantIds: List<String>) {
+        _uiState.update { currentState ->
+            if (currentState.deck.size < 2) return@update currentState
+            val top = currentState.deck.first()
+            val rest = currentState.deck.drop(1)
+            val restById = rest.associateBy { it.restaurantId }
+            val ordered = restaurantIds.distinct().mapNotNull { restById[it] }
+            val orderedIds = ordered.map { it.restaurantId }.toSet()
+            val unlisted = rest.filter { it.restaurantId !in orderedIds }
+            currentState.copy(deck = listOf(top) + ordered + unlisted)
         }
     }
 

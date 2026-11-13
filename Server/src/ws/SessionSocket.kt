@@ -1,6 +1,5 @@
 import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.websocket.*
-import kotlin.math.*
 
 /** Send a typed Message as JSON over the WebSocket. */
 suspend fun DefaultWebSocketServerSession.sendMessage(message: Message) {
@@ -54,7 +53,8 @@ class SessionSocket(
             session = session,
             username = message.username,
             latitude = message.latitude,
-            longitude = message.longitude
+            longitude = message.longitude,
+            preferences = message.preferences
         )
         userId = joinedUserId
         synchronized(session) {
@@ -101,14 +101,20 @@ class SessionSocket(
                 if (filters.halal) add("halal")
                 if (filters.glutenFree) add("gluten-free")
             }
-            recommendationEngine.generateDeck(
-                allRestaurants = restaurants,
-                userLat = sessionLatitude(),
-                userLng = sessionLongitude(),
-                dietaryRestrictions = dietaryRestrictions,
-                maxPriceLevel = filters.maxPriceLevel,
-                maxDistanceKm = filters.maxDistanceKm.toDouble(),
-                minimumRating = filters.minimumRating
+            val members = synchronized(session) {
+                session.users.values.map { MemberProfile.fromPreferences(it.id, it.preferences) }
+            }
+            recommendationEngine.recommend(
+                restaurants,
+                DeckRequest(
+                    originLat = sessionLatitude(),
+                    originLng = sessionLongitude(),
+                    dietaryRestrictions = dietaryRestrictions,
+                    maxPriceLevel = filters.maxPriceLevel,
+                    maxDistanceKm = filters.maxDistanceKm.toDouble(),
+                    minimumRating = filters.minimumRating,
+                    members = members
+                )
             )
         } catch (e: Exception) {
             println("Server error generating deck for ${session.id}: ${e.message}")
@@ -120,8 +126,9 @@ class SessionSocket(
             trySend(connection) { connection.sendMessage(Message.Error("No restaurants are available for this session")) }
             return
         }
-        session.deck = deck
+        session.replaceDeck(deck)
         session.started = true
+        logDeck(deck)
         sendDeckToEveryone(Message.SessionStarted)
     }
 
@@ -159,6 +166,9 @@ class SessionSocket(
                 }
             )
             broadcast(match)
+        } else {
+            session.reorderDeck(recommendationEngine::adaptToSwipes)
+            sendReorderToEveryone()
         }
     }
 
@@ -248,6 +258,15 @@ class SessionSocket(
         }
     }
 
+    /** Sends each joined user the new order of their remaining cards. */
+    private suspend fun sendReorderToEveryone() {
+        val participants = synchronized(session) { session.userConnections.toList() }
+        participants.forEach { (participant, participantUserId) ->
+            val order = Message.DeckReordered(session.remainingDeck(participantUserId).map { it.id })
+            trySend(participant) { participant.sendMessage(order) }
+        }
+    }
+
     private suspend fun closeEveryone(reason: CloseReason) {
         val connections = synchronized(session) { session.connections.toList() }
         connections.forEach { participant ->
@@ -269,6 +288,9 @@ class SessionSocket(
         buildDeckDelivery(session.remainingDeck(userId), sessionLatitude(), sessionLongitude())
 
     private fun buildDeckDelivery(deck: List<Restaurant>, userLat: Double, userLng: Double): Message.DeckDelivery {
+        val reasons = synchronized(session) {
+            session.scoredDeck.associate { it.restaurant.id to it.reason }
+        }
         val restaurants = deck.map { r ->
             val distKm = haversineKm(userLat, userLng, r.latitude, r.longitude)
             DeckRestaurant(
@@ -282,7 +304,8 @@ class SessionSocket(
                 photoUrl = r.photoUrl,
                 photoUrls = r.photoUrls,
                 menuItems = r.menuItems,
-                menuUrl = r.menuUrl
+                menuUrl = r.menuUrl,
+                reason = reasons[r.id]
             )
         }
         return Message.DeckDelivery(restaurants = restaurants)
@@ -298,12 +321,15 @@ class SessionSocket(
             session.users.values.mapNotNull { it.longitude }.average()
         }.takeUnless { it.isNaN() } ?: -80.5365
 
-    private fun haversineKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
-        val dLat = Math.toRadians(lat2 - lat1)
-        val dLng = Math.toRadians(lng2 - lng1)
-        val a = sin(dLat / 2).pow(2) +
-            cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLng / 2).pow(2)
-        val c = 2 * asin(sqrt(a))
-        return 6371.0 * c
+    /** Prints the top of a new deck with each score's breakdown, to explain the ranking. */
+    private fun logDeck(deck: List<ScoredRestaurant>) {
+        println("Deck for session ${session.id}: ${deck.size} restaurants. Top picks:")
+        deck.take(10).forEachIndexed { index, scored ->
+            val features = scored.breakdown.entries.joinToString { (name, value) -> "$name=${"%.2f".format(value)}" }
+            println(
+                "  ${index + 1}. ${scored.restaurant.name} score=${"%.3f".format(scored.score)} " +
+                    "($features) ${scored.reason.orEmpty()}"
+            )
+        }
     }
 }

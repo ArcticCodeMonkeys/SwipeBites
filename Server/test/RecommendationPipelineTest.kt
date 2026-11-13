@@ -1,0 +1,249 @@
+import kotlin.test.*
+
+class RecommendationPipelineTest {
+
+    private val engine = RecommendationEngine()
+
+    // UW campus
+    private val uwLat = 43.4735
+    private val uwLng = -80.5365
+
+    private fun restaurant(
+        id: String,
+        rating: Float = 4.0f,
+        priceLevel: String = "$$",
+        latitude: Double = 43.474,
+        longitude: Double = -80.537,
+        cuisineTags: List<String> = emptyList(),
+        dietaryFlags: List<String> = emptyList()
+    ) = Restaurant(id, id, rating, priceLevel, latitude, longitude, cuisineTags, dietaryFlags)
+
+    /** ~0.1 km per step north of campus, so restaurant n is about n/10 km away. */
+    private fun nearby(n: Int, vararg tags: String) =
+        restaurant(id = "r$n", latitude = uwLat + n * 0.0009, longitude = uwLng, cuisineTags = tags.toList())
+
+    private fun request(
+        members: List<MemberProfile> = emptyList(),
+        maxDistanceKm: Double = Double.POSITIVE_INFINITY,
+        minimumRating: Float = 0f,
+        dietaryRestrictions: Set<String> = emptySet(),
+        maxPriceLevel: String? = null
+    ) = DeckRequest(uwLat, uwLng, dietaryRestrictions, maxPriceLevel, maxDistanceKm, minimumRating, members)
+
+    // ── Taxonomy ────────────────────────────────────────────
+
+    @Test
+    fun `restaurant tags and profile picks map onto shared categories`() {
+        assertEquals(setOf(CuisineCategory.JAPANESE), CuisineTaxonomy.categoriesFor(listOf("Ramen", "Sushi")))
+        assertEquals(setOf(CuisineCategory.CAFE), CuisineTaxonomy.categoriesFor(listOf("Cafes", "Budget")))
+        assertEquals(setOf(CuisineCategory.KOREAN), CuisineTaxonomy.categoriesFor(listOf("Korean BBQ")))
+        assertEquals(setOf("gluten-free", "halal"), CuisineTaxonomy.dietaryFlagsFor(listOf("Gluten Free", "Halal", "Sushi")))
+    }
+
+    @Test
+    fun `profile screen tag options map onto categories`() {
+        assertEquals(
+            setOf(CuisineCategory.MEXICAN, CuisineCategory.MIDDLE_EASTERN, CuisineCategory.BAR_PUB),
+            CuisineTaxonomy.categoriesFor(listOf("Burrito", "Lebanese", "Gastropub", "Nail Salon"))
+        )
+    }
+
+    // ── Candidate generation ────────────────────────────────
+
+    @Test
+    fun `distance is widened when too few restaurants are in range`() {
+        val generator = CandidateGenerator(minCandidates = 3)
+        val restaurants = listOf(nearby(5), nearby(15), nearby(22), nearby(200))
+
+        val result = generator.generate(restaurants, request(maxDistanceKm = 1.0))
+
+        // 1 km has only r5; 1.5 km adds r15; 2.5 km adds r22, which reaches 3
+        assertEquals(listOf("r5", "r15", "r22"), result.candidates.map { it.restaurant.id })
+        assertNotNull(result.relaxation)
+    }
+
+    @Test
+    fun `no relaxation when enough restaurants match`() {
+        val generator = CandidateGenerator(minCandidates = 2)
+        val result = generator.generate(listOf(nearby(1), nearby(2), nearby(300)), request(maxDistanceKm = 1.0))
+
+        assertEquals(listOf("r1", "r2"), result.candidates.map { it.restaurant.id })
+        assertNull(result.relaxation)
+    }
+
+    @Test
+    fun `dietary restrictions and price ceiling are never relaxed`() {
+        val generator = CandidateGenerator(minCandidates = 10)
+        val restaurants = listOf(
+            restaurant("halal-cheap", priceLevel = "$", dietaryFlags = listOf("halal")),
+            restaurant("halal-pricey", priceLevel = "$$$", dietaryFlags = listOf("halal")),
+            restaurant("not-halal", priceLevel = "$")
+        )
+
+        val result = generator.generate(
+            restaurants,
+            request(dietaryRestrictions = setOf("halal"), maxPriceLevel = "$$")
+        )
+
+        assertEquals(listOf("halal-cheap"), result.candidates.map { it.restaurant.id })
+    }
+
+    @Test
+    fun `rating floor is dropped as a last resort`() {
+        val generator = CandidateGenerator(minCandidates = 2)
+        val restaurants = listOf(restaurant("good", rating = 4.5f), restaurant("meh", rating = 3.0f))
+
+        val result = generator.generate(restaurants, request(minimumRating = 4.0f))
+
+        assertEquals(setOf("good", "meh"), result.candidates.map { it.restaurant.id }.toSet())
+    }
+
+    // ── Scoring ─────────────────────────────────────────────
+
+    @Test
+    fun `a member's cuisine picks rank matching restaurants first`() {
+        val restaurants = listOf(
+            restaurant("pizza", rating = 4.5f, cuisineTags = listOf("Pizza")),
+            restaurant("sushi", rating = 4.2f, cuisineTags = listOf("Sushi", "Japanese"))
+        )
+        val member = MemberProfile.fromPreferences("u1", listOf("Sushi"))
+
+        val deck = engine.recommend(restaurants, request(members = listOf(member)))
+
+        assertEquals("sushi", deck.first().restaurant.id)
+        assertEquals("Because you like Japanese", deck.first().reason)
+    }
+
+    @Test
+    fun `group prefers a restaurant everyone likes over one only one member likes`() {
+        val restaurants = listOf(
+            restaurant("cafe", cuisineTags = listOf("Cafe")),
+            restaurant("sushi-cafe", cuisineTags = listOf("Sushi", "Cafe")),
+            restaurant("sushi", cuisineTags = listOf("Sushi"))
+        )
+        val members = listOf(
+            MemberProfile.fromPreferences("a", listOf("Sushi")),
+            MemberProfile.fromPreferences("b", listOf("Cafes"))
+        )
+
+        val deck = engine.recommend(restaurants, request(members = members))
+
+        assertEquals("sushi-cafe", deck.first().restaurant.id)
+        assertEquals("Because everyone likes Japanese & Cafe", deck.first().reason)
+    }
+
+    @Test
+    fun `profile dietary needs boost restaurants that meet them`() {
+        val restaurants = listOf(
+            restaurant("plain"),
+            restaurant("vegan", dietaryFlags = listOf("vegan"))
+        )
+        val member = MemberProfile.fromPreferences("u1", listOf("Vegan"))
+
+        val deck = engine.recommend(restaurants, request(members = listOf(member)))
+
+        assertEquals(listOf("vegan", "plain"), deck.map { it.restaurant.id })
+    }
+
+    @Test
+    fun `missing rating is treated as average rather than worst`() {
+        val restaurants = listOf(
+            restaurant("unrated", rating = 0f),
+            restaurant("weak", rating = 3.0f),
+            restaurant("strong", rating = 5.0f)
+        )
+
+        val deck = engine.recommend(restaurants, request()).map { it.restaurant.id }
+
+        assertEquals(listOf("strong", "unrated", "weak"), deck)
+    }
+
+    @Test
+    fun `scores stay within 0 to 1 and include a breakdown`() {
+        val deck = engine.recommend(
+            listOf(nearby(1, "Pizza"), nearby(50, "Cafe")),
+            request(members = listOf(MemberProfile.fromPreferences("u1", listOf("Cafes", "Vegan"))))
+        )
+
+        deck.forEach { scored ->
+            assertTrue(scored.score in 0.0..1.0)
+            assertTrue(setOf("quality", "distance", "price", "taste", "dietary").all { it in scored.breakdown })
+        }
+    }
+
+    // ── Diversity ───────────────────────────────────────────
+
+    @Test
+    fun `reranker avoids back-to-back cuisines when scores are close`() {
+        val restaurants = listOf(
+            nearby(1, "Cafe"), nearby(2, "Cafe"), nearby(3, "Cafe"),
+            nearby(4, "Pizza")
+        )
+
+        val deck = engine.recommend(restaurants, request()).map { it.restaurant.id }
+
+        assertEquals("r1", deck[0])
+        assertEquals("r4", deck[1])
+    }
+
+    // ── In-session adaptation ───────────────────────────────
+
+    private val members = setOf("a", "b")
+
+    private fun startingDeck() = engine.recommend(
+        listOf(
+            nearby(1, "Cafe"),
+            nearby(2, "Pizza"),
+            nearby(3, "Sushi"),
+            nearby(4, "Pizza"),
+            nearby(5, "Indian")
+        ),
+        request()
+    )
+
+    @Test
+    fun `restaurant liked by one member moves to the front for the others`() {
+        val deck = startingDeck()
+        val reordered = engine.adaptToSwipes(deck, mapOf("r5" to mapOf("a" to true)), members)
+
+        assertEquals("r5", reordered.first().restaurant.id)
+    }
+
+    @Test
+    fun `restaurant anyone rejected sinks to the bottom`() {
+        val deck = startingDeck()
+        val reordered = engine.adaptToSwipes(deck, mapOf("r1" to mapOf("a" to false)), members)
+
+        assertEquals("r1", reordered.last().restaurant.id)
+    }
+
+    @Test
+    fun `liking a cuisine boosts other restaurants of that cuisine`() {
+        val deck = startingDeck()
+        val before = deck.indexOfFirst { it.restaurant.id == "r4" }
+
+        val reordered = engine.adaptToSwipes(deck, mapOf("r2" to mapOf("a" to true, "b" to true)), members)
+        val after = reordered.indexOfFirst { it.restaurant.id == "r4" }
+
+        assertTrue(after < before, "r4 moved from $before to $after")
+    }
+
+    @Test
+    fun `swipes from users who left are ignored`() {
+        val deck = startingDeck()
+        val reordered = engine.adaptToSwipes(deck, mapOf("r1" to mapOf("gone" to false)), members)
+
+        assertEquals(deck.map { it.restaurant.id }, reordered.map { it.restaurant.id })
+    }
+
+    @Test
+    fun `adapting is recomputed from base scores so repeated calls are stable`() {
+        val deck = startingDeck()
+        val swipes = mapOf("r3" to mapOf("a" to true))
+
+        val once = engine.adaptToSwipes(deck, swipes, members)
+        val twice = engine.adaptToSwipes(once, swipes, members)
+
+        assertEquals(once.map { it.restaurant.id }, twice.map { it.restaurant.id })
+    }
+}

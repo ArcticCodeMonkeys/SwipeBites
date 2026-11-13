@@ -132,6 +132,21 @@ fun RestaurantCardView(
                     .align(Alignment.BottomStart)
                     .padding(24.dp)
             ) {
+                card.reason?.let { reason ->
+                    Text(
+                        text = reason,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .background(
+                                color = Color.Black.copy(alpha = 0.6f),
+                                shape = RoundedCornerShape(8.dp)
+                            )
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
                 Text(
                     text = card.name,
                     style = MaterialTheme.typography.headlineLarge,

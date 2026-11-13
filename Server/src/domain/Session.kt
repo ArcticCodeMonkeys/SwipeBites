@@ -12,8 +12,33 @@ class Session(
     var started: Boolean = false
     var ended: Boolean = false
 
-    // Generated deck for this session (set when first user joins)
+    // Generated deck for this session (set when the admin starts it), in current swipe order
     var deck: List<Restaurant> = emptyList()
+
+    // The same deck with the engine's scores, so it can be re-ranked as swipes come in
+    var scoredDeck: List<ScoredRestaurant> = emptyList()
+        private set
+
+    fun replaceDeck(scored: List<ScoredRestaurant>) {
+        synchronized(this) {
+            scoredDeck = scored
+            deck = scored.map { it.restaurant }
+        }
+    }
+
+    /**
+     * Re-orders the deck with [reorder], given the swipes so far and the current members.
+     * Does nothing for a deck set without scores or once the session has ended.
+     */
+    fun reorderDeck(
+        reorder: (List<ScoredRestaurant>, Map<String, Map<String, Boolean>>, Set<String>) -> List<ScoredRestaurant>
+    ) {
+        synchronized(this) {
+            if (scoredDeck.isEmpty() || ended) return
+            scoredDeck = reorder(scoredDeck, swipes, users.keys.toSet())
+            deck = scoredDeck.map { it.restaurant }
+        }
+    }
 
     fun combinedFilters(): FilterCriteria =
         synchronized(this) { combineFilters(userFilters.values) }
