@@ -23,7 +23,8 @@ sealed interface Message {
     data class Join(
         val username: String,
         val latitude: Double? = null,
-        val longitude: Double? = null
+        val longitude: Double? = null,
+        val accountId: String? = null
     ) : Message
 
     /** The server accepted the join request. */
@@ -94,6 +95,11 @@ sealed interface Message {
     @Serializable
     @SerialName("session_ended")
     data object SessionEnded : Message
+
+    /** Another app instance signed in with the same account. */
+    @Serializable
+    @SerialName("account_session_replaced")
+    data object AccountSessionReplaced : Message
 
     /** The admin rejected the match and everyone should continue swiping. */
     @Serializable

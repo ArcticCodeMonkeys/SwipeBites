@@ -16,6 +16,7 @@ class SessionSocket(
 ) {
     private var userId: String? = null
     private var username: String? = null
+    private var accountId: String? = null
 
     suspend fun onJoin(message: Message.Join) {
         if (userId != null) return // already joined
@@ -33,6 +34,22 @@ class SessionSocket(
         }
 
         username = message.username
+        accountId = message.accountId?.trim()?.takeIf { it.isNotEmpty() }
+        accountId?.let { id ->
+            sessionManager.replaceActiveAccountConnection(id, connection)?.let { previous ->
+                try {
+                    previous.sendMessage(Message.AccountSessionReplaced)
+                    previous.close(
+                        CloseReason(
+                            CloseReason.Codes.NORMAL,
+                            "Signed in from another app instance"
+                        )
+                    )
+                } catch (e: Exception) {
+                    println("Unable to close previous connection for account $id: ${e.message}")
+                }
+            }
+        }
         val joinedUserId = sessionManager.addUser(
             session = session,
             username = message.username,
@@ -183,6 +200,7 @@ class SessionSocket(
     }
 
     suspend fun onDisconnect() {
+        accountId?.let { sessionManager.removeActiveAccountConnection(it, connection) }
         synchronized(session) {
             session.connections.remove(connection)
             session.userConnections.remove(connection)

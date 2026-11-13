@@ -58,10 +58,43 @@ fun FriendsModal(
                     else Text("Add")
                 }
             }
+
             if (status.isNotBlank()) Text(status)
             HorizontalDivider()
             LazyColumn(modifier = Modifier.heightIn(max = 240.dp)) {
                 items(friends) { friend -> Text(friend, modifier = Modifier.padding(vertical = 8.dp)) }
+            }
+            OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
+                Text("Close")
+            }
+        }
+    }
+}
+
+@Composable
+fun SessionUsersModal(
+    usernames: List<String>,
+    onClose: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 24.dp)
+            .heightIn(max = 600.dp),
+        shape = RoundedCornerShape(24.dp),
+        tonalElevation = 6.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("In this session")
+            LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                items(usernames) { username ->
+                    Text(username, modifier = Modifier.padding(vertical = 8.dp))
+                }
             }
             OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
                 Text("Close")

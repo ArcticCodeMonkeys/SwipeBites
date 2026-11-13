@@ -122,7 +122,7 @@ fun ProfileScreen(user: UserProfile,
         }
 
         Spacer(modifier = Modifier.height(32.dp))
-        Divider()
+        HorizontalDivider()
         Spacer(modifier = Modifier.height(24.dp))
 
         // Would Eat Wishlist Section

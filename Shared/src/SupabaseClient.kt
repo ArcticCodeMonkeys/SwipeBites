@@ -44,6 +44,10 @@ suspend fun signInWithGoogle() {
     supabase.auth.signInWith(Google)
 }
 
+suspend fun signOut() {
+    supabase.auth.signOut()
+}
+
 suspend fun loadCurrentProfile(): Profile {
     val user = supabase.auth.currentUserOrNull()
         ?: error("User is not logged in")

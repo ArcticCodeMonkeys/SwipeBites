@@ -18,8 +18,10 @@ import viewModel.SwipeViewModel
 @Composable
 fun SwipeDeckScreen(
     viewModel: SwipeViewModel,
+    sessionUsers: List<String> = emptyList(),
     onSwipe: (restaurantId: String, isLiked: Boolean) -> Unit,
-    onLeaveSession: () -> Unit = {}
+    onLeaveSession: () -> Unit = {},
+    onUsersClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -62,10 +64,19 @@ fun SwipeDeckScreen(
         }
 
         Button(
-            onClick = onLeaveSession,
+            onClick = onUsersClick,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(16.dp)
+        ) {
+            Text("Users: ${sessionUsers.size}")
+        }
+
+        Button(
+            onClick = onLeaveSession,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 72.dp, end = 16.dp)
         ) {
             Text("Leave session")
         }

@@ -23,6 +23,24 @@ fun Application.module(restaurantRepository: RestaurantRepository, sessionManage
     routing {
 
         post("/session") {
+            call.request.queryParameters["accountId"]
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { accountId ->
+                    sessionManager.takeActiveAccountConnection(accountId)?.let { connection ->
+                        try {
+                            connection.sendMessage(Message.AccountSessionReplaced)
+                            connection.close(
+                                CloseReason(
+                                    CloseReason.Codes.NORMAL,
+                                    "Signed in from another app instance"
+                                )
+                            )
+                        } catch (e: Exception) {
+                            println("Unable to close previous connection for account $accountId: ${e.message}")
+                        }
+                    }
+                }
             val session = sessionManager.createSession()
             call.respondText(session.id, ContentType.Text.Plain, HttpStatusCode.Created)
         }
@@ -101,6 +119,7 @@ fun Application.module(restaurantRepository: RestaurantRepository, sessionManage
                                 is Message.DeckDelivery,
                                 is Message.MatchFound,
                                 is Message.SessionEnded,
+                                is Message.AccountSessionReplaced,
                                 is Message.SessionContinued,
                                 is Message.Error,
                                 is Message.LobbyUpdate,

@@ -8,5 +8,6 @@ data class RestaurantCard(
     val rating: Float,
     val distanceString: String,
     val displayTags: List<String>,
-    val dietaryFlags: List<String> = emptyList()
+    val dietaryFlags: List<String> = emptyList(),
+    val menuUrl: String? = null
 )

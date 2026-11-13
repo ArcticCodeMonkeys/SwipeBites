@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.platform.LocalUriHandler
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import kotlinx.coroutines.delay
@@ -66,6 +67,7 @@ import ui.MatchFoundScreen
 import ui.LobbyScreen
 import ui.SwipeDeckScreen
 import com.example.cs346_project.ui.FriendsModal
+import com.example.cs346_project.ui.SessionUsersModal
 import com.example.cs346_project.ui.AuthScreen
 import com.example.cs346_project.ui.JoinScreen
 import viewModel.SwipeViewModel
@@ -151,6 +153,7 @@ fun App() {
     var userProfile by remember { mutableStateOf<UserProfile?>(null) }
     var isEditingProfile by remember { mutableStateOf(false) }
     var isShowingFriends by remember { mutableStateOf(false) }
+    var isShowingSessionUsers by remember { mutableStateOf(false) }
     var friendSearch by remember { mutableStateOf("") }
     var friendNames by remember { mutableStateOf<List<String>>(emptyList()) }
     var friendStatus by remember { mutableStateOf("") }
@@ -161,6 +164,7 @@ fun App() {
     var adminUsername by remember { mutableStateOf("") }
     var isConnecting by remember { mutableStateOf(false) }
     var isStarting by remember { mutableStateOf(false) }
+    var sessionTerminated by remember { mutableStateOf(false) }
     var sessionFilters by remember { mutableStateOf(FilterCriteria()) }
     val startJob = remember { mutableStateOf<Job?>(null) }
 
@@ -171,10 +175,12 @@ fun App() {
     val locationProvider = remember { LocationProvider() }
     val swipeViewModel = remember { SwipeViewModel() }
     val currentProfile = profile
+    val uriHandler = LocalUriHandler.current
 
     fun enterConnectedSession() {
         isConnecting = false
         isStarting = false
+        sessionTerminated = false
         startJob.value?.cancel()
         startJob.value = null
         status = ""
@@ -184,26 +190,56 @@ fun App() {
             onLobby = { users, admin -> lobbyUsers = users; adminUsername = admin },
             onStarted = {},
             onDeck = {
-                isStarting = false
-                startJob.value?.cancel()
-                startJob.value = null
-                swipeViewModel.loadDeck(it)
-                screenState = ScreenState.SwipeDeck
+                if (!sessionTerminated) {
+                    isStarting = false
+                    startJob.value?.cancel()
+                    startJob.value = null
+                    swipeViewModel.loadDeck(it)
+                    screenState = ScreenState.SwipeDeck
+                }
             },
-            onMatch = { matchedRestaurant = it; screenState = ScreenState.MatchFound },
-            onContinued = { matchedRestaurant = null; screenState = ScreenState.SwipeDeck },
+            onMatch = {
+                if (!sessionTerminated) {
+                    matchedRestaurant = it
+                    screenState = ScreenState.MatchFound
+                }
+            },
+            onContinued = {
+                if (!sessionTerminated) {
+                    matchedRestaurant = null
+                    screenState = ScreenState.SwipeDeck
+                }
+            },
             onEnded = {
+                sessionTerminated = true
                 matchedRestaurant = null
                 sessionFilters = FilterCriteria()
                 screenState = ScreenState.JoinSession
                 scope.launch { client.disconnect() }
             },
+            onAccountSessionReplaced = {
+                scope.launch {
+                    client.disconnect()
+                    try {
+                        signOut()
+                    } catch (e: Exception) {
+                        println("Unable to sign out replaced account session: ${e.message}")
+                    }
+                    profile = null
+                    userProfile = null
+                    sessionId = ""
+                    screenState = ScreenState.Login
+                    status = "This account was signed in from another app instance."
+                }
+            },
             onError = {
-                isStarting = false
-                startJob.value = null
-                sessionFilters = FilterCriteria()
-                status = it
-                screenState = ScreenState.JoinSession
+                if (!sessionTerminated) {
+                    isStarting = false
+                    startJob.value = null
+                    sessionFilters = FilterCriteria()
+                    status = it
+                    screenState = ScreenState.JoinSession
+                }
             }
         )
     }
@@ -414,6 +450,7 @@ fun App() {
 
                     ScreenState.SwipeDeck -> SwipeDeckScreen(
                         viewModel = swipeViewModel,
+                        sessionUsers = lobbyUsers,
                         onSwipe = { restaurantId, isLiked ->
                             scope.launch {
                                 try {
@@ -437,6 +474,9 @@ fun App() {
                                 sessionFilters = FilterCriteria()
                                 screenState = ScreenState.JoinSession
                             }
+                        },
+                        onUsersClick = {
+                            isShowingSessionUsers = true
                         }
                     )
 
@@ -455,7 +495,11 @@ fun App() {
                                 }
                             },
                             onDirectionsClick = {},
-                            onMenuClick = {},
+                            onMenuClick = {
+                                restaurant.menuUrl
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?.let(uriHandler::openUri)
+                            },
                             onLeaveSession = {
                                 scope.launch {
                                     leaveSession(client)
@@ -506,6 +550,20 @@ fun App() {
                                 }
                             },
                             onClose = { isShowingFriends = false }
+                        )
+                    }
+                }
+                if (isShowingSessionUsers) {
+                    Dialog(
+                        onDismissRequest = { isShowingSessionUsers = false },
+                        properties = DialogProperties(
+                            dismissOnBackPress = true,
+                            dismissOnClickOutside = true
+                        )
+                    ) {
+                        SessionUsersModal(
+                            usernames = lobbyUsers,
+                            onClose = { isShowingSessionUsers = false }
                         )
                     }
                 }
@@ -715,12 +773,17 @@ private fun connectToSession(
             try {
                 client.disconnect()
                 val connectedSessionId = withTimeout(CONNECTION_TIMEOUT_MS) {
-                    val targetSessionId = if (create) client.createSession() else sessionId.trim()
+                    val targetSessionId = if (create) {
+                        client.createSession(accountId = profile.id)
+                    } else {
+                        sessionId.trim()
+                    }
                     client.connect(
                         sessionId = targetSessionId,
                         username = username.trim(),
                         latitude = location?.latitude,
-                        longitude = location?.longitude
+                        longitude = location?.longitude,
+                        accountId = profile.id
                     )
                     targetSessionId
                 }
@@ -773,6 +836,7 @@ private fun startMessageReceiver(
     onMatch: (RestaurantCard) -> Unit,
     onContinued: () -> Unit,
     onEnded: () -> Unit,
+    onAccountSessionReplaced: () -> Unit,
     onError: (String) -> Unit
 ) {
     scope.launch {
@@ -785,6 +849,10 @@ private fun startMessageReceiver(
                     is Message.SessionContinued -> onContinued()
                     is Message.SessionEnded -> {
                         onEnded()
+                        return@launch
+                    }
+                    is Message.AccountSessionReplaced -> {
+                        onAccountSessionReplaced()
                         return@launch
                     }
                     is Message.Error -> {
@@ -803,7 +871,8 @@ private fun startMessageReceiver(
                                 rating = restaurant.rating,
                                 distanceString = "${restaurant.distanceKm} km away",
                                 displayTags = restaurant.cuisineTags,
-                                dietaryFlags = restaurant.dietaryFlags
+                                dietaryFlags = restaurant.dietaryFlags,
+                                menuUrl = restaurant.menuUrl
                             )
                         } ?: RestaurantCard(
                             restaurantId = message.restaurantId,

@@ -1,5 +1,9 @@
+import io.ktor.server.websocket.DefaultWebSocketServerSession
+
 class SessionManager {
     private val sessions = mutableMapOf<String, Session>()
+    private val activeAccountConnections =
+        mutableMapOf<String, DefaultWebSocketServerSession>()
 
     @Synchronized
     fun createSession(): Session {
@@ -29,6 +33,25 @@ class SessionManager {
     @Synchronized
     fun terminateSession(session: Session): Boolean =
         sessions.remove(session.id, session)
+
+    @Synchronized
+    fun replaceActiveAccountConnection(
+        accountId: String,
+        connection: DefaultWebSocketServerSession
+    ): DefaultWebSocketServerSession? =
+        activeAccountConnections.put(accountId, connection)
+
+    @Synchronized
+    fun removeActiveAccountConnection(
+        accountId: String,
+        connection: DefaultWebSocketServerSession
+    ) {
+        activeAccountConnections.remove(accountId, connection)
+    }
+
+    @Synchronized
+    fun takeActiveAccountConnection(accountId: String): DefaultWebSocketServerSession? =
+        activeAccountConnections.remove(accountId)
 
     fun addUser(
         session: Session,

@@ -4,6 +4,7 @@ import io.ktor.client.plugins.websocket.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.websocket.*
+import io.ktor.http.parameters
 
 class NetworkClient(
     private val serverUrl: String
@@ -18,7 +19,8 @@ class NetworkClient(
         sessionId: String,
         username: String,
         latitude: Double? = null,
-        longitude: Double? = null
+        longitude: Double? = null,
+        accountId: String? = null
     ) {
         val url = "$serverUrl/session/$sessionId"
 
@@ -29,7 +31,8 @@ class NetworkClient(
             Message.Join(
                 username = username,
                 latitude = latitude,
-                longitude = longitude
+                longitude = longitude,
+                accountId = accountId
             )
         )
 
@@ -42,8 +45,12 @@ class NetworkClient(
         println("Connected!")
     }
 
-    suspend fun createSession(): String =
-        client.post("$serverUrlForHttp/session").let { response ->
+    suspend fun createSession(accountId: String? = null): String =
+        client.post("$serverUrlForHttp/session") {
+            accountId?.takeIf { it.isNotBlank() }?.let { id ->
+                url { parameters.append("accountId", id) }
+            }
+        }.let { response ->
             if (response.status.value !in 200..299) {
                 error("Session creation failed (${response.status.value}): ${response.bodyAsText()}")
             }
