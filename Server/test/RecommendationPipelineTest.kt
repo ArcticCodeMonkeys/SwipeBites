@@ -40,6 +40,14 @@ class RecommendationPipelineTest {
         assertEquals(setOf("gluten-free", "halal"), CuisineTaxonomy.dietaryFlagsFor(listOf("Gluten Free", "Halal", "Sushi")))
     }
 
+    @Test
+    fun `profile screen tag options map onto categories`() {
+        assertEquals(
+            setOf(CuisineCategory.MEXICAN, CuisineCategory.MIDDLE_EASTERN, CuisineCategory.BAR_PUB),
+            CuisineTaxonomy.categoriesFor(listOf("Burrito", "Lebanese", "Gastropub", "Nail Salon"))
+        )
+    }
+
     // ── Candidate generation ────────────────────────────────
 
     @Test

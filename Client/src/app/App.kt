@@ -819,7 +819,8 @@ private fun connectToSession(
                         latitude = location?.latitude,
                         longitude = location?.longitude,
                         accountId = profile.id,
-                        preferences = profile.preferences.orEmpty()
+                        // The server splits cuisines from dietary needs, so send both lists together
+                        preferences = profile.preferences.orEmpty() + profile.dietary_restrictions.orEmpty()
                     )
                     targetSessionId
                 }
