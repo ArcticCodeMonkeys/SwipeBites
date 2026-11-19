@@ -15,6 +15,11 @@ class RecommendationEngine(
     private val reranker: DiversityReranker = DiversityReranker(),
     private val adaptation: SessionAdaptation = SessionAdaptation()
 ) {
+    companion object {
+        /** Logged with every swipe. Bump it when ranking changes, so swipes can be compared by version. */
+        const val VERSION = 1
+    }
+
     /** Full pipeline, returning scores and reasons alongside each restaurant, best first. */
     fun recommend(allRestaurants: List<Restaurant>, request: DeckRequest): List<ScoredRestaurant> {
         val (candidates, relaxation) = candidateGenerator.generate(allRestaurants, request)

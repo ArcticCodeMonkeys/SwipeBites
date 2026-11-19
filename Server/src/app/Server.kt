@@ -16,7 +16,11 @@ import java.io.File
 
 private val lenientJson = Json { ignoreUnknownKeys = true }
 
-fun Application.module(restaurantRepository: RestaurantRepository, sessionManager: SessionManager) {
+fun Application.module(
+    restaurantRepository: RestaurantRepository,
+    sessionManager: SessionManager,
+    swipeRepository: SwipeRepository = NoOpSwipeRepository
+) {
     install(WebSockets)
     val recommendationEngine = RecommendationEngine()
 
@@ -95,7 +99,15 @@ fun Application.module(restaurantRepository: RestaurantRepository, sessionManage
             synchronized(session) {
                 session.connections.add(this)
             }
-            val socket = SessionSocket(this, session, sessionManager, recommendationEngine, restaurantRepository)
+            val socket = SessionSocket(
+                this,
+                session,
+                sessionManager,
+                recommendationEngine,
+                restaurantRepository,
+                swipeRepository,
+                backgroundScope = this@module
+            )
 
             try {
                 for (frame in incoming) {
@@ -148,10 +160,35 @@ fun main() {
     }
     val restaurantRepository = SupabaseRestaurantRepository(supabase)
     val sessionManager = SessionManager()
+    val swipeRepository = serviceRoleKey()?.let { key ->
+        SupabaseSwipeRepository(
+            createSupabaseClient(supabaseUrl = Secrets.supabaseUrl, supabaseKey = key) {
+                install(Postgrest)
+            }
+        )
+    } ?: NoOpSwipeRepository.also {
+        println("No Supabase service-role key found; swipes won't be saved")
+    }
 
     embeddedServer(
         CIO,
         port = port?: 8080,
-        module = { module(restaurantRepository, sessionManager) }
+        module = { module(restaurantRepository, sessionManager, swipeRepository) }
     ).start(wait = true)
+}
+
+/**
+ * Reads the service-role key at runtime, from the environment (as on Render) or a local .env.
+ * It's kept out of the generated Secrets because the client builds share that file.
+ */
+private fun serviceRoleKey(): String? {
+    System.getenv("SUPABASE_SERVICE_ROLE_KEY")?.takeIf { it.isNotBlank() }?.let { return it }
+    val envFile = listOf(File(".env"), File("../.env")).firstOrNull { it.isFile } ?: return null
+    return envFile.readLines()
+        .map(String::trim)
+        .firstOrNull { it.startsWith("supabase-service-role-key=") }
+        ?.substringAfter('=')
+        ?.trim()
+        ?.trim('"', '\'')
+        ?.takeIf { it.isNotBlank() }
 }

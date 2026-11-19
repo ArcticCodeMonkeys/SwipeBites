@@ -3,12 +3,32 @@ import io.ktor.client.request.*
 import io.ktor.server.application.*
 import io.ktor.server.testing.*
 import io.ktor.websocket.*
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeout
 import kotlin.test.*
 
 class FakeRestaurantRepository( private val items: List<Restaurant>) : RestaurantRepository {
     override suspend fun loadRestaurants() = items
     override suspend fun loadLocations() = emptyList<Location>()
     override suspend fun insertLocations(items: List<Location>) {}
+}
+
+/** Keeps what the server saves, and completes a signal for each kind of write. */
+class RecordingSwipeRepository : SwipeRepository {
+    val swipes = mutableListOf<SwipeRecord>()
+    val outcomes = mutableListOf<SessionOutcome>()
+    val swipeSaved = CompletableDeferred<Unit>()
+    val outcomeSaved = CompletableDeferred<Unit>()
+
+    override suspend fun insertSwipe(swipe: SwipeRecord) {
+        synchronized(this) { swipes += swipe }
+        swipeSaved.complete(Unit)
+    }
+
+    override suspend fun insertOutcome(outcome: SessionOutcome) {
+        synchronized(this) { outcomes += outcome }
+        outcomeSaved.complete(Unit)
+    }
 }
 
 /**
@@ -27,10 +47,11 @@ class ServerIntegrationTest {
     /** Starts the real server module backed by [sessionManager] and a fake restaurant repository. */
     private fun testApp(
         sessionManager: SessionManager,
+        swipeRepository: SwipeRepository = NoOpSwipeRepository,
         block: suspend ApplicationTestBuilder.() -> Unit
     ) = testApplication {
         application {
-            module(FakeRestaurantRepository(sampleDeck), sessionManager)
+            module(FakeRestaurantRepository(sampleDeck), sessionManager, swipeRepository)
         }
         block()
     }
@@ -131,18 +152,20 @@ class ServerIntegrationTest {
      * drains every message up to and including MatchFound. Then runs [afterMatch].
      */
     private fun withMatchedPair(
+        swipeRepository: SwipeRepository = NoOpSwipeRepository,
+        aliceAccountId: String? = null,
         afterMatch: suspend (alice: ClientWebSocketSession, bob: ClientWebSocketSession) -> Unit
     ) {
         val manager = SessionManager()
         val session = manager.createSession()
 
-        testApp(manager) {
+        testApp(manager, swipeRepository) {
             val client1 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
             val client2 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
 
             client1.webSocket("/session/${session.id}") {
                 val alice = this
-                alice.sendMessage(Message.Join(username = "alice"))
+                alice.sendMessage(Message.Join(username = "alice", accountId = aliceAccountId))
                 assertTrue(alice.receiveMessage() is Message.JoinAccepted)
                 alice.receiveMessage() // lobby
 
@@ -174,6 +197,35 @@ class ServerIntegrationTest {
 
         assertTrue(alice.receiveMessage() is Message.SessionEnded)
         assertTrue(bob.receiveMessage() is Message.SessionEnded)
+    }
+
+    @Test
+    fun `swipes from signed-in members and the match decision are saved`() {
+        val saved = RecordingSwipeRepository()
+        withMatchedPair(saved, aliceAccountId = "account-a") { alice, bob ->
+            alice.sendMessage(Message.MatchDecision(accepted = true))
+            assertTrue(alice.receiveMessage() is Message.SessionEnded)
+            assertTrue(bob.receiveMessage() is Message.SessionEnded)
+            withTimeout(5_000) {
+                saved.swipeSaved.await()
+                saved.outcomeSaved.await()
+            }
+        }
+
+        // Bob joined without an account, so only Alice's swipe is saved
+        val swipe = saved.swipes.single()
+        assertEquals("account-a", swipe.account_id)
+        assertEquals("r1", swipe.location_id)
+        assertTrue(swipe.liked)
+        assertEquals(0, swipe.deck_position)
+        assertEquals(RecommendationEngine.VERSION, swipe.engine_version)
+        assertTrue(swipe.score_breakdown.isNotEmpty())
+
+        val outcome = saved.outcomes.single()
+        assertEquals("r1", outcome.matched_location_id)
+        assertTrue(outcome.accepted)
+        assertEquals(2, outcome.member_count)
+        assertEquals(2, outcome.swipes_to_match)
     }
 
     @Test

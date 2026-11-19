@@ -1,5 +1,7 @@
 import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.websocket.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /** Send a typed Message as JSON over the WebSocket. */
 suspend fun DefaultWebSocketServerSession.sendMessage(message: Message) {
@@ -11,7 +13,10 @@ class SessionSocket(
     private val session: Session,
     private val sessionManager: SessionManager,
     private val recommendationEngine: RecommendationEngine,
-    private val restaurantRepository: RestaurantRepository
+    private val restaurantRepository: RestaurantRepository,
+    private val swipeRepository: SwipeRepository,
+    /** Outlives this connection, so a write started just before a disconnect still finishes. */
+    private val backgroundScope: CoroutineScope
 ) {
     private var userId: String? = null
     private var username: String? = null
@@ -145,8 +150,10 @@ class SessionSocket(
 
     suspend fun onSwipe(message: Message.Swipe) {
         val uid = userId ?: return // must join first
+        val deckPosition = session.swipeCountFor(uid)
         val isMatch = session.recordSwipe(uid, message.restaurantId, message.liked)
         println("Swipe recorded: user=$uid restaurant=${message.restaurantId} liked=${message.liked}")
+        saveSwipe(message.restaurantId, message.liked, deckPosition)
 
         if (isMatch) {
             synchronized(session) {
@@ -187,6 +194,19 @@ class SessionSocket(
             wasEnded
         }
         if (alreadyEnded) return
+
+        val outcome = synchronized(session) {
+            session.lastMatchedRestaurantId?.let { restaurantId ->
+                SessionOutcome(
+                    session_id = session.id,
+                    matched_location_id = restaurantId,
+                    accepted = message.accepted,
+                    member_count = session.users.size,
+                    swipes_to_match = session.totalSwipes
+                )
+            }
+        }
+        outcome?.let { inBackground("save match decision") { swipeRepository.insertOutcome(it) } }
 
         if (message.accepted) {
             println("Session ${session.id} accepted by admin; ending session")
@@ -281,6 +301,40 @@ class SessionSocket(
         } catch (e: Exception) {
             val who = synchronized(session) { session.userConnections[participant] } ?: "unjoined socket"
             println("Unable to send to $who in session ${session.id}: ${e.message}")
+        }
+    }
+
+    /**
+     * Saves a swipe in the background so the swipe doesn't wait on the database. It's saved now
+     * rather than at session end because [Session.removeUser] drops a leaving member's swipes.
+     */
+    private fun saveSwipe(restaurantId: String, liked: Boolean, deckPosition: Int) {
+        // Guests have no account to attach history to. TODO(step 2): accountId isn't verified yet.
+        val account = accountId ?: return
+        val served = synchronized(session) {
+            if (session.ended) null else session.scoredDeck.firstOrNull { it.restaurant.id == restaurantId }
+        } ?: return
+        val record = SwipeRecord(
+            account_id = account,
+            location_id = restaurantId,
+            session_id = session.id,
+            liked = liked,
+            deck_position = deckPosition,
+            served_score = served.score,
+            score_breakdown = served.breakdown,
+            engine_version = RecommendationEngine.VERSION
+        )
+        inBackground("save swipe") { swipeRepository.insertSwipe(record) }
+    }
+
+    /** Runs [write] on [backgroundScope]; a failed write is logged and otherwise ignored. */
+    private fun inBackground(what: String, write: suspend () -> Unit) {
+        backgroundScope.launch {
+            try {
+                write()
+            } catch (e: Exception) {
+                println("Unable to $what for session ${session.id}: ${e.message}")
+            }
         }
     }
 

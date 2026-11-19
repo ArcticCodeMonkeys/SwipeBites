@@ -48,6 +48,13 @@ class Session(
     private val matchedRestaurants = mutableSetOf<String>()
     var lastMatchedRestaurantId: String? = null
 
+    // Every swipe recorded in the session. Unlike [swipes], this doesn't drop when a member leaves.
+    var totalSwipes: Int = 0
+        private set
+
+    fun swipeCountFor(userId: String): Int =
+        synchronized(this) { swipes.values.count { userId in it } }
+
     fun remainingDeck(userId: String): List<Restaurant> {
         synchronized(this) {
             return deck.filter { restaurant ->
@@ -60,6 +67,7 @@ class Session(
         synchronized(this) {
             if (ended) return false
             swipes.getOrPut(restaurantId) { mutableMapOf() }[userId] = liked
+            totalSwipes++
 
             if (restaurantId in matchedRestaurants || users.isEmpty()) {
                 return false
