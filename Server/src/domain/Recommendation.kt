@@ -2,16 +2,19 @@
 data class MemberProfile(
     val userId: String,
     val cuisines: Set<CuisineCategory> = emptySet(),
-    val dietaryNeeds: Set<String> = emptySet()
+    val dietaryNeeds: Set<String> = emptySet(),
+    /** Verified Supabase account, for loading this member's swipe history. */
+    val accountId: String? = null
 ) {
     val hasTaste: Boolean get() = cuisines.isNotEmpty()
 
     companion object {
         /** Builds a profile from the raw preference strings stored on a Supabase profile. */
-        fun fromPreferences(userId: String, preferences: Collection<String>) = MemberProfile(
+        fun fromPreferences(userId: String, preferences: Collection<String>, accountId: String? = null) = MemberProfile(
             userId = userId,
             cuisines = CuisineTaxonomy.categoriesFor(preferences),
-            dietaryNeeds = CuisineTaxonomy.dietaryFlagsFor(preferences)
+            dietaryNeeds = CuisineTaxonomy.dietaryFlagsFor(preferences),
+            accountId = accountId
         )
     }
 }

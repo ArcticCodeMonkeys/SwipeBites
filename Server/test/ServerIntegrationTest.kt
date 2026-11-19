@@ -3,7 +3,9 @@ import io.ktor.client.request.*
 import io.ktor.server.application.*
 import io.ktor.server.testing.*
 import io.ktor.websocket.*
+import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeout
 import kotlin.test.*
 
@@ -13,16 +15,25 @@ class FakeRestaurantRepository( private val items: List<Restaurant>) : Restauran
     override suspend fun insertLocations(items: List<Location>) {}
 }
 
-/** Keeps what the server saves, and completes a signal for each kind of write. */
+/** Treats a token as the ID of the account it belongs to, except for two special values. */
+class FakeAccountVerifier : AccountVerifier {
+    override suspend fun verify(accessToken: String?): Verification = when (accessToken) {
+        null, "", "rejected" -> Verification.Rejected
+        "unavailable" -> Verification.Unavailable
+        else -> Verification.Verified(accessToken)
+    }
+}
+
+/** Keeps what the server saves, and signals each write. */
 class RecordingSwipeRepository : SwipeRepository {
     val swipes = mutableListOf<SwipeRecord>()
     val outcomes = mutableListOf<SessionOutcome>()
-    val swipeSaved = CompletableDeferred<Unit>()
+    val swipeSaved = Channel<Unit>(Channel.UNLIMITED)
     val outcomeSaved = CompletableDeferred<Unit>()
 
     override suspend fun insertSwipe(swipe: SwipeRecord) {
         synchronized(this) { swipes += swipe }
-        swipeSaved.complete(Unit)
+        swipeSaved.send(Unit)
     }
 
     override suspend fun insertOutcome(outcome: SessionOutcome) {
@@ -51,7 +62,7 @@ class ServerIntegrationTest {
         block: suspend ApplicationTestBuilder.() -> Unit
     ) = testApplication {
         application {
-            module(FakeRestaurantRepository(sampleDeck), sessionManager, swipeRepository)
+            module(FakeRestaurantRepository(sampleDeck), sessionManager, FakeAccountVerifier(), swipeRepository)
         }
         block()
     }
@@ -92,7 +103,7 @@ class ServerIntegrationTest {
             client.webSocket("/session/${session.id}") {
                 val alice = this
                 // Client 1 joins
-                alice.sendMessage(Message.Join(username = "alice"))
+                alice.sendMessage(Message.Join(username = "alice", accessToken = "account-alice"))
                 assertTrue(alice.receiveMessage() is Message.JoinAccepted)
                 val lobby1 = alice.receiveMessage()
                 assertTrue(lobby1 is Message.LobbyUpdate)
@@ -102,7 +113,7 @@ class ServerIntegrationTest {
                 val client2 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
                 client2.webSocket("/session/${session.id}") {
                     val bob = this
-                    bob.sendMessage(Message.Join(username = "bob"))
+                    bob.sendMessage(Message.Join(username = "bob", accessToken = "account-bob"))
                     assertTrue(bob.receiveMessage() is Message.JoinAccepted)
                     // Bob receives lobby update
                     val bobLobby = bob.receiveMessage()
@@ -153,7 +164,7 @@ class ServerIntegrationTest {
      */
     private fun withMatchedPair(
         swipeRepository: SwipeRepository = NoOpSwipeRepository,
-        aliceAccountId: String? = null,
+        aliceToken: String = "account-alice",
         afterMatch: suspend (alice: ClientWebSocketSession, bob: ClientWebSocketSession) -> Unit
     ) {
         val manager = SessionManager()
@@ -165,13 +176,13 @@ class ServerIntegrationTest {
 
             client1.webSocket("/session/${session.id}") {
                 val alice = this
-                alice.sendMessage(Message.Join(username = "alice", accountId = aliceAccountId))
+                alice.sendMessage(Message.Join(username = "alice", accessToken = aliceToken))
                 assertTrue(alice.receiveMessage() is Message.JoinAccepted)
                 alice.receiveMessage() // lobby
 
                 client2.webSocket("/session/${session.id}") {
                     val bob = this
-                    bob.sendMessage(Message.Join(username = "bob"))
+                    bob.sendMessage(Message.Join(username = "bob", accessToken = "account-bob"))
                     assertTrue(bob.receiveMessage() is Message.JoinAccepted)
                     bob.receiveMessage() // lobby
                     alice.receiveMessage() // lobby
@@ -200,21 +211,20 @@ class ServerIntegrationTest {
     }
 
     @Test
-    fun `swipes from signed-in members and the match decision are saved`() {
+    fun `swipes and the match decision are saved under each member's verified account`() {
         val saved = RecordingSwipeRepository()
-        withMatchedPair(saved, aliceAccountId = "account-a") { alice, bob ->
+        withMatchedPair(saved) { alice, bob ->
             alice.sendMessage(Message.MatchDecision(accepted = true))
             assertTrue(alice.receiveMessage() is Message.SessionEnded)
             assertTrue(bob.receiveMessage() is Message.SessionEnded)
             withTimeout(5_000) {
-                saved.swipeSaved.await()
+                repeat(2) { saved.swipeSaved.receive() }
                 saved.outcomeSaved.await()
             }
         }
 
-        // Bob joined without an account, so only Alice's swipe is saved
-        val swipe = saved.swipes.single()
-        assertEquals("account-a", swipe.account_id)
+        assertEquals(setOf("account-alice", "account-bob"), saved.swipes.map { it.account_id }.toSet())
+        val swipe = saved.swipes.first { it.account_id == "account-alice" }
         assertEquals("r1", swipe.location_id)
         assertTrue(swipe.liked)
         assertEquals(0, swipe.deck_position)
@@ -238,12 +248,12 @@ class ServerIntegrationTest {
             val secondClient = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
 
             firstClient.webSocket("/session/${session.id}") {
-                sendMessage(Message.Join(username = "alice", accountId = "account-1"))
+                sendMessage(Message.Join(username = "alice", accessToken = "account-1"))
                 assertTrue(receiveMessage() is Message.JoinAccepted)
                 assertTrue(receiveMessage() is Message.LobbyUpdate)
 
                 secondClient.webSocket("/session/${session.id}") {
-                    sendMessage(Message.Join(username = "alice", accountId = "account-1"))
+                    sendMessage(Message.Join(username = "alice", accessToken = "account-1"))
                     assertTrue(receiveMessage() is Message.JoinAccepted)
                     assertTrue(receiveMessage() is Message.LobbyUpdate)
                 }
@@ -270,11 +280,13 @@ class ServerIntegrationTest {
             val client = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
 
             client.webSocket("/session/${existingSession.id}") {
-                sendMessage(Message.Join(username = "alice", accountId = "account-2"))
+                sendMessage(Message.Join(username = "alice", accessToken = "account-2"))
                 assertTrue(receiveMessage() is Message.JoinAccepted)
                 assertTrue(receiveMessage() is Message.LobbyUpdate)
 
-                val response = client.post("/session?accountId=account-2")
+                val response = client.post("/session") {
+                    header(HttpHeaders.Authorization, "Bearer account-2")
+                }
                 assertEquals(201, response.status.value)
                 assertEquals(Message.AccountSessionReplaced, receiveMessage())
                 assertTrue(incoming.receiveCatching().isClosed)
@@ -302,6 +314,96 @@ class ServerIntegrationTest {
         // Nothing should be sent; prove it by having alice reject and seeing that arrive first
         alice.sendMessage(Message.MatchDecision(accepted = false))
         assertTrue(bob.receiveMessage() is Message.SessionContinued)
+    }
+
+    // ── Sign-in verification ────────────────────────────────
+
+    @Test
+    fun `join with a rejected token is told to refresh and is not added`() {
+        val manager = SessionManager()
+        val session = manager.createSession()
+
+        testApp(manager) {
+            val client = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+            client.webSocket("/session/${session.id}") {
+                sendMessage(Message.Join(username = "mallory", accessToken = "rejected"))
+                assertEquals(Message.AuthRejected, receiveMessage())
+                assertTrue(incoming.receiveCatching().isClosed)
+            }
+            assertTrue(manager.listUsers(session).isEmpty())
+        }
+    }
+
+    @Test
+    fun `join without a token is rejected`() {
+        val manager = SessionManager()
+        val session = manager.createSession()
+
+        testApp(manager) {
+            val client = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+            client.webSocket("/session/${session.id}") {
+                sendMessage(Message.Join(username = "alice"))
+                assertEquals(Message.AuthRejected, receiveMessage())
+                assertTrue(incoming.receiveCatching().isClosed)
+            }
+        }
+    }
+
+    @Test
+    fun `join is refused when the token can't be checked`() {
+        val manager = SessionManager()
+        val session = manager.createSession()
+
+        testApp(manager) {
+            val client = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+            client.webSocket("/session/${session.id}") {
+                sendMessage(Message.Join(username = "alice", accessToken = "unavailable"))
+                assertTrue(receiveMessage() is Message.Error)
+                assertTrue(incoming.receiveCatching().isClosed)
+            }
+            assertTrue(manager.listUsers(session).isEmpty())
+        }
+    }
+
+    @Test
+    fun `creating a session needs a verified token`() {
+        testApp(SessionManager()) {
+            assertEquals(401, client.post("/session").status.value)
+            assertEquals(
+                401,
+                client.post("/session") { header(HttpHeaders.Authorization, "Bearer rejected") }.status.value
+            )
+            assertEquals(
+                503,
+                client.post("/session") { header(HttpHeaders.Authorization, "Bearer unavailable") }.status.value
+            )
+        }
+    }
+
+    @Test
+    fun `an account ID in the query string can no longer replace someone's websocket`() {
+        val manager = SessionManager()
+        val existingSession = manager.createSession()
+
+        testApp(manager) {
+            val client = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+
+            client.webSocket("/session/${existingSession.id}") {
+                sendMessage(Message.Join(username = "alice", accessToken = "account-victim"))
+                assertTrue(receiveMessage() is Message.JoinAccepted)
+                assertTrue(receiveMessage() is Message.LobbyUpdate)
+
+                // The old way to kick someone: name their account in the query string
+                val response = client.post("/session?accountId=account-victim") {
+                    header(HttpHeaders.Authorization, "Bearer account-attacker")
+                }
+                assertEquals(201, response.status.value)
+
+                // Alice is still connected: a swipe-free start still reaches her
+                sendMessage(Message.StartSession)
+                assertTrue(receiveMessage() is Message.SessionStarted)
+            }
+        }
     }
 
     // ── Invalid session ID ──────────────────────────────────
@@ -333,13 +435,13 @@ class ServerIntegrationTest {
 
             client1.webSocket("/session/${session.id}") {
                 val alice = this
-                alice.sendMessage(Message.Join(username = "alice"))
+                alice.sendMessage(Message.Join(username = "alice", accessToken = "account-alice"))
                 assertTrue(alice.receiveMessage() is Message.JoinAccepted)
                 alice.receiveMessage() // lobby update
 
                 client2.webSocket("/session/${session.id}") {
                     val bob = this
-                    bob.sendMessage(Message.Join(username = "bob"))
+                    bob.sendMessage(Message.Join(username = "bob", accessToken = "account-bob"))
                     assertTrue(bob.receiveMessage() is Message.JoinAccepted)
                     bob.receiveMessage() // bob's lobby update
                     alice.receiveMessage() // alice's updated lobby
@@ -377,13 +479,13 @@ class ServerIntegrationTest {
 
             client1.webSocket("/session/${session.id}") {
                 val alice = this
-                alice.sendMessage(Message.Join(username = "alice", preferences = listOf("Sushi")))
+                alice.sendMessage(Message.Join(username = "alice", accessToken = "account-alice", preferences = listOf("Sushi")))
                 assertTrue(alice.receiveMessage() is Message.JoinAccepted)
                 alice.receiveMessage() // lobby
 
                 client2.webSocket("/session/${session.id}") {
                     val bob = this
-                    bob.sendMessage(Message.Join(username = "bob"))
+                    bob.sendMessage(Message.Join(username = "bob", accessToken = "account-bob"))
                     assertTrue(bob.receiveMessage() is Message.JoinAccepted)
                     bob.receiveMessage() // lobby
                     alice.receiveMessage() // lobby
@@ -420,7 +522,7 @@ class ServerIntegrationTest {
         testApp(manager) {
             val client = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
             client.webSocket("/session/${session.id}") {
-                sendMessage(Message.Join(username = ""))
+                sendMessage(Message.Join(username = "", accessToken = "account-blank"))
                 val error = receiveMessage()
                 assertTrue(error is Message.Error)
                 assertEquals("Username is required to join the session", error.reason)

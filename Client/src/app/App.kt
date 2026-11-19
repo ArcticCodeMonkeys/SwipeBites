@@ -171,12 +171,29 @@ fun App() {
 
     val scope = rememberCoroutineScope()
     val client = remember {
-        NetworkClient(configuredServerEndpoint(Secrets.serverUrl))
+        NetworkClient(configuredServerEndpoint(Secrets.serverUrl)) { refresh -> accessToken(refresh) }
     }
     val locationProvider = remember { LocationProvider() }
     val swipeViewModel = remember { SwipeViewModel() }
     val currentProfile = profile
     val uriHandler = LocalUriHandler.current
+
+    /** The server rejected this device's sign-in even after a refresh, so send the user back to sign in. */
+    fun requireSignIn() {
+        isConnecting = false
+        scope.launch {
+            try {
+                signOut()
+            } catch (e: Exception) {
+                println("Unable to sign out after the sign-in was rejected: ${e.message}")
+            }
+            profile = null
+            userProfile = null
+            sessionId = ""
+            screenState = ScreenState.Login
+            status = "Your sign-in expired. Please sign in again."
+        }
+    }
 
     fun enterConnectedSession() {
         isConnecting = false
@@ -376,7 +393,8 @@ fun App() {
                                     onFailure = {
                                         isConnecting = false
                                         status = "Unable to start a session. Please try again."
-                                    }
+                                    },
+                                    onSignInRequired = ::requireSignIn
                                 )
                             },
                             onJoin = {
@@ -401,7 +419,8 @@ fun App() {
                                         onFailure = {
                                             isConnecting = false
                                             status = "Unable to join the session. Please try again."
-                                        }
+                                        },
+                                        onSignInRequired = ::requireSignIn
                                     )
                                 }
                             }
@@ -794,7 +813,8 @@ private fun connectToSession(
     scope: kotlinx.coroutines.CoroutineScope,
     onAttempt: (Int) -> Unit,
     onSuccess: (String) -> Unit,
-    onFailure: () -> Unit
+    onFailure: () -> Unit,
+    onSignInRequired: () -> Unit
 ) {
     scope.launch {
         val username = profile.username
@@ -817,7 +837,7 @@ private fun connectToSession(
                 client.disconnect()
                 val connectedSessionId = withTimeout(CONNECTION_TIMEOUT_MS) {
                     val targetSessionId = if (create) {
-                        client.createSession(accountId = profile.id)
+                        client.createSession()
                     } else {
                         sessionId.trim()
                     }
@@ -826,13 +846,17 @@ private fun connectToSession(
                         username = username.trim(),
                         latitude = location?.latitude,
                         longitude = location?.longitude,
-                        accountId = profile.id,
                         // The server splits cuisines from dietary needs, so send both lists together
                         preferences = profile.preferences.orEmpty() + profile.dietary_restrictions.orEmpty()
                     )
                     targetSessionId
                 }
                 onSuccess(connectedSessionId)
+                return@launch
+            } catch (_: SignInRequiredException) {
+                // Retrying won't help: the token was refused even after a refresh
+                client.disconnect()
+                onSignInRequired()
                 return@launch
             } catch (e: Exception) {
                 println("Client connection attempt $attempt failed: ${e.message}")
@@ -934,6 +958,7 @@ private fun startMessageReceiver(
                     )
                     is Message.Join,
                     is Message.JoinAccepted,
+                    is Message.AuthRejected,
                     is Message.UpdateFilters,
                     is Message.Swipe,
                     is Message.StartSession,

@@ -53,6 +53,22 @@ suspend fun signOut() {
     supabase.auth.signOut()
 }
 
+/**
+ * The signed-in user's access token for the SwipeBites server, or null when signed out.
+ * With [refresh], the session is refreshed first, for when the server rejected the current token.
+ */
+suspend fun accessToken(refresh: Boolean = false): String? {
+    if (refresh) {
+        try {
+            supabase.auth.refreshCurrentSession()
+        } catch (e: Exception) {
+            println("Unable to refresh the sign-in session: ${e.message}")
+            return null
+        }
+    }
+    return supabase.auth.currentAccessTokenOrNull()
+}
+
 suspend fun loadCurrentProfile(): Profile {
     val user = supabase.auth.currentUserOrNull()
         ?: error("User is not logged in")

@@ -15,6 +15,7 @@ class SessionSocket(
     private val recommendationEngine: RecommendationEngine,
     private val restaurantRepository: RestaurantRepository,
     private val swipeRepository: SwipeRepository,
+    private val accountVerifier: AccountVerifier,
     /** Outlives this connection, so a write started just before a disconnect still finishes. */
     private val backgroundScope: CoroutineScope
 ) {
@@ -37,9 +38,25 @@ class SessionSocket(
             return
         }
 
+        val verifiedAccountId = when (val verification = accountVerifier.verify(message.accessToken)) {
+            is Verification.Verified -> verification.accountId
+            Verification.Rejected -> {
+                println("Rejected join to session ${session.id}: access token missing or invalid")
+                connection.sendMessage(Message.AuthRejected)
+                connection.close()
+                return
+            }
+            Verification.Unavailable -> {
+                // Only signed-in users may use the app, so an unchecked token doesn't get in either
+                connection.sendMessage(Message.Error("Couldn't verify your sign-in. Try again in a moment."))
+                connection.close()
+                return
+            }
+        }
+
         username = message.username
-        accountId = message.accountId?.trim()?.takeIf { it.isNotEmpty() }
-        accountId?.let { id ->
+        accountId = verifiedAccountId
+        verifiedAccountId.let { id ->
             sessionManager.replaceActiveAccountConnection(id, connection)?.let { previous ->
                 try {
                     previous.sendMessage(Message.AccountSessionReplaced)
@@ -59,7 +76,8 @@ class SessionSocket(
             username = message.username,
             latitude = message.latitude,
             longitude = message.longitude,
-            preferences = message.preferences
+            preferences = message.preferences,
+            accountId = verifiedAccountId
         )
         userId = joinedUserId
         synchronized(session) {
@@ -107,7 +125,7 @@ class SessionSocket(
                 if (filters.glutenFree) add("gluten-free")
             }
             val members = synchronized(session) {
-                session.users.values.map { MemberProfile.fromPreferences(it.id, it.preferences) }
+                session.users.values.map { MemberProfile.fromPreferences(it.id, it.preferences, it.accountId) }
             }
             recommendationEngine.recommend(
                 restaurants,
@@ -309,7 +327,6 @@ class SessionSocket(
      * rather than at session end because [Session.removeUser] drops a leaving member's swipes.
      */
     private fun saveSwipe(restaurantId: String, liked: Boolean, deckPosition: Int) {
-        // Guests have no account to attach history to. TODO(step 2): accountId isn't verified yet.
         val account = accountId ?: return
         val served = synchronized(session) {
             if (session.ended) null else session.scoredDeck.firstOrNull { it.restaurant.id == restaurantId }
