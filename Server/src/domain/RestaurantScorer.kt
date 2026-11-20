@@ -12,9 +12,12 @@ import kotlin.math.sqrt
  *  - taste    — the member's [TasteVector] affinity for the restaurant's cuisines (profile picks
  *               blended with past swipes)
  *  - dietary  — share of the member's profile dietary needs the restaurant meets
+ *  - cf       — collaborative filtering, in [-1, 1]: how the member swiped restaurants that the
+ *               same people liked alongside this one (see [ItemSimilarity.predict])
  *
- * Taste only counts for members with profile picks or swipe history, and dietary only for members
- * with dietary needs on their profile; otherwise their weight is dropped and the remaining weights
+ * Taste only counts for members with profile picks or swipe history, dietary only for members
+ * with dietary needs on their profile, and cf only for members with enough swipes on the
+ * restaurant's neighbours; otherwise their weight is dropped and the remaining weights
  * are renormalized.
  *
  * Group score = mean(member scores) − [disagreementPenalty] × stddev(member scores), so a place
@@ -34,13 +37,18 @@ class RestaurantScorer(
         const val WEIGHT_PRICE = 0.05
         const val WEIGHT_TASTE = 0.30
         const val WEIGHT_DIETARY = 0.10
+        const val WEIGHT_CF = 0.20
         const val DIETARY_VIOLATION_PENALTY = 1.0
 
         private const val RATING_FLOOR = 2.5
         private const val RATING_CEILING = 5.0
     }
 
-    fun score(candidates: List<CandidateGenerator.Candidate>, members: List<MemberProfile>): List<ScoredRestaurant> {
+    fun score(
+        candidates: List<CandidateGenerator.Candidate>,
+        members: List<MemberProfile>,
+        similarity: ItemSimilarity = ItemSimilarity.EMPTY
+    ): List<ScoredRestaurant> {
         if (candidates.isEmpty()) return emptyList()
 
         // With no member info, score for a single anonymous member using only shared features.
@@ -60,6 +68,10 @@ class RestaurantScorer(
             val tastes = scoringMembers.map { member ->
                 if (member.hasTaste) member.taste.affinity(categories) else null
             }
+            val cfs = scoringMembers.map { member ->
+                if (member.items.isEmpty()) null
+                else similarity.predict(restaurant.id, member.items, TasteModel.likeRate(member.history))
+            }
             val dietaryFits = scoringMembers.map { member ->
                 member.dietaryNeeds.takeIf { it.isNotEmpty() }
                     ?.let { needs -> needs.count { it in flags }.toDouble() / needs.size }
@@ -71,7 +83,8 @@ class RestaurantScorer(
                     WEIGHT_DISTANCE to distance,
                     WEIGHT_PRICE to price,
                     WEIGHT_TASTE to tastes[i],
-                    WEIGHT_DIETARY to dietaryFits[i]
+                    WEIGHT_DIETARY to dietaryFits[i],
+                    WEIGHT_CF to cfs[i]
                 )
             }
             val mean = memberScores.average()
@@ -82,6 +95,7 @@ class RestaurantScorer(
 
             val tasteValues = tastes.filterNotNull()
             val dietaryValues = dietaryFits.filterNotNull()
+            val cfValues = cfs.filterNotNull()
             ScoredRestaurant(
                 restaurant = restaurant,
                 distanceKm = distanceKm,
@@ -93,6 +107,7 @@ class RestaurantScorer(
                     put("price", price)
                     if (tasteValues.isNotEmpty()) put("taste", tasteValues.average())
                     if (dietaryValues.isNotEmpty()) put("dietary", dietaryValues.average())
+                    if (cfValues.isNotEmpty()) put("cf", cfValues.average())
                     put("disagreement", spread)
                     if (missingDietary.isNotEmpty()) put("dietaryViolation", violation)
                 },

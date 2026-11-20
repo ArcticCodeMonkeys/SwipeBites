@@ -2,7 +2,7 @@
 
 ## Overview
 
-The engine builds one shared, ranked deck per swiping session and keeps re-ranking it while the group swipes. It is **content-based**: it combines restaurant metadata (rating, distance, price, cuisine, dietary flags) with each member's taste (profile picks blended with their stored swipe history) and the session's swipes so far. Collaborative filtering is planned; see [Roadmap: learning from stored swipes](#roadmap-learning-from-stored-swipes).
+The engine builds one shared, ranked deck per swiping session and keeps re-ranking it while the group swipes. It is **content-based**: it combines restaurant metadata (rating, distance, price, cuisine, dietary flags) with each member's taste (profile picks blended with their stored swipe history) and the session's swipes so far. Members with enough history also get an item-item collaborative-filtering score; see [Collaborative filtering](#collaborative-filtering).
 
 ```
 locations table ─┐
@@ -25,6 +25,8 @@ Code lives in `Server/src/domain/`:
 | Cuisine mapping | `CuisineCategory`, `CuisineTaxonomy` | `CuisineTaxonomy.kt` |
 | Taste update rule | `TasteModel`, `TasteVector`, `TasteHistory` | `TasteModel.kt` |
 | Loading and saving taste | `TasteStore` | `Server/src/data/TasteStore.kt` |
+| Collaborative filtering | `ItemSimilarity` | `CollaborativeFiltering.kt` |
+| Rebuilding the CF table | `SimilarityJob` | `Server/src/app/SimilarityJob.kt` |
 | Inputs/outputs | `DeckRequest`, `MemberProfile`, `ScoredRestaurant` | `Recommendation.kt` |
 
 ## Inputs
@@ -69,8 +71,9 @@ Each member gets a score in [0, 1] for each candidate. It is a weighted average 
 | price | 0.05 | `1 − (rank − 1) / 3`; cheaper is slightly better. Most of the catalog is `$`/`$$`. |
 | taste | 0.30 | The member's affinity for the restaurant's cuisines, in **[−1, 1]**: Σ v_c / √m over its m cuisines (see [Taste](#taste)). With profile picks only, this equals the old cosine similarity. It can go negative, so a cuisine someone keeps rejecting pulls the score down. |
 | dietary | 0.10 | Fraction of the member's profile dietary needs the restaurant meets |
+| cf | 0.20 | Collaborative filtering, in [−1, 1]: how the member swiped the restaurants people liked alongside this one. Only for members with 30+ swipes who have swiped some of its neighbours. |
 
-`taste` only counts for members with profile picks or swipe history, and `dietary` for members with dietary needs. Otherwise those weights are dropped and the rest are renormalized, so a user with no preferences gets quality, distance and price.
+`taste` only counts for members with profile picks or swipe history, `dietary` for members with dietary needs, and `cf` for members with enough history. Otherwise those weights are dropped and the rest are renormalized, so a user with no preferences gets quality, distance and price.
 
 **Group score** = `mean(member scores) − 0.5 × stddev(member scores)`. A place everyone likes beats one that only some members love.
 
@@ -121,6 +124,19 @@ v_c = ( P_c · K  +  2 · (likes_c − p · n_c) ) / (n_c + K),   clamped to [�
 
 `user_taste.vector` stores the decayed totals (not the final values) with their timestamp, so profile picks are blended in at score time and decay continues from where it left off. Changing the rule means bumping `TasteModel.FORMULA_VERSION`; each account is then rebuilt from its last 500 swipes when it next joins.
 
+## Collaborative filtering
+
+`SimilarityJob` rebuilds an item-item table from every stored swipe when the server starts and every 6 hours after that. Sessions use whichever table is current when they start.
+
+- **Input:** for each account and restaurant, the share of that account's swipes on it that were likes (its 200 most recent restaurants).
+- **Centering:** each value becomes `r = likeShare − p`, using the account's smoothed like rate, as in the taste rule. People who like everything have r near 0, so they barely move the table.
+- **Similarity:** `Σ r_ui · r_uj / (√(Σ r_ui² · Σ r_uj²) + 1)` over the users who swiped both, with at least 3 of them. Plain cosine ignores how large the r values are, so a pair rated only by people who like everything would still score 1.0. The `+ 1` keeps weak evidence weak; for a typical user it shrinks like `n / (n + 4)`.
+- **Neighbours:** the top 20 positive similarities per restaurant.
+- **Prediction:** the similarity-weighted average of the member's centered swipes on the restaurant's neighbours, doubled (as in taste) and clamped to [−1, 1]. Null if they haven't swiped any neighbours.
+- **Threshold:** a member's per-restaurant history is only loaded once their `user_taste.swipe_count` reaches 30 (`ItemSimilarity.MIN_MEMBER_SWIPES`). Below that, `cf` is dropped and the other weights renormalized, so profile picks (through `taste`) dominate for new users.
+
+CF is a scoring feature, not a second candidate source: with about 441 restaurants, every eligible one is already scored. It isn't in the offline simulation, whose users only have cuisine-level tastes, so CF couldn't find anything that `taste` doesn't already. Its value depends on real users agreeing on specific restaurants.
+
 ## Offline evaluation
 
 There is a simulation against the 441-restaurant KW catalog:
@@ -166,7 +182,7 @@ The engine consumes `Restaurant` objects mapped from the Supabase `locations` ta
 
 ## Roadmap: learning from stored swipes
 
-*Agreed November 2026. Built so far: swipe logging, verified accounts and the taste rule (items 2–4 in the plan below; restaurants key on `locations.id` rather than a `place_id`). The rule that answers the open questions is described in [Taste](#taste).*
+*Agreed November 2026. Built so far: swipe logging, verified accounts, the taste rule and collaborative filtering (items 2–5 in the plan below; restaurants key on `locations.id` rather than a `place_id`). The rule that answers the open questions is described in [Taste](#taste).*
 
 The four stages stay. What changes is around them: what we record, how restaurants and users are identified, and a periodic batch job that turns the records into features.
 

@@ -47,6 +47,17 @@ class TasteStore(
         )
     }
 
+    /**
+     * restaurantId → share of the account's recent swipes on it that were likes, for the `cf`
+     * feature. Empty below [ItemSimilarity.MIN_MEMBER_SWIPES], so newer members skip the query.
+     */
+    suspend fun loadItems(taste: UserTaste): Map<String, Double> {
+        if (taste.swipe_count < ItemSimilarity.MIN_MEMBER_SWIPES) return emptyMap()
+        return swipeRepository.loadRecentSwipes(taste.account_id, REBUILD_SWIPES)
+            .groupBy { it.location_id }
+            .mapValues { (_, swipes) -> swipes.count { it.liked }.toDouble() / swipes.size }
+    }
+
     private suspend fun rebuild(accountId: String, now: Long): UserTaste {
         val swipes = swipeRepository.loadRecentSwipes(accountId, REBUILD_SWIPES)
         val categoriesById = if (swipes.isEmpty()) {

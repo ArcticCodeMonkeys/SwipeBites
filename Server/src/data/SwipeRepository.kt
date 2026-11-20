@@ -11,6 +11,9 @@ interface SwipeRepository {
 
     /** The account's most recent swipes, newest first. */
     suspend fun loadRecentSwipes(accountId: String, limit: Int): List<StoredSwipe>
+
+    /** Every stored swipe, newest first, for building [ItemSimilarity]. */
+    suspend fun loadAllSwipes(): List<AccountSwipe>
     suspend fun loadTaste(accountId: String): UserTaste?
     suspend fun saveTaste(taste: UserTaste)
 }
@@ -45,6 +48,13 @@ data class StoredSwipe(
 )
 
 @Serializable
+data class AccountSwipe(
+    val account_id: String,
+    val location_id: String,
+    val liked: Boolean
+)
+
+@Serializable
 data class UserTaste(
     val account_id: String,
     val vector: TasteHistory,
@@ -53,6 +63,8 @@ data class UserTaste(
     val formula_version: Int,
     val updated_at: String
 )
+
+private const val PAGE_SIZE = 1000
 
 /** Needs a client built with the service-role key: the tables have no RLS policies. */
 class SupabaseSwipeRepository(private val supabase: SupabaseClient) : SwipeRepository {
@@ -71,6 +83,19 @@ class SupabaseSwipeRepository(private val supabase: SupabaseClient) : SwipeRepos
             limit(limit.toLong())
         }.decodeList<StoredSwipe>()
 
+    override suspend fun loadAllSwipes(): List<AccountSwipe> {
+        val all = mutableListOf<AccountSwipe>()
+        while (true) {
+            // PostgREST returns at most 1000 rows per request, so read in pages
+            val page = supabase.from("swipes").select(Columns.list("account_id", "location_id", "liked")) {
+                order("id", Order.DESCENDING)
+                range(all.size.toLong(), all.size + PAGE_SIZE - 1L)
+            }.decodeList<AccountSwipe>()
+            all += page
+            if (page.size < PAGE_SIZE) return all
+        }
+    }
+
     override suspend fun loadTaste(accountId: String): UserTaste? =
         supabase.from("user_taste").select {
             filter { eq("account_id", accountId) }
@@ -86,6 +111,7 @@ object NoOpSwipeRepository : SwipeRepository {
     override suspend fun insertSwipe(swipe: SwipeRecord) {}
     override suspend fun insertOutcome(outcome: SessionOutcome) {}
     override suspend fun loadRecentSwipes(accountId: String, limit: Int) = emptyList<StoredSwipe>()
+    override suspend fun loadAllSwipes() = emptyList<AccountSwipe>()
     override suspend fun loadTaste(accountId: String): UserTaste? = null
     override suspend fun saveTaste(taste: UserTaste) {}
 }

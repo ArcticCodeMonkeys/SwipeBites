@@ -10,6 +10,8 @@ class Session(
     val userFilters = mutableMapOf<String, FilterCriteria>()
     // Each member's taste history as loaded when they joined; frozen for this session's deck
     val tasteHistories = mutableMapOf<String, TasteHistory>()
+    // Each member's recent swipes by restaurant (like share), for collaborative filtering
+    val itemHistories = mutableMapOf<String, Map<String, Double>>()
     var adminUserId: String? = null
     var started: Boolean = false
     var ended: Boolean = false
@@ -108,6 +110,7 @@ class Session(
             users.remove(userId)
             userFilters.remove(userId)
             tasteHistories.remove(userId)
+            itemHistories.remove(userId)
             swipes.values.forEach { it.remove(userId) }
             if (adminUserId == userId) {
                 adminUserId = users.keys.firstOrNull()

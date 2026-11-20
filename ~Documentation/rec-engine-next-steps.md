@@ -53,9 +53,11 @@ The rule is in `recommendation-engine.md` under "Taste", with simulation results
 - [ ] Show "cuisines we think you like" (`TasteVector.confidentLikes()`) on the profile page. Needs an endpoint and UI (Bright).
 - [ ] Known gap: if someone rejoins before their previous commit lands, that session's increment is lost from `user_taste` (raw swipes are kept; a formula bump rebuilds it).
 
-### 5. Collaborative filtering (Savit designs it; Claude can do the plumbing)
-- [ ] A batch job on server start plus a timer coroutine every N hours: build an item-item similarity table (top ~20 neighbours per restaurant) from `swipes`.
-- [ ] Add a `cf` feature to `RestaurantScorer`: average similarity to the member's recent likes. Null without history (dropped and renormalized like `taste`).
+### 5. Collaborative filtering — done 2026-11-19
+Described in `recommendation-engine.md` under "Collaborative filtering".
+- [x] `SimilarityJob`: on server start and every 6 hours, builds the item-item table (top 20 neighbours) from all `swipes`, read in pages of 1,000.
+- [x] `cf` feature in `RestaurantScorer` (weight 0.20, in [−1, 1]), for members with 30+ swipes; null otherwise.
+- [ ] Not validated offline (the simulation has no restaurant-level tastes). Revisit the weight once there are real users with 30+ swipes.
 
 ### 6. History rules in candidate generation
 - [ ] Add soft rules to `CandidateGenerator.softFilters`: the group matched here recently; a member rejected this place in several sessions. Each gets a relaxation cost.

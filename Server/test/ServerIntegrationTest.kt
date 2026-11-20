@@ -45,6 +45,8 @@ class RecordingSwipeRepository : SwipeRepository {
 
     override suspend fun loadRecentSwipes(accountId: String, limit: Int) = emptyList<StoredSwipe>()
 
+    override suspend fun loadAllSwipes() = emptyList<AccountSwipe>()
+
     override suspend fun loadTaste(accountId: String): UserTaste? = synchronized(this) { tastes[accountId] }
 
     override suspend fun saveTaste(taste: UserTaste) {

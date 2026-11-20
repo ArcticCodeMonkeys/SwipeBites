@@ -26,7 +26,7 @@ class RecommendationEngine(
         if (relaxation != null) {
             println("Recommendation: only a few restaurants matched the filters; $relaxation (${candidates.size} candidates)")
         }
-        val scored = scorer.score(candidates, request.members)
+        val scored = scorer.score(candidates, request.members, request.similarity)
         return reranker.rerank(scored)
     }
 

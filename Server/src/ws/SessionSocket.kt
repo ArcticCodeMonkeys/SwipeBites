@@ -20,6 +20,8 @@ class SessionSocket(
     private val swipeRepository: SwipeRepository,
     private val accountVerifier: AccountVerifier,
     private val tasteStore: TasteStore,
+    /** The current collaborative-filtering table (rebuilt in the background). */
+    private val similarity: () -> ItemSimilarity,
     /** Outlives this connection, so a write started just before a disconnect still finishes. */
     private val backgroundScope: CoroutineScope
 ) {
@@ -63,6 +65,7 @@ class SessionSocket(
         username = message.username
         accountId = verifiedAccountId
         servedTaste = loadTaste(verifiedAccountId)
+        val items = servedTaste?.let { loadItems(it) }.orEmpty()
         verifiedAccountId.let { id ->
             sessionManager.replaceActiveAccountConnection(id, connection)?.let { previous ->
                 try {
@@ -90,6 +93,7 @@ class SessionSocket(
         synchronized(session) {
             session.userConnections[connection] = joinedUserId
             servedTaste?.let { session.tasteHistories[joinedUserId] = it.vector }
+            session.itemHistories[joinedUserId] = items
         }
         connection.sendMessage(Message.JoinAccepted)
         println(
@@ -138,7 +142,8 @@ class SessionSocket(
                         user.id,
                         user.preferences,
                         user.accountId,
-                        session.tasteHistories[user.id] ?: TasteHistory()
+                        session.tasteHistories[user.id] ?: TasteHistory(),
+                        session.itemHistories[user.id].orEmpty()
                     )
                 }
             }
@@ -151,7 +156,8 @@ class SessionSocket(
                     maxPriceLevel = filters.maxPriceLevel,
                     maxDistanceKm = filters.maxDistanceKm.toDouble(),
                     minimumRating = filters.minimumRating,
-                    members = members
+                    members = members,
+                    similarity = similarity()
                 )
             )
         } catch (e: Exception) {
@@ -371,6 +377,15 @@ class SessionSocket(
         } catch (e: Exception) {
             println("Unable to load taste for $account: ${e.message}")
             null
+        }
+
+    /** Per-restaurant history for CF; like [loadTaste], a failure just leaves CF off. */
+    private suspend fun loadItems(taste: UserTaste): Map<String, Double> =
+        try {
+            withTimeoutOrNull(TASTE_LOAD_TIMEOUT_MS) { tasteStore.loadItems(taste) }.orEmpty()
+        } catch (e: Exception) {
+            println("Unable to load swipe history for ${taste.account_id}: ${e.message}")
+            emptyMap()
         }
 
     private fun saveTaste(memberId: String) {

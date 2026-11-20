@@ -15,6 +15,7 @@ import io.github.jan.supabase.postgrest.Postgrest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
 import java.io.File
+import kotlinx.coroutines.launch
 
 private val lenientJson = Json { ignoreUnknownKeys = true }
 
@@ -27,6 +28,8 @@ fun Application.module(
     install(WebSockets)
     val recommendationEngine = RecommendationEngine()
     val tasteStore = TasteStore(swipeRepository, restaurantRepository)
+    val similarityJob = SimilarityJob(swipeRepository)
+    launch { similarityJob.runForever() }
 
     routing {
 
@@ -121,6 +124,7 @@ fun Application.module(
                 swipeRepository,
                 accountVerifier,
                 tasteStore,
+                similarity = { similarityJob.current },
                 backgroundScope = this@module
             )
 

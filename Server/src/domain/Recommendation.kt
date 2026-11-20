@@ -7,7 +7,9 @@ data class MemberProfile(
     /** Verified Supabase account, for loading this member's swipe history. */
     val accountId: String? = null,
     /** Past swipes, already decayed to now. */
-    val history: TasteHistory = TasteHistory()
+    val history: TasteHistory = TasteHistory(),
+    /** restaurantId → share of recent swipes on it that were likes; empty below the CF threshold. */
+    val items: Map<String, Double> = emptyMap()
 ) {
     /** Profile picks blended with what past swipes taught us. */
     val taste: TasteVector = TasteVector(cuisines, history)
@@ -20,13 +22,15 @@ data class MemberProfile(
             userId: String,
             preferences: Collection<String>,
             accountId: String? = null,
-            history: TasteHistory = TasteHistory()
+            history: TasteHistory = TasteHistory(),
+            items: Map<String, Double> = emptyMap()
         ) = MemberProfile(
             userId = userId,
             cuisines = CuisineTaxonomy.categoriesFor(preferences),
             dietaryNeeds = CuisineTaxonomy.dietaryFlagsFor(preferences),
             accountId = accountId,
-            history = history
+            history = history,
+            items = items
         )
     }
 }
@@ -43,7 +47,9 @@ data class DeckRequest(
     val maxDistanceKm: Double = Double.POSITIVE_INFINITY,
     /** Soft limit: dropped if too few restaurants survive. */
     val minimumRating: Float = 0f,
-    val members: List<MemberProfile> = emptyList()
+    val members: List<MemberProfile> = emptyList(),
+    /** Collaborative-filtering table at the time the deck is built. */
+    val similarity: ItemSimilarity = ItemSimilarity.EMPTY
 )
 
 /** A restaurant plus how the engine scored it, kept so the deck can be re-ranked and explained. */
