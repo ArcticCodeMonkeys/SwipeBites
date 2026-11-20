@@ -22,6 +22,10 @@ def norm_key(name: str, address: str) -> tuple[str, str]:
     return ((name or "").strip().lower(), (address or "").strip().lower())
 
 
+def has_valid_hours(hours) -> bool:
+    return isinstance(hours, list) and any(isinstance(h, str) and h.strip() for h in hours)
+
+
 def fetch_existing_locations(supabase_url: str, service_key: str) -> list[dict]:
     endpoint = f"{supabase_url.rstrip('/')}/rest/v1/locations?select=id,name,address&limit=2000"
     headers = {
@@ -73,7 +77,12 @@ def main():
     with open(json_path, "r", encoding="utf-8") as f:
         restaurants = json.load(f)
 
+    valid_restaurants = [r for r in restaurants if has_valid_hours(r.get("hours_of_operation"))]
+    skipped_missing_hours = len(restaurants) - len(valid_restaurants)
+
     print(f"Loaded {len(restaurants)} restaurants from {json_path}")
+    if skipped_missing_hours:
+        print(f"[!] Skipping {skipped_missing_hours} restaurants missing hours_of_operation.")
     print(f"Connecting to Supabase at {supabase_url}...")
 
     try:
@@ -89,14 +98,14 @@ def main():
 
     new_restaurants = []
     seen_in_batch = set(existing_keys)
-    for item in restaurants:
+    for item in valid_restaurants:
         nk = norm_key(item.get("name", ""), item.get("address", ""))
         if nk not in seen_in_batch:
             new_restaurants.append(item)
             seen_in_batch.add(nk)
 
     if not new_restaurants:
-        print("All restaurants in kw_restaurants.json are already present in Supabase 'locations'!")
+        print("All valid restaurants in kw_restaurants.json are already present in Supabase 'locations'!")
         return
 
     print(f"Inserting {len(new_restaurants)} new unique restaurants in batches of 100...")

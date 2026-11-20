@@ -1,7 +1,7 @@
 """
 Collects restaurant data across Kitchener-Waterloo using Google Places API (New)
 and enriches with OpenStreetMap dietary data.
-Automatically filters out any locations without valid photos.
+Automatically filters out any locations without valid photos or hours of operation.
 """
 
 import concurrent.futures
@@ -133,6 +133,10 @@ def norm_key(name: str, address: str) -> tuple[str, str]:
     return ((name or "").strip().lower(), (address or "").strip().lower())
 
 
+def has_valid_hours(hours) -> bool:
+    return isinstance(hours, list) and any(isinstance(h, str) and h.strip() for h in hours)
+
+
 # --- 1. Fetch Primary Data from Google Places API (Multi-Hub + Multi-Batch + Text Search) ---
 def fetch_google_places(api_key: str, target_count: int = 450, existing_keys: set | None = None):
     nearby_url = "https://places.googleapis.com/v1/places:searchNearby"
@@ -159,11 +163,14 @@ def fetch_google_places(api_key: str, target_count: int = 450, existing_keys: se
             addr = place.get("formattedAddress", "")
             loc = place.get("location", {})
             photos = place.get("photos", [])
+            hours = place.get("regularOpeningHours", {}).get("weekdayDescriptions")
 
-            # Must have valid location and at least one photo reference from Google Places
+            # Must have valid location, at least one photo reference, and hours of operation
             if not pid or not name or not addr or loc.get("latitude") is None or loc.get("longitude") is None:
                 continue
             if not photos or not photos[0].get("name"):
+                continue
+            if not has_valid_hours(hours):
                 continue
 
             nk = norm_key(name, addr)
@@ -485,6 +492,9 @@ def process_and_merge(google_places, osm_elements, api_key: str = "", existing_c
             rating = round(float(rating), 1)
 
         hours = place.get("regularOpeningHours", {}).get("weekdayDescriptions")
+        # AUTOMATIC FILTER: Skip any restaurant without hours of operation
+        if not has_valid_hours(hours):
+            continue
 
         record = enrich_restaurant({
             "name": name,
@@ -518,15 +528,18 @@ def main():
     if os.path.isfile(output_path):
         with open(output_path, "r", encoding="utf-8") as f:
             raw_existing = json.load(f)
-        # Ensure only records with valid photo_url are loaded
-        existing_records = [r for r in raw_existing if r.get("photo_url")]
+        # Ensure only records with valid photo_url and hours_of_operation are loaded
+        existing_records = [
+            r for r in raw_existing
+            if r.get("photo_url") and has_valid_hours(r.get("hours_of_operation"))
+        ]
         for item in existing_records:
             nk = norm_key(item.get("name", ""), item.get("address", ""))
             existing_keys.add(nk)
             purl = item.get("photo_url") or ""
             if "lh3.googleusercontent.com" in purl:
                 existing_cdn_by_key[nk] = purl
-        print(f"0. Loaded {len(existing_records)} existing restaurants from {output_path} (all with valid photos).\n")
+        print(f"0. Loaded {len(existing_records)} existing restaurants from {output_path} (all with valid photos and hours).\n")
 
     print(f"1. Fetching additional restaurants from Google Places across {len(KW_CENTERS)} hubs (target: {TARGET_COUNT}+ total)...")
     google_places = fetch_google_places(GOOGLE_API_KEY, TARGET_COUNT, existing_keys=existing_keys)
@@ -545,13 +558,16 @@ def main():
     )
 
     combined = [enrich_restaurant(r) for r in existing_records] + new_records
-    # Final assertion: filter out any entry without a valid photo_url
-    combined = [r for r in combined if r.get("photo_url")]
+    # Final assertion: filter out any entry without a valid photo_url or hours_of_operation
+    combined = [
+        r for r in combined
+        if r.get("photo_url") and has_valid_hours(r.get("hours_of_operation"))
+    ]
 
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(combined, f, indent=2)
 
-    print(f"\nSuccessfully saved {len(combined)} total restaurants (all with valid photos) to {output_path}!")
+    print(f"\nSuccessfully saved {len(combined)} total restaurants (all with valid photos and hours) to {output_path}!")
 
 
 if __name__ == "__main__":
