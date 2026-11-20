@@ -362,6 +362,38 @@ class ServerIntegrationTest {
         assertTrue(bob.receiveMessage() is Message.SessionContinued)
     }
 
+    @Test
+    fun `a member joining after the start is scored in and everyone gets the new order`() {
+        val manager = SessionManager()
+        val session = manager.createSession()
+
+        testApp(manager) {
+            val client1 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+            val client2 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+
+            client1.webSocket("/session/${session.id}") {
+                val alice = this
+                alice.sendMessage(Message.Join(username = "alice", accessToken = "account-alice"))
+                assertTrue(alice.receiveMessage() is Message.JoinAccepted)
+                alice.receiveMessage() // lobby
+                alice.sendMessage(Message.StartSession)
+                repeat(2) { alice.receiveMessage() } // SessionStarted + DeckDelivery
+
+                client2.webSocket("/session/${session.id}") {
+                    val bob = this
+                    bob.sendMessage(Message.Join(username = "bob", accessToken = "account-bob", preferences = listOf("Sushi")))
+                    assertTrue(bob.receiveMessage() is Message.JoinAccepted)
+
+                    // Alice is sent the rescored order of her remaining cards
+                    withTimeout(5_000) {
+                        while (alice.receiveAnyMessage() !is Message.DeckReordered) Unit
+                    }
+                    assertTrue(manager.getSession(session.id)!!.scoredDeck.isNotEmpty())
+                }
+            }
+        }
+    }
+
     // ── Sign-in verification ────────────────────────────────
 
     @Test

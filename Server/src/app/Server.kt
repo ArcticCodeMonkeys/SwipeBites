@@ -186,7 +186,7 @@ fun main() {
             sessionManager = MemorySessionManager()
         }
     }
-    val restaurantRepository = SupabaseRestaurantRepository(supabase)
+    val restaurantRepository = CachedRestaurantRepository(SupabaseRestaurantRepository(supabase))
     val sessionManager = SessionManager()
     val swipeRepository = serviceRoleKey()?.let { key ->
         SupabaseSwipeRepository(

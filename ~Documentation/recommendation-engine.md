@@ -97,6 +97,8 @@ The deck is reordered with greedy maximal marginal relevance (MMR) over a slidin
 
 This keeps the deck from opening with five cafés. Only the first 60 cards are diversified; the rest follow in score order.
 
+**Exploration slot.** Cards 8, 16, 24, … (within the first 60) are replaced by the best-scoring later card whose cuisines haven't appeared earlier in the deck, so the engine also learns about cuisines it doesn't already rank highly. These cards are tagged `explore` and logged that way in `swipes`. Restaurants that miss the group's dietary restrictions are never explored. In-session re-ranks apply the slots again. In the simulation this had no measurable cost.
+
 ## Stage 4: in-session adaptation
 
 After every swipe that isn't a match, the server re-ranks the deck. It always starts from the stage-2 scores, so repeated re-ranks don't compound:
@@ -104,6 +106,8 @@ After every swipe that isn't a match, the server re-ranks the deck. It always st
 - **Partial matches rise:** `+0.6 × share of members who liked it`. Everyone else has to see a restaurant for it to become a match.
 - **Rejected restaurants sink** to the bottom. A match needs everyone to like it, so once anyone has rejected a restaurant it can't match.
 - **Cuisine affinity:** `+0.25 × the members' average in-session affinity for the restaurant's cuisines`. Each member's in-session taste uses the same rule as the stored one (see [Taste](#taste)), from this session's swipes only and with no profile prior, since the base scores already include it.
+
+**Late joiners:** when someone joins after the deck is built, `RecommendationEngine.rescore` scores the same restaurants again for everyone now in the session, and the swipes so far are re-applied.
 
 The server sends each member a `Message.DeckReordered` with the IDs of their remaining cards. The client (`SwipeViewModel.reorderDeck`) reorders the cards it already has and keeps the top card in place, so nothing jumps mid-swipe.
 
@@ -280,5 +284,4 @@ It runs on the server at startup and then every few hours on a timer. It's small
 
 - **Bayesian-average ratings:** needs `userRatingCount` from Google Places, which `collect_data.py` doesn't fetch yet.
 - **Open-now filtering:** `hours_of_operation` is stored as Google's display strings and needs parsing.
-- **Members who join late** aren't in the stage-2 scores (the deck is built once in `onStart`), though stage 4 does count their swipes.
-- **The catalog is reloaded** from `locations` every time a session starts; cache it in memory.
+

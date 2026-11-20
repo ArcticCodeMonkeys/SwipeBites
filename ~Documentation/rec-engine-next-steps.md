@@ -64,13 +64,15 @@ Described in `recommendation-engine.md` under "Collaborative filtering".
 - [x] `session_outcomes.account_ids`, written on each match decision. **Needs `~Scripts/migrations/002_outcome_accounts.sql` run before deploying**, or outcome inserts fail.
 
 ### 7. Smaller items
-- [ ] **Exploration slot:** about 1 card in 8 is picked for coverage rather than score, and tagged `explore` in `swipes`.
-- [ ] **Late joiners:** members who join after `onStart` aren't in the stage-2 scores; rescore or merge them in.
-- [ ] **Catalog caching:** cache `loadRestaurants()` in memory (it's reloaded every session start).
-- [ ] **Out-of-date comment:** `DeckRequest.maxPriceLevel` in `Recommendation.kt` says "Never relaxed", but price can now go one tier higher.
+- [x] **Exploration slot** (`Exploration.kt`): cards 8, 16, 24, … are the best-scoring later card with a cuisine the deck hasn't shown yet, re-applied after each in-session re-rank, and logged with `explore = true`. No measurable cost in the simulation.
+- [x] **Late joiners:** a member joining after the start triggers `RecommendationEngine.rescore` of the existing deck for everyone now present, then the swipes so far are re-applied and everyone gets the new order.
+- [x] **Catalog caching:** `CachedRestaurantRepository` keeps `loadRestaurants()` for 10 minutes; inserting locations clears it.
+- [x] **Out-of-date comment** on `DeckRequest.maxPriceLevel`.
+- [x] `RecommendationEngine.VERSION` bumped to 2 (taste, CF, history rules, exploration), so swipes logged before and after can be told apart.
 - [ ] **Stretch:** fit `RestaurantScorer` weights with a logistic regression from the logged breakdowns to `liked`.
 - [ ] **Later:** Bayesian ratings (needs `userRatingCount` in `collect_data.py`); open-now filtering (parse `hours_of_operation`).
-- [ ] **Housekeeping:** CLAUDE.md is out of date (still describes Sprint 1, has a stray `switc` at the top, lists a `DesktopApp` module, wrong build command); add `.DS_Store` to `.gitignore`.
+- [x] **Housekeeping:** CLAUDE.md rewritten for the current modules and commands; `.DS_Store` and Office lock files (`~$*`) gitignored.
+- [ ] **Stretch, needs data:** fitting the weights needs hundreds of logged swipes (there are ~64).
 
 ## Open questions (answered 2026-11-19; see "Taste" in recommendation-engine.md)
 

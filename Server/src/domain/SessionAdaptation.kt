@@ -14,7 +14,8 @@ class SessionAdaptation(
     private val partialMatchBoost: Double = 0.6,
     private val affinityWeight: Double = 0.25,
     private val sessionConfidence: Double = TasteModel.SESSION_CONFIDENCE,
-    private val reranker: DiversityReranker = DiversityReranker()
+    private val reranker: DiversityReranker = DiversityReranker(),
+    private val exploration: Exploration = Exploration()
 ) {
     /**
      * @param swipes restaurantId -> (userId -> liked), as recorded by the session
@@ -39,8 +40,8 @@ class SessionAdaptation(
             scored.restaurant.id to scored.score + partialMatchBoost * likeShare + affinityWeight * cuisineAffinity
         }
 
-        val rerankedAlive = reranker.rerank(alive) { adjusted.getValue(it.restaurant.id) }
-        return rerankedAlive + rejected.sortedByDescending { it.score }
+        val rerankedAlive = exploration.apply(reranker.rerank(alive) { adjusted.getValue(it.restaurant.id) })
+        return rerankedAlive + rejected.sortedByDescending { it.score }.map { it.copy(explore = false) }
     }
 
     /** Each current member's taste from this session's swipes alone. */

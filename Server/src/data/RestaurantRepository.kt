@@ -1,6 +1,8 @@
 import kotlinx.serialization.Serializable
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 interface RestaurantRepository {
     suspend fun loadRestaurants(): List<Restaurant>
@@ -61,5 +63,34 @@ class SupabaseRestaurantRepository (private val supabase: SupabaseClient): Resta
 
     override suspend fun insertLocations(items: List<Location>) {
         supabase.from("locations").insert(items)
+    }
+}
+
+/**
+ * Keeps the catalog in memory for [ttlMs], so starting a session doesn't reload every restaurant.
+ * Inserting locations clears it.
+ */
+class CachedRestaurantRepository(
+    private val source: RestaurantRepository,
+    private val ttlMs: Long = 10 * 60 * 1000L,
+    private val clock: () -> Long = System::currentTimeMillis
+) : RestaurantRepository {
+    private val lock = Mutex()
+    private var cached: List<Restaurant>? = null
+    private var loadedAt = 0L
+
+    override suspend fun loadRestaurants(): List<Restaurant> = lock.withLock {
+        cached?.takeIf { clock() - loadedAt < ttlMs }
+            ?: source.loadRestaurants().also {
+                cached = it
+                loadedAt = clock()
+            }
+    }
+
+    override suspend fun loadLocations(): List<Location> = source.loadLocations()
+
+    override suspend fun insertLocations(items: List<Location>) {
+        source.insertLocations(items)
+        lock.withLock { cached = null }
     }
 }

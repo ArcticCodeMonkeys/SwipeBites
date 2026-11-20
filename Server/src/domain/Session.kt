@@ -19,6 +19,9 @@ class Session(
     // Generated deck for this session (set when the admin starts it), in current swipe order
     var deck: List<Restaurant> = emptyList()
 
+    // The request the deck was built from, so it can be rescored when someone joins late
+    var deckRequest: DeckRequest? = null
+
     // The same deck with the engine's scores, so it can be re-ranked as swipes come in
     var scoredDeck: List<ScoredRestaurant> = emptyList()
         private set

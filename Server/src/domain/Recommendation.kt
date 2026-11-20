@@ -43,7 +43,7 @@ data class DeckRequest(
     val originLng: Double,
     /** Required dietary flags (e.g. {"halal", "vegetarian"}). Never relaxed. */
     val dietaryRestrictions: Set<String> = emptySet(),
-    /** Price ceiling ("$" … "$$$$"). Never relaxed. Null = no ceiling. */
+    /** Price ceiling ("$" … "$$$$"). Soft, but costly: relaxed by at most one tier. Null = no ceiling. */
     val maxPriceLevel: String? = null,
     /** Soft limit: widened if too few restaurants survive. */
     val maxDistanceKm: Double = Double.POSITIVE_INFINITY,
@@ -67,5 +67,7 @@ data class ScoredRestaurant(
     /** Group-average value of each feature, for logging and debugging. */
     val breakdown: Map<String, Double>,
     /** Short human-readable reason this restaurant was recommended, if there is a good one. */
-    val reason: String? = null
+    val reason: String? = null,
+    /** Placed in an exploration slot for coverage rather than score (see [Exploration]). */
+    val explore: Boolean = false
 )

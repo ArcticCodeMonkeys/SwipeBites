@@ -103,8 +103,42 @@ class SessionSocket(
 
         broadcastLobby()
         if (session.started && session.deck.isNotEmpty()) {
+            rescoreForNewMember()
             connection.sendMessage(Message.SessionStarted)
             connection.sendMessage(deckFor(joinedUserId))
+        }
+    }
+
+    /**
+     * Someone joined after the deck was built: rescore its restaurants for everyone now here, then
+     * re-apply the swipes so far, so the new member's taste counts too. Everyone else gets the new
+     * order of their remaining cards.
+     */
+    private suspend fun rescoreForNewMember() {
+        val request = synchronized(session) { session.deckRequest } ?: return
+        try {
+            val rescored = recommendationEngine.rescore(
+                session.scoredDeck,
+                request.copy(members = currentMembers(), similarity = similarity())
+            )
+            session.replaceDeck(rescored)
+            session.reorderDeck(recommendationEngine::adaptToSwipes)
+        } catch (e: Exception) {
+            println("Unable to rescore session ${session.id} for a new member: ${e.message}")
+            return
+        }
+        sendReorderToEveryone()
+    }
+
+    private fun currentMembers(): List<MemberProfile> = synchronized(session) {
+        session.users.values.map { user ->
+            MemberProfile.fromPreferences(
+                user.id,
+                user.preferences,
+                user.accountId,
+                session.tasteHistories[user.id] ?: TasteHistory(),
+                session.swipeHistories[user.id] ?: SwipeHistory()
+            )
         }
     }
 
@@ -136,30 +170,18 @@ class SessionSocket(
                 if (filters.halal) add("halal")
                 if (filters.glutenFree) add("gluten-free")
             }
-            val members = synchronized(session) {
-                session.users.values.map { user ->
-                    MemberProfile.fromPreferences(
-                        user.id,
-                        user.preferences,
-                        user.accountId,
-                        session.tasteHistories[user.id] ?: TasteHistory(),
-                        session.swipeHistories[user.id] ?: SwipeHistory()
-                    )
-                }
-            }
-            recommendationEngine.recommend(
-                restaurants,
-                DeckRequest(
-                    originLat = sessionLatitude(),
-                    originLng = sessionLongitude(),
-                    dietaryRestrictions = dietaryRestrictions,
-                    maxPriceLevel = filters.maxPriceLevel,
-                    maxDistanceKm = filters.maxDistanceKm.toDouble(),
-                    minimumRating = filters.minimumRating,
-                    members = members,
-                    similarity = similarity()
-                )
+            val request = DeckRequest(
+                originLat = sessionLatitude(),
+                originLng = sessionLongitude(),
+                dietaryRestrictions = dietaryRestrictions,
+                maxPriceLevel = filters.maxPriceLevel,
+                maxDistanceKm = filters.maxDistanceKm.toDouble(),
+                minimumRating = filters.minimumRating,
+                members = currentMembers(),
+                similarity = similarity()
             )
+            synchronized(session) { session.deckRequest = request }
+            recommendationEngine.recommend(restaurants, request)
         } catch (e: Exception) {
             println("Server error generating deck for ${session.id}: ${e.message}")
             trySend(connection) { connection.sendMessage(Message.Error("Unable to start session")) }
@@ -362,7 +384,8 @@ class SessionSocket(
             deck_position = deckPosition,
             served_score = served.score,
             score_breakdown = served.breakdown,
-            engine_version = RecommendationEngine.VERSION
+            engine_version = RecommendationEngine.VERSION,
+            explore = served.explore
         )
         inBackground("save swipe") { swipeRepository.insertSwipe(record) }
     }
