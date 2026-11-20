@@ -36,7 +36,8 @@ class SwipeViewModel {
                 dietaryFlags = (r.dietaryFlags + r.cuisineTags).distinct(),
                 menuUrl = r.menuUrl,
                 menuItems = r.menuItems.map(::parseMenuItem),
-                reason = r.reason
+                reason = r.reason,
+                hoursNote = r.hoursNote
             )
         }
 

@@ -1,11 +1,11 @@
 /**
  * Stage 1: narrows the full catalog down to restaurants the group could actually go to.
  *
- * Distance, minimum rating, the price ceiling and two rules from members' history (a place any
- * of them matched on recently, or one a member keeps rejecting) are soft. Each has a few relaxation levels with
+ * Distance, minimum rating, the price ceiling, opening hours and two rules from members' history
+ * (a place any of them matched on recently, or one a member keeps rejecting) are soft. Each has a few relaxation levels with
  * a cost (how far that level strays from what the group asked for). If fewer than [minCandidates]
  * restaurants pass, every combination of levels is tried and the cheapest one that reaches
- * [minCandidates] wins. With 5 soft filters that's at most 128 combinations, so trying them all is
+ * [minCandidates] wins. With 6 soft filters that's at most 384 combinations, so trying them all is
  * cheap and, unlike relaxing one filter at a time, never loosens more than it has to.
  *
  * Dietary restrictions are relaxed only as a last resort: when fewer than [dietaryFloor]
@@ -17,6 +17,11 @@ class CandidateGenerator(
     private val minCandidates: Int = 20,
     private val dietaryFloor: Int = 5
 ) {
+    companion object {
+        /** A place closing sooner than this is treated as nearly closed: too late to get there and eat. */
+        const val CLOSING_SOON_MINUTES = 30L
+    }
+
     data class Candidate(
         val restaurant: Restaurant,
         val distanceKm: Double,
@@ -133,7 +138,27 @@ class CandidateGenerator(
         val recentMatchLevels = optionalRule(recentMatches, cost = 3, "included places you matched on recently")
         val rejectedLevels = optionalRule(rejected, cost = 4, "included places someone keeps passing on")
 
-        return listOf(distanceLevels, ratingLevels, priceLevels, recentMatchLevels, rejectedLevels)
+        return listOf(distanceLevels, ratingLevels, priceLevels, openLevels(request), recentMatchLevels, rejectedLevels)
+    }
+
+    /**
+     * Open with time to spare (free), closing within [CLOSING_SOON_MINUTES] (4), or closed (10, the
+     * dearest relaxation: a closed place is no use tonight). Unknown hours always pass.
+     */
+    private fun openLevels(request: DeckRequest): List<Level> {
+        val at = request.at ?: return listOf(Level(0, null) { true })
+        fun status(candidate: Candidate) = candidate.restaurant.hours?.statusAt(at)
+        return listOf(
+            Level(0, null) { candidate ->
+                when (val s = status(candidate)) {
+                    null -> true
+                    is OpeningHours.Status.Open -> (s.minutesLeft ?: Long.MAX_VALUE) > CLOSING_SOON_MINUTES
+                    is OpeningHours.Status.Closed -> false
+                }
+            },
+            Level(4, "included places closing within ${CLOSING_SOON_MINUTES} minutes") { status(it) !is OpeningHours.Status.Closed },
+            Level(10, "included places that are closed now") { true }
+        )
     }
 
     /** Leaves out [restaurantIds]; bringing them back costs [cost]. A single free level when empty. */

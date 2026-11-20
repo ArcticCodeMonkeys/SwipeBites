@@ -1198,7 +1198,8 @@ private fun startMessageReceiver(
                                 latitude = restaurant.latitude,
                                 longitude = restaurant.longitude,
                                 menuItems = restaurant.menuItems.map(::parseMenuItem),
-                                reason = restaurant.reason
+                                reason = restaurant.reason,
+                                hoursNote = restaurant.hoursNote
                             )
                         } ?: RestaurantCard(
                             restaurantId = message.restaurantId,

@@ -11,5 +11,7 @@ data class Restaurant(
     val photoUrls: List<String> = emptyList(),
     val menuItems: List<String> = emptyList(),
     val menuUrl: String? = null,
-    val address: String? = null
+    val address: String? = null,
+    /** Null when the hours are missing or unparseable; such places are never filtered as closed. */
+    val hours: OpeningHours? = null
 )

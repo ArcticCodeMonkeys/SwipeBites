@@ -1,3 +1,5 @@
+import java.time.LocalDateTime
+
 /** What the engine knows about one session member's tastes. */
 data class MemberProfile(
     val userId: String,
@@ -50,6 +52,8 @@ data class DeckRequest(
     /** Soft limit: dropped if too few restaurants survive. */
     val minimumRating: Float = 0f,
     val members: List<MemberProfile> = emptyList(),
+    /** Local time in Kitchener-Waterloo the deck is for; places closed then are left out. Null skips that. */
+    val at: LocalDateTime? = null,
     /** Collaborative-filtering table at the time the deck is built. */
     val similarity: ItemSimilarity = ItemSimilarity.EMPTY
 )

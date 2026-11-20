@@ -173,6 +173,17 @@ fun RestaurantCardView(
                     .fillMaxWidth()
                     .padding(if (compact) 16.dp else 24.dp)
             ) {
+                card.hoursNote?.takeIf { it.isNotBlank() }?.let { note ->
+                    // Amber for closed or closing soon, so it stands out from the reason
+                    val warning = note.startsWith("Closed") || note.startsWith("Closes soon")
+                    CardChip(
+                        text = note,
+                        background = if (warning) Color(0xFFB45309).copy(alpha = 0.85f)
+                        else Color.Black.copy(alpha = 0.6f)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
                 val reason = card.reason?.takeIf { it.isNotBlank() }
                 if (roomy && reason != null) {
                     CardChip(text = reason, maxLines = 2)
@@ -218,7 +229,11 @@ fun RestaurantCardView(
 }
 
 @Composable
-private fun CardChip(text: String, maxLines: Int = 1) {
+private fun CardChip(
+    text: String,
+    maxLines: Int = 1,
+    background: Color = Color.Black.copy(alpha = 0.6f)
+) {
     Text(
         text = text,
         color = Color.White,
@@ -228,7 +243,7 @@ private fun CardChip(text: String, maxLines: Int = 1) {
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .background(
-                color = Color.Black.copy(alpha = 0.6f),
+                color = background,
                 shape = RoundedCornerShape(8.dp)
             )
             .padding(horizontal = 8.dp, vertical = 4.dp)
