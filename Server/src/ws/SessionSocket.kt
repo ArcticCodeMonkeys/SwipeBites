@@ -2,11 +2,14 @@ import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.websocket.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Send a typed Message as JSON over the WebSocket. */
 suspend fun DefaultWebSocketServerSession.sendMessage(message: Message) {
     send(Message.encode(message))
 }
+
+private const val TASTE_LOAD_TIMEOUT_MS = 3_000L
 
 class SessionSocket(
     private val connection: DefaultWebSocketServerSession,
@@ -16,12 +19,15 @@ class SessionSocket(
     private val restaurantRepository: RestaurantRepository,
     private val swipeRepository: SwipeRepository,
     private val accountVerifier: AccountVerifier,
+    private val tasteStore: TasteStore,
     /** Outlives this connection, so a write started just before a disconnect still finishes. */
     private val backgroundScope: CoroutineScope
 ) {
     private var userId: String? = null
     private var username: String? = null
     private var accountId: String? = null
+    // Taste loaded at join; this session's swipes are added to it and saved when the member leaves
+    private var servedTaste: UserTaste? = null
 
     suspend fun onJoin(message: Message.Join) {
         if (userId != null) return // already joined
@@ -56,6 +62,7 @@ class SessionSocket(
 
         username = message.username
         accountId = verifiedAccountId
+        servedTaste = loadTaste(verifiedAccountId)
         verifiedAccountId.let { id ->
             sessionManager.replaceActiveAccountConnection(id, connection)?.let { previous ->
                 try {
@@ -82,6 +89,7 @@ class SessionSocket(
         userId = joinedUserId
         synchronized(session) {
             session.userConnections[connection] = joinedUserId
+            servedTaste?.let { session.tasteHistories[joinedUserId] = it.vector }
         }
         connection.sendMessage(Message.JoinAccepted)
         println(
@@ -125,7 +133,14 @@ class SessionSocket(
                 if (filters.glutenFree) add("gluten-free")
             }
             val members = synchronized(session) {
-                session.users.values.map { MemberProfile.fromPreferences(it.id, it.preferences, it.accountId) }
+                session.users.values.map { user ->
+                    MemberProfile.fromPreferences(
+                        user.id,
+                        user.preferences,
+                        user.accountId,
+                        session.tasteHistories[user.id] ?: TasteHistory()
+                    )
+                }
             }
             recommendationEngine.recommend(
                 restaurants,
@@ -253,6 +268,7 @@ class SessionSocket(
             session.userConnections.remove(connection)
         }
         userId?.let {
+            saveTaste(it) // before removeUser, which drops this member's swipes
             val terminated = sessionManager.removeUser(session, it)
             println(
                 "User $userId ($username) disconnected from session ${session.id}. " +
@@ -342,6 +358,25 @@ class SessionSocket(
             engine_version = RecommendationEngine.VERSION
         )
         inBackground("save swipe") { swipeRepository.insertSwipe(record) }
+    }
+
+    /**
+     * Loads the member's stored taste. A slow or failed load shouldn't block the join, so it falls
+     * back to profile picks only, and nothing is committed for this session.
+     */
+    private suspend fun loadTaste(account: String): UserTaste? =
+        try {
+            withTimeoutOrNull(TASTE_LOAD_TIMEOUT_MS) { tasteStore.load(account) }
+                .also { if (it == null) println("Timed out loading taste for $account; using profile picks only") }
+        } catch (e: Exception) {
+            println("Unable to load taste for $account: ${e.message}")
+            null
+        }
+
+    private fun saveTaste(memberId: String) {
+        val served = servedTaste ?: return
+        val swipes = session.swipesWithCategories(memberId)
+        inBackground("save taste") { tasteStore.commit(served, swipes) }
     }
 
     /** Runs [write] on [backgroundScope]; a failed write is logged and otherwise ignored. */

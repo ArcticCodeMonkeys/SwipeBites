@@ -8,6 +8,8 @@ class Session(
     val connections = mutableSetOf<DefaultWebSocketServerSession>()
     val userConnections = mutableMapOf<DefaultWebSocketServerSession, String>()
     val userFilters = mutableMapOf<String, FilterCriteria>()
+    // Each member's taste history as loaded when they joined; frozen for this session's deck
+    val tasteHistories = mutableMapOf<String, TasteHistory>()
     var adminUserId: String? = null
     var started: Boolean = false
     var ended: Boolean = false
@@ -55,6 +57,16 @@ class Session(
     fun swipeCountFor(userId: String): Int =
         synchronized(this) { swipes.values.count { userId in it } }
 
+    /** This member's swipes so far, as (restaurant categories, liked). */
+    fun swipesWithCategories(userId: String): List<Pair<Set<CuisineCategory>, Boolean>> =
+        synchronized(this) {
+            val categoriesById = scoredDeck.associate { it.restaurant.id to it.categories }
+            swipes.mapNotNull { (restaurantId, votes) ->
+                val liked = votes[userId] ?: return@mapNotNull null
+                categoriesById[restaurantId]?.let { it to liked }
+            }
+        }
+
     fun remainingDeck(userId: String): List<Restaurant> {
         synchronized(this) {
             return deck.filter { restaurant ->
@@ -95,6 +107,7 @@ class Session(
         synchronized(this) {
             users.remove(userId)
             userFilters.remove(userId)
+            tasteHistories.remove(userId)
             swipes.values.forEach { it.remove(userId) }
             if (adminUserId == userId) {
                 adminUserId = users.keys.firstOrNull()

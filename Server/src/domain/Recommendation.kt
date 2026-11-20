@@ -1,20 +1,32 @@
 /** What the engine knows about one session member's tastes. */
 data class MemberProfile(
     val userId: String,
+    /** Cuisines picked on the profile. */
     val cuisines: Set<CuisineCategory> = emptySet(),
     val dietaryNeeds: Set<String> = emptySet(),
     /** Verified Supabase account, for loading this member's swipe history. */
-    val accountId: String? = null
+    val accountId: String? = null,
+    /** Past swipes, already decayed to now. */
+    val history: TasteHistory = TasteHistory()
 ) {
-    val hasTaste: Boolean get() = cuisines.isNotEmpty()
+    /** Profile picks blended with what past swipes taught us. */
+    val taste: TasteVector = TasteVector(cuisines, history)
+
+    val hasTaste: Boolean get() = !taste.isEmpty
 
     companion object {
         /** Builds a profile from the raw preference strings stored on a Supabase profile. */
-        fun fromPreferences(userId: String, preferences: Collection<String>, accountId: String? = null) = MemberProfile(
+        fun fromPreferences(
+            userId: String,
+            preferences: Collection<String>,
+            accountId: String? = null,
+            history: TasteHistory = TasteHistory()
+        ) = MemberProfile(
             userId = userId,
             cuisines = CuisineTaxonomy.categoriesFor(preferences),
             dietaryNeeds = CuisineTaxonomy.dietaryFlagsFor(preferences),
-            accountId = accountId
+            accountId = accountId,
+            history = history
         )
     }
 }

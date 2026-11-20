@@ -29,9 +29,9 @@ Swipes key on the existing `locations.id` UUID, with `on delete restrict` so del
 - [ ] Change `~Scripts/seed_supabase.py` to upsert on `place_id` instead of insert-only with a `name + address` duplicate check. This also refreshes ratings.
 - [ ] Map `place_id` into `Location` / `Restaurant` in `Server/src/data/RestaurantRepository.kt`.
 
-### 2. Verified identity (Savit, refactor step 5; see `stash@{1}`)
-- [ ] The server verifies the Supabase access token on join, instead of trusting `Message.Join.accountId` or the `?accountId=` query parameter in `Server/src/app/Server.kt`.
-- [ ] Add `accountId: String?` to `MemberProfile` (`Server/src/domain/Recommendation.kt`) and fill it in `SessionSocket.onStart`.
+### 2. Verified identity — done 2026-11-19 (`7192042`)
+- [x] The server verifies the Supabase access token on join and on `POST /session`. No guests: a missing or rejected token makes the client refresh and retry once, then sign in again; if it can't be checked, the join is refused.
+- [x] `accountId` on `User` and `MemberProfile`.
 
 ### 3. Record data (mechanical; Claude can write it)
 - [x] Write the tables in `~Scripts/migrations/001_swipe_logging.sql` (uses `location_id`, not `place_id`; adds `score_breakdown jsonb`). **Not yet run on Supabase.**
@@ -44,12 +44,14 @@ Swipes key on the existing `locations.id` UUID, with `on delete restrict` so del
 - [ ] **Kept for now:** the client-side `updateProfileSwipes` also feeds the "saved restaurants" list (`App.kt:719`), so removing it breaks that UI. Replace it with a server-backed list later (Carter/Bright).
 - [ ] Set `SUPABASE_SERVICE_ROLE_KEY` on Render.
 
-### 4. Taste vectors (Savit, the core design work)
-- [ ] Answer the open questions below, and have the design reviewed before coding.
-- [ ] Load each member's `user_taste` (and recent swipes) in `onStart`, in parallel with the catalog.
-- [ ] `RestaurantScorer`: replace the multi-hot `cosine()` with a weighted cosine against the vector, blended with profile picks by `swipe_count`.
-- [ ] `SessionAdaptation`: replace `cuisineAffinity` (rebuilt from zero each session) with the fast version of the same update rule.
-- [ ] Commit the slow update to `user_taste` when a member leaves or the session ends.
+### 4. Taste vectors — done 2026-11-19
+The rule is in `recommendation-engine.md` under "Taste", with simulation results.
+- [x] Load each member's `user_taste` on **join** (not `onStart`, so late joiners are covered), rebuilding from `swipes` when missing or outdated.
+- [x] `RestaurantScorer`: taste is Σ v_c / √m in [−1, 1], profile picks blended per cuisine.
+- [x] `SessionAdaptation`: same rule from session swipes only.
+- [x] Commit to `user_taste` when a member leaves (the session ending disconnects everyone).
+- [ ] Show "cuisines we think you like" (`TasteVector.confidentLikes()`) on the profile page. Needs an endpoint and UI (Bright).
+- [ ] Known gap: if someone rejoins before their previous commit lands, that session's increment is lost from `user_taste` (raw swipes are kept; a formula bump rebuilds it).
 
 ### 5. Collaborative filtering (Savit designs it; Claude can do the plumbing)
 - [ ] A batch job on server start plus a timer coroutine every N hours: build an item-item similarity table (top ~20 neighbours per restaurant) from `swipes`.
@@ -67,7 +69,7 @@ Swipes key on the existing `locations.id` UUID, with `on delete restrict` so del
 - [ ] **Later:** Bayesian ratings (needs `userRatingCount` in `collect_data.py`); open-now filtering (parse `hours_of_operation`).
 - [ ] **Housekeeping:** CLAUDE.md is out of date (still describes Sprint 1, has a stray `switc` at the top, lists a `DesktopApp` module, wrong build command); add `.DS_Store` to `.gitignore`.
 
-## Open questions (Savit to answer before step 4)
+## Open questions (answered 2026-11-19; see "Taste" in recommendation-engine.md)
 
 1. **Update rule:** write `v_new = f(v_old, swipe(categories, liked), Δt)`. Dislikes as negative weights or a separate "avoid" vector? Keep cosine meaningful either way.
 2. **Cold start:** how do profile picks and the learned vector blend as `swipe_count` grows (not a fixed 50/50)?

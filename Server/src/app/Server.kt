@@ -26,6 +26,7 @@ fun Application.module(
 ) {
     install(WebSockets)
     val recommendationEngine = RecommendationEngine()
+    val tasteStore = TasteStore(swipeRepository, restaurantRepository)
 
     routing {
 
@@ -119,6 +120,7 @@ fun Application.module(
                 restaurantRepository,
                 swipeRepository,
                 accountVerifier,
+                tasteStore,
                 backgroundScope = this@module
             )
 

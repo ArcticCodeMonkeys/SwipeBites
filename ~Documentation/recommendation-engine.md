@@ -2,7 +2,7 @@
 
 ## Overview
 
-The engine builds one shared, ranked deck per swiping session and keeps re-ranking it while the group swipes. It is **content-based**: it combines restaurant metadata (rating, distance, price, cuisine, dietary flags) with each member's profile picks and the session's swipes so far. Learning from stored swipes, including collaborative filtering, is planned; see [Roadmap: learning from stored swipes](#roadmap-learning-from-stored-swipes).
+The engine builds one shared, ranked deck per swiping session and keeps re-ranking it while the group swipes. It is **content-based**: it combines restaurant metadata (rating, distance, price, cuisine, dietary flags) with each member's taste (profile picks blended with their stored swipe history) and the session's swipes so far. Collaborative filtering is planned; see [Roadmap: learning from stored swipes](#roadmap-learning-from-stored-swipes).
 
 ```
 locations table ─┐
@@ -23,6 +23,8 @@ Code lives in `Server/src/domain/`:
 | 3. Diversity | `DiversityReranker` | `DiversityReranker.kt` |
 | 4. Adaptation | `SessionAdaptation` | `SessionAdaptation.kt` |
 | Cuisine mapping | `CuisineCategory`, `CuisineTaxonomy` | `CuisineTaxonomy.kt` |
+| Taste update rule | `TasteModel`, `TasteVector`, `TasteHistory` | `TasteModel.kt` |
+| Loading and saving taste | `TasteStore` | `Server/src/data/TasteStore.kt` |
 | Inputs/outputs | `DeckRequest`, `MemberProfile`, `ScoredRestaurant` | `Recommendation.kt` |
 
 ## Inputs
@@ -31,6 +33,7 @@ Code lives in `Server/src/domain/`:
 - **Lobby filters:** each member's `FilterCriteria`, merged by `combineFilters`: the strictest distance, rating and price, and the union of dietary restrictions.
 - **Origin:** the average of the members' locations (UW campus if none are shared).
 - **Member profiles:** the client sends the profile's `preferences` list in `Message.Join`. `MemberProfile.fromPreferences` maps them to cuisine categories ("Sushi" → Japanese) and dietary needs ("Gluten Free" → `gluten-free`).
+- **Taste history:** when a member joins, `TasteStore` loads their `user_taste` row (rebuilding it from `swipes` if it's missing or from an older formula). It is frozen for that session's deck. When they leave, this session's swipes are added and the row is saved. See [Taste](#taste).
 
 ## Stage 1: candidate generation
 
@@ -64,10 +67,10 @@ Each member gets a score in [0, 1] for each candidate. It is a weighted average 
 | quality | 0.35 | Rating scaled so 2.5★ → 0 and 5★ → 1. A missing rating uses the candidate average. |
 | distance | 0.20 | `exp(-km / 3)` |
 | price | 0.05 | `1 − (rank − 1) / 3`; cheaper is slightly better. Most of the catalog is `$`/`$$`. |
-| taste | 0.30 | Cosine similarity between the member's cuisine picks and the restaurant's cuisine categories |
+| taste | 0.30 | The member's affinity for the restaurant's cuisines, in **[−1, 1]**: Σ v_c / √m over its m cuisines (see [Taste](#taste)). With profile picks only, this equals the old cosine similarity. It can go negative, so a cuisine someone keeps rejecting pulls the score down. |
 | dietary | 0.10 | Fraction of the member's profile dietary needs the restaurant meets |
 
-`taste` and `dietary` only count for members who filled them in. Otherwise those weights are dropped and the rest are renormalized, so a user with no preferences gets quality, distance and price.
+`taste` only counts for members with profile picks or swipe history, and `dietary` for members with dietary needs. Otherwise those weights are dropped and the rest are renormalized, so a user with no preferences gets quality, distance and price.
 
 **Group score** = `mean(member scores) − 0.5 × stddev(member scores)`. A place everyone likes beats one that only some members love.
 
@@ -91,11 +94,32 @@ This keeps the deck from opening with five cafés. Only the first 60 cards are d
 
 After every swipe that isn't a match, the server re-ranks the deck. It always starts from the stage-2 scores, so repeated re-ranks don't compound:
 
-- **Partial matches rise:** `+0.4 × share of members who liked it`. Everyone else has to see a restaurant for it to become a match.
+- **Partial matches rise:** `+0.6 × share of members who liked it`. Everyone else has to see a restaurant for it to become a match.
 - **Rejected restaurants sink** to the bottom. A match needs everyone to like it, so once anyone has rejected a restaurant it can't match.
-- **Cuisine affinity:** `+0.25 × net like rate of the restaurant's cuisines` across the group's swipes so far, so cuisines the group keeps rejecting fall away.
+- **Cuisine affinity:** `+0.25 × the members' average in-session affinity for the restaurant's cuisines`. Each member's in-session taste uses the same rule as the stored one (see [Taste](#taste)), from this session's swipes only and with no profile prior, since the base scores already include it.
 
 The server sends each member a `Message.DeckReordered` with the IDs of their remaining cards. The client (`SwipeViewModel.reorderDeck`) reorders the cards it already has and keeps the top card in place, so nothing jumps mid-swipe.
+
+## Taste
+
+`TasteModel` holds one update rule, used for the stored taste and, at session speed, in stage 4.
+
+Each swipe is weighted by age (`0.5^(age / 90 days)`), and a restaurant with m cuisines gives each one 1/m of it. Per account we keep, for each cuisine c, the weighted swipes `n_c` and likes `likes_c`, plus overall totals. The overall like rate is smoothed: `p = (likes + 2) / (swipes + 4)`.
+
+```
+v_c = ( P_c · K  +  2 · (likes_c − p · n_c) ) / (n_c + K),   clamped to [−1, 1]
+```
+
+- **Profile prior `P_c`:** 1 for a picked cuisine, 0 otherwise.
+- **Learned term:** `likes_c / n_c − p` is how much more the member likes c than restaurants in general. Measuring against their own like rate means:
+  - **Dislikes are negative weights**, in the same vector.
+  - **Someone who likes almost everything carries little signal:** their likes are expected, so 1 − p is small. There's no hard cutoff (such as 85%); the discount is continuous.
+  - It's doubled so a typical member (p ≈ 0.5) spans [−1, 1], the same scale as a pick. Without that, likes that confirm a pick would still pull it down.
+- **Cold start, `K = 1`:** after one swipe on a cuisine, learned taste and the profile pick count equally, and the swipes take over from there, cuisine by cuisine.
+- **Why Σ v_c / √m and not cosine:** cosine divides out the member vector's length, which would make the weak vector of someone who likes everything score as strongly as anyone's. Dividing by √m rather than m keeps a place serving your favourite alongside another cuisine from being halved.
+- **"Cuisines we think you like":** `TasteVector.confidentLikes()` returns cuisines with at least 5 weighted swipes and a positive value. It isn't shown in the app yet.
+
+`user_taste.vector` stores the decayed totals (not the final values) with their timestamp, so profile picks are blended in at score time and decay continues from where it left off. Changing the rule means bumping `TasteModel.FORMULA_VERSION`; each account is then rebuilt from its last 500 swipes when it next joins.
 
 ## Offline evaluation
 
@@ -112,7 +136,17 @@ There is a simulation against the 441-restaurant KW catalog:
 | New, no profiles, static deck | 81% | 9.7 | 44% |
 | **New, no profiles + in-session adaptation** | **94%** | **5.8** | **63%** |
 | New, with profiles, static deck | 88% | 6.0 | 54% |
-| **New, with profiles + in-session adaptation** (what ships) | **96%** | **4.6** | **68%** |
+| New, with profiles + in-session adaptation | 96% | 4.6 | 68% |
+| **Taste rule (Nov 19), with profiles + adaptation** (what ships) | **97%** | **3.7** | **75%** |
+
+**Returning groups (Nov 19).** The same groups swipe a second session, with and without the history from their first:
+
+| Second session | Median swipes/user, no history | With history |
+|---|---|---|
+| With profile picks | 4.0 | 3.8 |
+| Without profile picks | 6.0 | 4.0 |
+
+The constants were picked here. `K` = 3 or 5 and an undoubled learned term were slower, and partial-match boosts from 0.4 to 1.0 made no measurable difference. The first session builds only a few swipes of history, so real users with longer histories should gain more.
 
 In-session adaptation is the biggest win, and it applies whether or not members have filled in their profiles. Without adaptation, the no-profile deck is slightly slower than the old engine: diversity re-ranking trades a little early speed for cuisine coverage. These are synthetic users, so treat the numbers as directional.
 
@@ -132,7 +166,7 @@ The engine consumes `Restaurant` objects mapped from the Supabase `locations` ta
 
 ## Roadmap: learning from stored swipes
 
-*Planned design, agreed November 2026. Nothing in this section is built yet.*
+*Agreed November 2026. Built so far: swipe logging, verified accounts and the taste rule (items 2–4 in the plan below; restaurants key on `locations.id` rather than a `place_id`). The rule that answers the open questions is described in [Taste](#taste).*
 
 The four stages stay. What changes is around them: what we record, how restaurants and users are identified, and a periodic batch job that turns the records into features.
 

@@ -28,8 +28,10 @@ class FakeAccountVerifier : AccountVerifier {
 class RecordingSwipeRepository : SwipeRepository {
     val swipes = mutableListOf<SwipeRecord>()
     val outcomes = mutableListOf<SessionOutcome>()
+    val tastes = mutableMapOf<String, UserTaste>()
     val swipeSaved = Channel<Unit>(Channel.UNLIMITED)
     val outcomeSaved = CompletableDeferred<Unit>()
+    val tasteSaved = Channel<UserTaste>(Channel.UNLIMITED)
 
     override suspend fun insertSwipe(swipe: SwipeRecord) {
         synchronized(this) { swipes += swipe }
@@ -39,6 +41,15 @@ class RecordingSwipeRepository : SwipeRepository {
     override suspend fun insertOutcome(outcome: SessionOutcome) {
         synchronized(this) { outcomes += outcome }
         outcomeSaved.complete(Unit)
+    }
+
+    override suspend fun loadRecentSwipes(accountId: String, limit: Int) = emptyList<StoredSwipe>()
+
+    override suspend fun loadTaste(accountId: String): UserTaste? = synchronized(this) { tastes[accountId] }
+
+    override suspend fun saveTaste(taste: UserTaste) {
+        synchronized(this) { tastes[taste.account_id] = taste }
+        tasteSaved.send(taste)
     }
 }
 
@@ -165,6 +176,7 @@ class ServerIntegrationTest {
     private fun withMatchedPair(
         swipeRepository: SwipeRepository = NoOpSwipeRepository,
         aliceToken: String = "account-alice",
+        afterBothLeave: suspend () -> Unit = {},
         afterMatch: suspend (alice: ClientWebSocketSession, bob: ClientWebSocketSession) -> Unit
     ) {
         val manager = SessionManager()
@@ -199,6 +211,7 @@ class ServerIntegrationTest {
                     afterMatch(alice, bob)
                 }
             }
+            afterBothLeave()
         }
     }
 
@@ -236,6 +249,34 @@ class ServerIntegrationTest {
         assertTrue(outcome.accepted)
         assertEquals(2, outcome.member_count)
         assertEquals(2, outcome.swipes_to_match)
+    }
+
+    @Test
+    fun `each member's session swipes are added to their stored taste when they leave`() {
+        val saved = RecordingSwipeRepository()
+        withMatchedPair(
+            saved,
+            afterBothLeave = {
+                // Each join saves the (empty) rebuilt taste; each leave saves it with the session added
+                withTimeout(5_000) {
+                    val committed = mutableSetOf<String>()
+                    while (committed.size < 2) {
+                        val taste = saved.tasteSaved.receive()
+                        if (taste.swipe_count > 0) committed += taste.account_id
+                    }
+                }
+            }
+        ) { alice, _ ->
+            alice.sendMessage(Message.MatchDecision(accepted = true))
+        }
+
+        for (account in listOf("account-alice", "account-bob")) {
+            val taste = saved.tastes.getValue(account)
+            assertEquals(1, taste.swipe_count)
+            assertEquals(TasteModel.FORMULA_VERSION, taste.formula_version)
+            // Both liked r1, a burger place
+            assertEquals(1.0, taste.vector.cuisines.getValue(CuisineCategory.FAST_FOOD).likes)
+        }
     }
 
     @Test

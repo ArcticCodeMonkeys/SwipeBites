@@ -4,15 +4,18 @@ import kotlin.math.sqrt
 /**
  * Stage 2: scores each candidate for every session member, then combines those into one group score.
  *
- * Each member's score is a weighted average of features in [0, 1]:
+ * Each member's score is a weighted average of features in [0, 1], except taste, which is in
+ * [-1, 1] so a cuisine the member keeps rejecting pulls the score down rather than just to neutral:
  *  - quality  — rating, mapped so 2.5★ → 0 and 5★ → 1 (missing ratings use the candidate average)
  *  - distance — exp(-km / [distanceScaleKm]), so nearby places win but far ones never hit zero
  *  - price    — cheaper is slightly better
- *  - taste    — cosine similarity between the member's cuisine picks and the restaurant's cuisines
+ *  - taste    — the member's [TasteVector] affinity for the restaurant's cuisines (profile picks
+ *               blended with past swipes)
  *  - dietary  — share of the member's profile dietary needs the restaurant meets
  *
- * Taste and dietary only count for members who filled those in on their profile; otherwise
- * their weight is dropped and the remaining weights are renormalized.
+ * Taste only counts for members with profile picks or swipe history, and dietary only for members
+ * with dietary needs on their profile; otherwise their weight is dropped and the remaining weights
+ * are renormalized.
  *
  * Group score = mean(member scores) − [disagreementPenalty] × stddev(member scores), so a place
  * everyone likes beats one that half the group loves and the other half doesn't.
@@ -54,7 +57,9 @@ class RestaurantScorer(
             val distance = exp(-distanceKm / distanceScaleKm)
             val price = (1.0 - (priceRank(restaurant.priceLevel) - 1) / 3.0).coerceIn(0.0, 1.0)
 
-            val tastes = scoringMembers.map { if (it.hasTaste) cosine(it.cuisines, categories) else null }
+            val tastes = scoringMembers.map { member ->
+                if (member.hasTaste) member.taste.affinity(categories) else null
+            }
             val dietaryFits = scoringMembers.map { member ->
                 member.dietaryNeeds.takeIf { it.isNotEmpty() }
                     ?.let { needs -> needs.count { it in flags }.toDouble() / needs.size }
@@ -107,10 +112,9 @@ class RestaurantScorer(
         quality: Double,
         distanceKm: Double
     ): String? {
-        val liked = members.flatMap { it.cuisines }.toSet()
-        val matching = categories.filter { it in liked }
+        val matching = categories.filter { category -> members.any { it.taste.likes(category) } }
         if (matching.isNotEmpty()) {
-            val fans = members.count { member -> matching.any { it in member.cuisines } }
+            val fans = members.count { member -> matching.any { member.taste.likes(it) } }
             val who = when {
                 members.size == 1 -> "you like"
                 fans == members.size -> "everyone likes"
@@ -129,12 +133,6 @@ class RestaurantScorer(
         val present = features.filter { it.second != null }
         val totalWeight = present.sumOf { it.first }
         return present.sumOf { (weight, value) -> weight * value!! } / totalWeight
-    }
-
-    /** Cosine similarity between two multi-hot category sets. */
-    private fun cosine(a: Set<CuisineCategory>, b: Set<CuisineCategory>): Double {
-        if (a.isEmpty() || b.isEmpty()) return 0.0
-        return a.count { it in b } / sqrt(a.size.toDouble() * b.size)
     }
 
     private fun stdDev(values: List<Double>, mean: Double): Double =
