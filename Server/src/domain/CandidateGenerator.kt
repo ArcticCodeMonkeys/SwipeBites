@@ -1,10 +1,11 @@
 /**
  * Stage 1: narrows the full catalog down to restaurants the group could actually go to.
  *
- * Distance, minimum rating and the price ceiling are soft. Each has a few relaxation levels with
+ * Distance, minimum rating, the price ceiling and two rules from members' history (a place any
+ * of them matched on recently, or one a member keeps rejecting) are soft. Each has a few relaxation levels with
  * a cost (how far that level strays from what the group asked for). If fewer than [minCandidates]
  * restaurants pass, every combination of levels is tried and the cheapest one that reaches
- * [minCandidates] wins. With 3 soft filters that's only ~32 combinations, so trying them all is
+ * [minCandidates] wins. With 5 soft filters that's at most 128 combinations, so trying them all is
  * cheap and, unlike relaxing one filter at a time, never loosens more than it has to.
  *
  * Dietary restrictions are relaxed only as a last resort: when fewer than [dietaryFloor]
@@ -125,6 +126,24 @@ class CandidateGenerator(
                 }
             )
         }
-        return listOf(distanceLevels, ratingLevels, priceLevels)
+        // A place someone keeps rejecting is unlikely to match (a match needs everyone), so leaving
+        // it out costs a little more than leaving out somewhere the group went recently
+        val recentMatches = request.members.flatMap { it.swipeHistory.recentMatches }.toSet()
+        val rejected = request.members.flatMap { it.swipeHistory.repeatedlyRejected }.toSet()
+        val recentMatchLevels = optionalRule(recentMatches, cost = 3, "included places you matched on recently")
+        val rejectedLevels = optionalRule(rejected, cost = 4, "included places someone keeps passing on")
+
+        return listOf(distanceLevels, ratingLevels, priceLevels, recentMatchLevels, rejectedLevels)
     }
+
+    /** Leaves out [restaurantIds]; bringing them back costs [cost]. A single free level when empty. */
+    private fun optionalRule(restaurantIds: Set<String>, cost: Int, label: String): List<Level> =
+        if (restaurantIds.isEmpty()) {
+            listOf(Level(0, null) { true })
+        } else {
+            listOf(
+                Level(0, null) { it.restaurant.id !in restaurantIds },
+                Level(cost, label) { true }
+            )
+        }
 }

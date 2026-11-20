@@ -47,6 +47,8 @@ class RecordingSwipeRepository : SwipeRepository {
 
     override suspend fun loadAllSwipes() = emptyList<AccountSwipe>()
 
+    override suspend fun loadRecentMatches(accountId: String, sinceIso: String) = emptyList<String>()
+
     override suspend fun loadTaste(accountId: String): UserTaste? = synchronized(this) { tastes[accountId] }
 
     override suspend fun saveTaste(taste: UserTaste) {
@@ -251,6 +253,7 @@ class ServerIntegrationTest {
         assertTrue(outcome.accepted)
         assertEquals(2, outcome.member_count)
         assertEquals(2, outcome.swipes_to_match)
+        assertEquals(setOf("account-alice", "account-bob"), outcome.account_ids.toSet())
     }
 
     @Test

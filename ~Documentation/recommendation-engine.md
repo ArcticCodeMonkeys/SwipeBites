@@ -46,8 +46,12 @@ Distance, minimum rating and the price ceiling are **soft filters**. Each has re
 | Distance | as set (0), ×1.5 (1), ×2.5 (3), no limit (6) |
 | Minimum rating | as set (0), −0.5★ (1), −1★ (3), no floor (6) |
 | Price ceiling | as set (0), one tier higher (8) |
+| Recently matched: any member accepted a match here in the last 14 days | left out (0), included (3) |
+| Repeatedly rejected: a member rejected it in 2+ separate sessions, latest swipe still a no | left out (0), included (4) |
 
-If fewer than 20 restaurants pass, the generator tries **every combination** of levels (at most 4 × 4 × 2 = 32) and picks the cheapest one that reaches 20. Ties go to the combination with more restaurants. If no combination reaches 20, it uses the one with the most restaurants.
+The two history rules only apply when some member has such a restaurant; their data is loaded with the member's taste when they join (`HistoryRules`, `TasteStore.loadHistory`). Leaving out a repeated rejection costs more to undo because a match needs everyone to like the place, so one member who keeps saying no makes that card close to wasted.
+
+If fewer than 20 restaurants pass, the generator tries **every combination** of levels (at most 4 × 4 × 2 × 2 × 2 = 128) and picks the cheapest one that reaches 20. Ties go to the combination with more restaurants. If no combination reaches 20, it uses the one with the most restaurants.
 
 Trying every combination never loosens more than necessary. Example: if lowering the rating floor by 0.5★ (cost 1) is enough, distance isn't touched. If two small changes together are enough (cost 1 + 1), neither filter is dropped entirely. Relaxing one filter at a time can't guarantee that.
 
@@ -182,7 +186,7 @@ The engine consumes `Restaurant` objects mapped from the Supabase `locations` ta
 
 ## Roadmap: learning from stored swipes
 
-*Agreed November 2026. Built so far: swipe logging, verified accounts, the taste rule and collaborative filtering (items 2–5 in the plan below; restaurants key on `locations.id` rather than a `place_id`). The rule that answers the open questions is described in [Taste](#taste).*
+*Agreed November 2026. Built so far: swipe logging, verified accounts, the taste rule, collaborative filtering and the history rules in candidate generation (items 2–5 in the plan below, plus the stage 1 rules; restaurants key on `locations.id` rather than a `place_id`). The rule that answers the open questions is described in [Taste](#taste).*
 
 The four stages stay. What changes is around them: what we record, how restaurants and users are identified, and a periodic batch job that turns the records into features.
 

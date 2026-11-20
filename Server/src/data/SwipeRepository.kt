@@ -12,6 +12,9 @@ interface SwipeRepository {
     /** The account's most recent swipes, newest first. */
     suspend fun loadRecentSwipes(accountId: String, limit: Int): List<StoredSwipe>
 
+    /** Restaurants where a match including this account was accepted on or after [sinceIso]. */
+    suspend fun loadRecentMatches(accountId: String, sinceIso: String): List<String>
+
     /** Every stored swipe, newest first, for building [ItemSimilarity]. */
     suspend fun loadAllSwipes(): List<AccountSwipe>
     suspend fun loadTaste(accountId: String): UserTaste?
@@ -37,15 +40,20 @@ data class SessionOutcome(
     val matched_location_id: String,
     val accepted: Boolean,
     val member_count: Int,
-    val swipes_to_match: Int
+    val swipes_to_match: Int,
+    val account_ids: List<String> = emptyList()
 )
 
 @Serializable
 data class StoredSwipe(
     val location_id: String,
     val liked: Boolean,
-    val created_at: String
+    val created_at: String,
+    val session_id: String = ""
 )
+
+@Serializable
+private data class MatchedLocation(val matched_location_id: String)
 
 @Serializable
 data class AccountSwipe(
@@ -77,11 +85,20 @@ class SupabaseSwipeRepository(private val supabase: SupabaseClient) : SwipeRepos
     }
 
     override suspend fun loadRecentSwipes(accountId: String, limit: Int): List<StoredSwipe> =
-        supabase.from("swipes").select(Columns.list("location_id", "liked", "created_at")) {
+        supabase.from("swipes").select(Columns.list("location_id", "liked", "created_at", "session_id")) {
             filter { eq("account_id", accountId) }
             order("created_at", Order.DESCENDING)
             limit(limit.toLong())
         }.decodeList<StoredSwipe>()
+
+    override suspend fun loadRecentMatches(accountId: String, sinceIso: String): List<String> =
+        supabase.from("session_outcomes").select(Columns.list("matched_location_id")) {
+            filter {
+                eq("accepted", true)
+                gte("ended_at", sinceIso)
+                contains("account_ids", listOf(accountId))
+            }
+        }.decodeList<MatchedLocation>().map { it.matched_location_id }
 
     override suspend fun loadAllSwipes(): List<AccountSwipe> {
         val all = mutableListOf<AccountSwipe>()
@@ -112,6 +129,7 @@ object NoOpSwipeRepository : SwipeRepository {
     override suspend fun insertOutcome(outcome: SessionOutcome) {}
     override suspend fun loadRecentSwipes(accountId: String, limit: Int) = emptyList<StoredSwipe>()
     override suspend fun loadAllSwipes() = emptyList<AccountSwipe>()
+    override suspend fun loadRecentMatches(accountId: String, sinceIso: String) = emptyList<String>()
     override suspend fun loadTaste(accountId: String): UserTaste? = null
     override suspend fun saveTaste(taste: UserTaste) {}
 }

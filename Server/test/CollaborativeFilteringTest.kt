@@ -64,7 +64,7 @@ class CollaborativeFilteringTest {
             DeckRequest(originLat = 43.4723, originLng = -80.5449, members = listOf(member), similarity = similarity)
         )
 
-        val veteran = deck(MemberProfile("u1", items = mapOf("b" to 1.0)))
+        val veteran = deck(MemberProfile("u1", swipeHistory = SwipeHistory(items = mapOf("b" to 1.0))))
         val newcomer = deck(MemberProfile("u2"))
 
         assertEquals("a", veteran.first().restaurant.id, "liking a's neighbour lifts a above an identical place")
@@ -73,7 +73,7 @@ class CollaborativeFilteringTest {
     }
 
     @Test
-    fun `member history for cf is only loaded past the swipe threshold`() = kotlinx.coroutines.runBlocking {
+    fun `per-restaurant history for cf is only kept past the swipe threshold`() = kotlinx.coroutines.runBlocking {
         val swipes = object : SwipeRepository by NoOpSwipeRepository {
             override suspend fun loadRecentSwipes(accountId: String, limit: Int) =
                 listOf(StoredSwipe("a", true, "2026-11-19T00:00:00Z"), StoredSwipe("a", false, "2026-11-18T00:00:00Z"))
@@ -81,7 +81,7 @@ class CollaborativeFilteringTest {
         val store = TasteStore(swipes, FakeRestaurantRepository(emptyList()))
         fun taste(count: Int) = UserTaste("acct", TasteHistory(), count, TasteModel.FORMULA_VERSION, "2026-11-19T00:00:00Z")
 
-        assertEquals(emptyMap(), store.loadItems(taste(ItemSimilarity.MIN_MEMBER_SWIPES - 1)))
-        assertEquals(mapOf("a" to 0.5), store.loadItems(taste(ItemSimilarity.MIN_MEMBER_SWIPES)))
+        assertEquals(emptyMap(), store.loadHistory(taste(ItemSimilarity.MIN_MEMBER_SWIPES - 1)).items)
+        assertEquals(mapOf("a" to 0.5), store.loadHistory(taste(ItemSimilarity.MIN_MEMBER_SWIPES)).items)
     }
 }

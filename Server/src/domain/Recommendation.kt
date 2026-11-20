@@ -8,9 +8,11 @@ data class MemberProfile(
     val accountId: String? = null,
     /** Past swipes, already decayed to now. */
     val history: TasteHistory = TasteHistory(),
-    /** restaurantId → share of recent swipes on it that were likes; empty below the CF threshold. */
-    val items: Map<String, Double> = emptyMap()
+    /** Restaurant-level history: CF like shares, repeated rejections, recent matches. */
+    val swipeHistory: SwipeHistory = SwipeHistory()
 ) {
+    val items: Map<String, Double> get() = swipeHistory.items
+
     /** Profile picks blended with what past swipes taught us. */
     val taste: TasteVector = TasteVector(cuisines, history)
 
@@ -23,14 +25,14 @@ data class MemberProfile(
             preferences: Collection<String>,
             accountId: String? = null,
             history: TasteHistory = TasteHistory(),
-            items: Map<String, Double> = emptyMap()
+            swipeHistory: SwipeHistory = SwipeHistory()
         ) = MemberProfile(
             userId = userId,
             cuisines = CuisineTaxonomy.categoriesFor(preferences),
             dietaryNeeds = CuisineTaxonomy.dietaryFlagsFor(preferences),
             accountId = accountId,
             history = history,
-            items = items
+            swipeHistory = swipeHistory
         )
     }
 }

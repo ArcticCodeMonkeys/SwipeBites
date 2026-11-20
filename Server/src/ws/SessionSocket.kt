@@ -65,7 +65,7 @@ class SessionSocket(
         username = message.username
         accountId = verifiedAccountId
         servedTaste = loadTaste(verifiedAccountId)
-        val items = servedTaste?.let { loadItems(it) }.orEmpty()
+        val swipeHistory = servedTaste?.let { loadHistory(it) } ?: SwipeHistory()
         verifiedAccountId.let { id ->
             sessionManager.replaceActiveAccountConnection(id, connection)?.let { previous ->
                 try {
@@ -93,7 +93,7 @@ class SessionSocket(
         synchronized(session) {
             session.userConnections[connection] = joinedUserId
             servedTaste?.let { session.tasteHistories[joinedUserId] = it.vector }
-            session.itemHistories[joinedUserId] = items
+            session.swipeHistories[joinedUserId] = swipeHistory
         }
         connection.sendMessage(Message.JoinAccepted)
         println(
@@ -143,7 +143,7 @@ class SessionSocket(
                         user.preferences,
                         user.accountId,
                         session.tasteHistories[user.id] ?: TasteHistory(),
-                        session.itemHistories[user.id].orEmpty()
+                        session.swipeHistories[user.id] ?: SwipeHistory()
                     )
                 }
             }
@@ -241,7 +241,8 @@ class SessionSocket(
                     matched_location_id = restaurantId,
                     accepted = message.accepted,
                     member_count = session.users.size,
-                    swipes_to_match = session.totalSwipes
+                    swipes_to_match = session.totalSwipes,
+                    account_ids = session.users.values.mapNotNull { it.accountId }
                 )
             }
         }
@@ -379,13 +380,13 @@ class SessionSocket(
             null
         }
 
-    /** Per-restaurant history for CF; like [loadTaste], a failure just leaves CF off. */
-    private suspend fun loadItems(taste: UserTaste): Map<String, Double> =
+    /** Restaurant-level history; like [loadTaste], a failure just leaves those rules off. */
+    private suspend fun loadHistory(taste: UserTaste): SwipeHistory =
         try {
-            withTimeoutOrNull(TASTE_LOAD_TIMEOUT_MS) { tasteStore.loadItems(taste) }.orEmpty()
+            withTimeoutOrNull(TASTE_LOAD_TIMEOUT_MS) { tasteStore.loadHistory(taste) } ?: SwipeHistory()
         } catch (e: Exception) {
             println("Unable to load swipe history for ${taste.account_id}: ${e.message}")
-            emptyMap()
+            SwipeHistory()
         }
 
     private fun saveTaste(memberId: String) {

@@ -1,5 +1,6 @@
 import java.time.Instant
 import java.time.OffsetDateTime
+import java.time.temporal.ChronoUnit
 
 /**
  * Loads a member's stored taste when they join, and commits what they swiped when they leave.
@@ -48,14 +49,34 @@ class TasteStore(
     }
 
     /**
-     * restaurantId → share of the account's recent swipes on it that were likes, for the `cf`
-     * feature. Empty below [ItemSimilarity.MIN_MEMBER_SWIPES], so newer members skip the query.
+     * The account's restaurant-level history: recent matches, places it keeps rejecting, and (past
+     * [ItemSimilarity.MIN_MEMBER_SWIPES]) per-restaurant like shares for the `cf` feature.
      */
-    suspend fun loadItems(taste: UserTaste): Map<String, Double> {
-        if (taste.swipe_count < ItemSimilarity.MIN_MEMBER_SWIPES) return emptyMap()
-        return swipeRepository.loadRecentSwipes(taste.account_id, REBUILD_SWIPES)
-            .groupBy { it.location_id }
-            .mapValues { (_, swipes) -> swipes.count { it.liked }.toDouble() / swipes.size }
+    suspend fun loadHistory(taste: UserTaste): SwipeHistory {
+        val since = Instant.ofEpochMilli(clock()).minus(HistoryRules.RECENT_MATCH_DAYS, ChronoUnit.DAYS)
+        // Separate from the swipes below, so a failure here (e.g. before migration 002) loses only this rule
+        val recentMatches = try {
+            swipeRepository.loadRecentMatches(taste.account_id, since.toString()).toSet()
+        } catch (e: Exception) {
+            println("Unable to load recent matches for ${taste.account_id}: ${e.message}")
+            emptySet()
+        }
+        if (taste.swipe_count == 0) return SwipeHistory(recentMatches = recentMatches)
+
+        val swipes = swipeRepository.loadRecentSwipes(taste.account_id, REBUILD_SWIPES)
+        val items = if (taste.swipe_count < ItemSimilarity.MIN_MEMBER_SWIPES) {
+            emptyMap()
+        } else {
+            swipes.groupBy { it.location_id }
+                .mapValues { (_, rows) -> rows.count { it.liked }.toDouble() / rows.size }
+        }
+        return SwipeHistory(
+            items = items,
+            repeatedlyRejected = HistoryRules.repeatedlyRejected(
+                swipes.map { PastSwipe(it.location_id, it.session_id, it.liked) }
+            ),
+            recentMatches = recentMatches
+        )
     }
 
     private suspend fun rebuild(accountId: String, now: Long): UserTaste {

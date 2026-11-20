@@ -59,8 +59,9 @@ Described in `recommendation-engine.md` under "Collaborative filtering".
 - [x] `cf` feature in `RestaurantScorer` (weight 0.20, in [−1, 1]), for members with 30+ swipes; null otherwise.
 - [ ] Not validated offline (the simulation has no restaurant-level tastes). Revisit the weight once there are real users with 30+ swipes.
 
-### 6. History rules in candidate generation
-- [ ] Add soft rules to `CandidateGenerator.softFilters`: the group matched here recently; a member rejected this place in several sessions. Each gets a relaxation cost.
+### 6. History rules in candidate generation — done 2026-11-19
+- [x] Soft rules in `CandidateGenerator.softFilters`: any member matched here in the last 14 days (cost 3); a member rejected it in 2+ separate sessions and hasn't liked it since (cost 4).
+- [x] `session_outcomes.account_ids`, written on each match decision. **Needs `~Scripts/migrations/002_outcome_accounts.sql` run before deploying**, or outcome inserts fail.
 
 ### 7. Smaller items
 - [ ] **Exploration slot:** about 1 card in 8 is picked for coverage rather than score, and tagged `explore` in `swipes`.
