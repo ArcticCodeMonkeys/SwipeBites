@@ -14,3 +14,4 @@
 .env
 GEMINI.md
 /~Scripts/*.json
+/local.properties

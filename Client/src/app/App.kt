@@ -190,12 +190,13 @@ fun App() {
         startMessageReceiver(
             client, scope,
             onLobby = { users, admin -> lobbyUsers = users; adminUsername = admin },
-            onStarted = {},
+            onStarted = { status = "" },
             onDeck = {
                 if (!sessionTerminated) {
                     isStarting = false
                     startJob.value?.cancel()
                     startJob.value = null
+                    status = ""
                     swipeViewModel.loadDeck(it)
                     screenState = ScreenState.SwipeDeck
                 }
@@ -217,6 +218,7 @@ fun App() {
                 sessionTerminated = true
                 matchedRestaurant = null
                 sessionFilters = FilterCriteria()
+                status = ""
                 screenState = ScreenState.JoinSession
                 scope.launch {
                     try {
@@ -373,7 +375,7 @@ fun App() {
                                         sessionId = connectedSessionId
                                         enterConnectedSession()
                                     },
-                                    onFailure = {
+                                    onFailure = { _ ->
                                         isConnecting = false
                                         status = "Unable to start a session. Please try again."
                                     }
@@ -398,9 +400,9 @@ fun App() {
                                             sessionId = connectedSessionId
                                             enterConnectedSession()
                                         },
-                                        onFailure = {
+                                        onFailure = { reason ->
                                             isConnecting = false
-                                            status = "Unable to join the session. Please try again."
+                                            status = reason
                                         }
                                     )
                                 }
@@ -538,7 +540,7 @@ fun App() {
                                 scope.launch {
                                     leaveSession(client)
                                     matchedRestaurant = null
-                                    screenState = ScreenState.JoinSession
+                                    screenState = ScreenState.Lobby
                                 }
                             }
                         )
@@ -794,13 +796,13 @@ private fun connectToSession(
     scope: kotlinx.coroutines.CoroutineScope,
     onAttempt: (Int) -> Unit,
     onSuccess: (String) -> Unit,
-    onFailure: () -> Unit
+    onFailure: (String) -> Unit
 ) {
     scope.launch {
         val username = profile.username
         if (username.isNullOrBlank()) {
             println("Client error: profile does not have a username")
-            onFailure()
+            onFailure("Your profile needs a username before joining.")
             return@launch
         }
 
@@ -834,6 +836,11 @@ private fun connectToSession(
                 }
                 onSuccess(connectedSessionId)
                 return@launch
+            } catch (e: SessionJoinException) {
+                println("Client join rejected: ${e.message}")
+                client.disconnect()
+                onFailure(e.message ?: "Unable to join the session.")
+                return@launch
             } catch (e: Exception) {
                 println("Client connection attempt $attempt failed: ${e.message}")
                 client.disconnect()
@@ -842,7 +849,7 @@ private fun connectToSession(
                 }
             }
         }
-        onFailure()
+        onFailure("Unable to join the session. Please try again.")
     }
 }
 

@@ -9,6 +9,7 @@ class Session(
     val userConnections = mutableMapOf<DefaultWebSocketServerSession, String>()
     val userFilters = mutableMapOf<String, FilterCriteria>()
     var adminUserId: String? = null
+    var state: ScreenState = ScreenState.Lobby
     var started: Boolean = false
     var ended: Boolean = false
 
