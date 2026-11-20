@@ -6,6 +6,12 @@ import io.ktor.client.statement.*
 import io.ktor.websocket.*
 import io.ktor.http.parameters
 
+open class SessionJoinException(message: String) : Exception(message)
+
+class SessionStartedException(
+    message: String = "Session already started"
+) : SessionJoinException(message)
+
 class NetworkClient(
     private val serverUrl: String
 ) {
@@ -40,7 +46,13 @@ class NetworkClient(
 
         when (val response = receiveMessage()) {
             Message.JoinAccepted -> Unit
-            is Message.Error -> error(response.reason)
+            is Message.Error -> {
+                val reason = response.reason
+                if (reason.contains("session already started", ignoreCase = true)) {
+                    throw SessionStartedException(reason)
+                }
+                throw SessionJoinException(reason)
+            }
             else -> error("Unexpected response while joining session: ${response?.let { it::class.simpleName }}")
         }
 

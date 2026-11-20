@@ -13,7 +13,6 @@ import io.github.jan.supabase.postgrest.Postgrest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
 import java.io.File
-
 private val lenientJson = Json { ignoreUnknownKeys = true }
 
 fun Application.module(restaurantRepository: RestaurantRepository, sessionManager: SessionManager) {

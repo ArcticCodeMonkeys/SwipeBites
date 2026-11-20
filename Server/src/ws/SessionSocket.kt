@@ -19,15 +19,39 @@ class SessionSocket(
 
     suspend fun onJoin(message: Message.Join) {
         if (userId != null) return // already joined
-        if (synchronized(session) { session.ended }) {
-            connection.sendMessage(Message.Error("This session has ended"))
+        if (message.username.isBlank()) {
+            println("Server error: username is required to join session ${session.id}")
+            connection.sendMessage(Message.Error("Username is required to join the session"))
+            connection.close()
+            return
+        }
+        if (session.state != ScreenState.Lobby) {
+            println("User ${message.username} could not join, session already started")
+            connection.sendMessage(Message.Error("Session already started"))
             connection.close()
             return
         }
 
-        if (message.username.isBlank()) {
-            println("Server error: username is required to join session ${session.id}")
-            connection.sendMessage(Message.Error("Username is required to join the session"))
+        val joinedUserId = synchronized(session) {
+            if (session.state != ScreenState.Lobby) {
+                null
+            } else {
+                sessionManager.addUser(
+                    session = session,
+                    username = message.username,
+                    latitude = message.latitude,
+                    longitude = message.longitude,
+                    preferences = message.preferences
+                )
+            }
+        }
+
+        if (joinedUserId == null) {
+            println("User (${message.username}) failed to join, session is no longer in the lobby")
+            val sessionStarted = synchronized(session) { session.started }
+            connection.sendMessage(
+                Message.Error(if (sessionStarted) "Session already started" else "This session is no longer accepting joins")
+            )
             connection.close()
             return
         }
@@ -49,13 +73,6 @@ class SessionSocket(
                 }
             }
         }
-        val joinedUserId = sessionManager.addUser(
-            session = session,
-            username = message.username,
-            latitude = message.latitude,
-            longitude = message.longitude,
-            preferences = message.preferences
-        )
         userId = joinedUserId
         synchronized(session) {
             session.userConnections[connection] = joinedUserId
@@ -75,20 +92,25 @@ class SessionSocket(
 
     suspend fun onStart() {
         val uid = userId ?: return
-        if (uid != session.adminUserId) {
-            println("Server error: non-admin attempted to start session ${session.id}")
-            return
+        synchronized(session) {
+            if (uid != session.adminUserId) {
+                println("Server error: non-admin attempted to start session ${session.id}")
+                return
+            }
+            if (session.state != ScreenState.Lobby) return
+            session.state = ScreenState.SwipeDeck
         }
-        if (session.started) return
 
         val restaurants = try {
             restaurantRepository.loadRestaurants()
         } catch (e: Exception) {
             println("Server error loading restaurants for ${session.id}: ${e.message}")
+            synchronized(session) { session.state = ScreenState.Lobby }
             emptyList()
         }
         if (restaurants.isEmpty()) {
             println("Server error: no valid restaurants available for ${session.id}")
+            synchronized(session) { session.state = ScreenState.Lobby }
             trySend(connection) { connection.sendMessage(Message.Error("No restaurants are available for this session")) }
             return
         }
@@ -118,16 +140,20 @@ class SessionSocket(
             )
         } catch (e: Exception) {
             println("Server error generating deck for ${session.id}: ${e.message}")
+            synchronized(session) { session.state = ScreenState.Lobby }
             trySend(connection) { connection.sendMessage(Message.Error("Unable to start session")) }
             return
         }
         if (deck.isEmpty()) {
             println("Server error: recommendation deck is empty for ${session.id}")
+            synchronized(session) { session.state = ScreenState.Lobby }
             trySend(connection) { connection.sendMessage(Message.Error("No restaurants are available for this session")) }
             return
         }
-        session.replaceDeck(deck)
-        session.started = true
+        synchronized(session) {
+            session.replaceDeck(deck)
+            session.started = true
+        }
         logDeck(deck)
         sendDeckToEveryone(Message.SessionStarted)
     }
@@ -151,6 +177,7 @@ class SessionSocket(
         if (isMatch) {
             synchronized(session) {
                 session.lastMatchedRestaurantId = message.restaurantId
+                session.state = ScreenState.MatchFound
             }
             val restaurant = session.deck.firstOrNull {
                 it.id == message.restaurantId
@@ -183,6 +210,7 @@ class SessionSocket(
             val wasEnded = session.ended
             if (!wasEnded && message.accepted) {
                 session.ended = true
+                session.state = ScreenState.Ended
             }
             wasEnded
         }
@@ -199,6 +227,9 @@ class SessionSocket(
             }?.id
             if (restaurantId != null) {
                 session.rejectMatch(restaurantId)
+            }
+            synchronized(session) {
+                session.state = ScreenState.SwipeDeck
             }
             sendDeckToEveryone(Message.SessionContinued)
         }
