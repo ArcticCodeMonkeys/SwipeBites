@@ -91,6 +91,38 @@ class RecommendationPipelineTest {
     private fun ids(result: CandidateGenerator.Result) = result.candidates.map { it.restaurant.id }.toSet()
 
     @Test
+    fun `only the nearest location of a chain is kept`() {
+        val restaurants = listOf(
+            Restaurant("tims-far", "Tim Hortons", 4.0f, "$", uwLat + 2.0 / 111.0, uwLng, listOf("Coffee")),
+            Restaurant("tims-near", "Tim Hortons", 4.0f, "$", uwLat + 0.3 / 111.0, uwLng, listOf("Coffee")),
+            Restaurant("bakery-a", "City Cafe Bakery - Ottawa St.", 4.5f, "$", uwLat + 1.0 / 111.0, uwLng, listOf("Bakery")),
+            Restaurant("bakery-b", "City Cafe Bakery - King St.", 4.5f, "$", uwLat + 0.5 / 111.0, uwLng, listOf("Bakery")),
+            at("other", 1.0)
+        )
+
+        val result = CandidateGenerator(minCandidates = 3).generate(restaurants, request())
+
+        assertEquals(setOf("tims-near", "bakery-b", "other"), ids(result))
+    }
+
+    @Test
+    fun `passing on one location of a chain leaves out its other locations`() {
+        val restaurants = listOf(
+            Restaurant("subway-1", "Subway", 4.0f, "$", uwLat + 0.3 / 111.0, uwLng, emptyList()),
+            Restaurant("subway-2", "Subway", 4.0f, "$", uwLat + 0.6 / 111.0, uwLng, emptyList()),
+            at("a", 1.0), at("b", 1.0)
+        )
+        val member = MemberProfile(
+            userId = "u1",
+            swipeHistory = SwipeHistory(repeatedlyRejected = setOf("subway-2"))
+        )
+
+        val result = CandidateGenerator(minCandidates = 2).generate(restaurants, request(members = listOf(member)))
+
+        assertEquals(setOf("a", "b"), ids(result))
+    }
+
+    @Test
     fun `picks the cheapest relaxation rather than relaxing distance first`() {
         val generator = CandidateGenerator(minCandidates = 3)
         val restaurants = listOf(
