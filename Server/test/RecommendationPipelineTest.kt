@@ -48,6 +48,19 @@ class RecommendationPipelineTest {
         )
     }
 
+    // ── Session origin ──────────────────────────────────────
+
+    @Test
+    fun `session origin ignores members outside Kitchener-Waterloo`() {
+        val waterloo = 43.4643 to -80.5204
+        val toronto = 43.6532 to -79.3832
+        val vancouver = 49.2827 to -123.1207
+
+        assertEquals(waterloo, sessionOrigin(listOf(waterloo, toronto)))
+        assertEquals(SERVICE_AREA_LAT to SERVICE_AREA_LNG, sessionOrigin(listOf(toronto, vancouver)))
+        assertEquals(SERVICE_AREA_LAT to SERVICE_AREA_LNG, sessionOrigin(emptyList()))
+    }
+
     // ── Candidate generation ────────────────────────────────
 
     @Test
@@ -71,21 +84,97 @@ class RecommendationPipelineTest {
         assertNull(result.relaxation)
     }
 
+    /** Restaurant [km] north of campus. */
+    private fun at(id: String, km: Double, rating: Float = 4.0f, priceLevel: String = "$$", vararg flags: String) =
+        restaurant(id, rating, priceLevel, latitude = uwLat + km / 111.0, longitude = uwLng, dietaryFlags = flags.toList())
+
+    private fun ids(result: CandidateGenerator.Result) = result.candidates.map { it.restaurant.id }.toSet()
+
     @Test
-    fun `dietary restrictions and price ceiling are never relaxed`() {
-        val generator = CandidateGenerator(minCandidates = 10)
+    fun `picks the cheapest relaxation rather than relaxing distance first`() {
+        val generator = CandidateGenerator(minCandidates = 3)
         val restaurants = listOf(
-            restaurant("halal-cheap", priceLevel = "$", dietaryFlags = listOf("halal")),
-            restaurant("halal-pricey", priceLevel = "$$$", dietaryFlags = listOf("halal")),
-            restaurant("not-halal", priceLevel = "$")
+            at("a", 0.5, 4.6f), at("b", 0.5, 4.2f), at("c", 0.5, 4.1f),
+            at("d", 2.0, 4.8f), at("e", 2.0, 4.9f)
         )
 
-        val result = generator.generate(
-            restaurants,
-            request(dietaryRestrictions = setOf("halal"), maxPriceLevel = "$$")
+        val result = generator.generate(restaurants, request(maxDistanceKm = 1.0, minimumRating = 4.5f))
+
+        // Lowering the floor by 0.5★ (cost 1) beats widening to 2.5 km (cost 3)
+        assertEquals(setOf("a", "b", "c"), ids(result))
+        assertEquals("lowered rating floor to 4.0★", result.relaxation)
+    }
+
+    @Test
+    fun `combines two small relaxations instead of one big one`() {
+        val generator = CandidateGenerator(minCandidates = 3)
+        val restaurants = listOf(at("a", 0.5, 4.6f), at("b", 1.3, 4.6f), at("c", 0.5, 4.2f), at("d", 5.0, 3.0f))
+
+        val result = generator.generate(restaurants, request(maxDistanceKm = 1.0, minimumRating = 4.5f))
+
+        assertEquals(setOf("a", "b", "c"), ids(result))
+        assertEquals("widened distance to 1.5 km, lowered rating floor to 4.0★", result.relaxation)
+    }
+
+    @Test
+    fun `price is relaxed only when cheaper options can't reach the target`() {
+        val generator = CandidateGenerator(minCandidates = 2)
+        val nearby = generator.generate(
+            listOf(at("a", 0.5, priceLevel = "$"), at("b", 0.5, priceLevel = "$$"), at("c", 1.3, priceLevel = "$")),
+            request(maxDistanceKm = 1.0, maxPriceLevel = "$")
+        )
+        assertEquals(setOf("a", "c"), ids(nearby))
+
+        val overBudget = generator.generate(
+            listOf(at("a", 0.5, priceLevel = "$"), at("b", 0.5, priceLevel = "$$"), at("c", 0.5, priceLevel = "$$$")),
+            request(maxPriceLevel = "$")
+        )
+        // One tier up at most, never two
+        assertEquals(setOf("a", "b"), ids(overBudget))
+    }
+
+    @Test
+    fun `dietary restrictions are kept when enough restaurants meet them`() {
+        val generator = CandidateGenerator(minCandidates = 10, dietaryFloor = 5)
+        val vegan = (1..6).map { at("vegan$it", 0.5, flags = arrayOf("vegan")) }
+        val other = (1..10).map { at("other$it", 0.5) }
+
+        val result = generator.generate(vegan + other, request(dietaryRestrictions = setOf("vegan")))
+
+        assertEquals(vegan.map { it.id }.toSet(), ids(result))
+        assertTrue(result.candidates.all { it.missingDietary.isEmpty() })
+    }
+
+    @Test
+    fun `dietary restrictions are relaxed only as a last resort and every compliant place is kept`() {
+        val generator = CandidateGenerator(minCandidates = 4, dietaryFloor = 5)
+        val restaurants = listOf(
+            at("vegan-near", 0.5, flags = arrayOf("vegan")),
+            at("vegan-far", 30.0, flags = arrayOf("vegan")),
+            at("other1", 0.3), at("other2", 0.6), at("other3", 0.9), at("other4", 2.0)
         )
 
-        assertEquals(listOf("halal-cheap"), result.candidates.map { it.restaurant.id })
+        val result = generator.generate(restaurants, request(maxDistanceKm = 1.0, dietaryRestrictions = setOf("vegan")))
+
+        assertEquals(setOf("vegan-near", "vegan-far", "other1", "other2"), ids(result))
+        assertEquals(setOf("vegan"), result.candidates.single { it.restaurant.id == "other1" }.missingDietary)
+        assertTrue(result.relaxation!!.startsWith("only 2 restaurants meet vegan"))
+    }
+
+    @Test
+    fun `restaurants missing dietary flags rank last and carry a warning`() {
+        val engine = RecommendationEngine(CandidateGenerator(minCandidates = 3, dietaryFloor = 5))
+        val restaurants = listOf(
+            restaurant("halal", rating = 3.0f, dietaryFlags = listOf("halal")),
+            restaurant("great", rating = 5.0f),
+            restaurant("good", rating = 4.5f)
+        )
+
+        val deck = engine.recommend(restaurants, request(dietaryRestrictions = setOf("halal")))
+
+        assertEquals(listOf("halal", "great", "good"), deck.map { it.restaurant.id })
+        assertEquals("⚠ Not marked halal", deck[1].reason)
+        assertTrue(deck[1].score < 0.0 && deck[0].score >= 0.0)
     }
 
     @Test

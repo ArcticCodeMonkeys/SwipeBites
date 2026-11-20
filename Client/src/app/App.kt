@@ -68,8 +68,10 @@ import ui.LobbyScreen
 import ui.SwipeDeckScreen
 import com.example.cs346_project.ui.FriendsModal
 import com.example.cs346_project.ui.SessionUsersModal
-import com.example.cs346_project.ui.AuthScreen
 import com.example.cs346_project.ui.JoinScreen
+import com.example.cs346_project.ui.LoginScreen
+import com.example.cs346_project.ui.LogoutScreen
+import com.example.cs346_project.ui.SettingsScreen
 import viewModel.SwipeViewModel
 import model.FilterCriteria
 
@@ -77,6 +79,8 @@ private enum class ScreenState {
     Login,
     JoinSession,
     Profile,
+    Settings,
+    Logout,
     Lobby,
     SwipeDeck,
     MatchFound
@@ -171,12 +175,29 @@ fun App() {
 
     val scope = rememberCoroutineScope()
     val client = remember {
-        NetworkClient(configuredServerEndpoint(Secrets.serverUrl))
+        NetworkClient(configuredServerEndpoint(Secrets.serverUrl)) { refresh -> accessToken(refresh) }
     }
     val locationProvider = remember { LocationProvider() }
     val swipeViewModel = remember { SwipeViewModel() }
     val currentProfile = profile
     val uriHandler = LocalUriHandler.current
+
+    /** The server rejected this device's sign-in even after a refresh, so send the user back to sign in. */
+    fun requireSignIn() {
+        isConnecting = false
+        scope.launch {
+            try {
+                signOut()
+            } catch (e: Exception) {
+                println("Unable to sign out after the sign-in was rejected: ${e.message}")
+            }
+            profile = null
+            userProfile = null
+            sessionId = ""
+            screenState = ScreenState.Login
+            status = "Your sign-in expired. Please sign in again."
+        }
+    }
 
     fun enterConnectedSession() {
         isConnecting = false
@@ -336,7 +357,28 @@ fun App() {
                     label = "screen switch"
                 ) { animatedScreen ->
                 when (animatedScreen) {
-                    ScreenState.Login -> AuthScreen(
+                    ScreenState.Login -> LoginScreen(
+                        onLoginSuccess = { email, password, isSignUpMode ->
+                            scope.launch {
+                                try {
+                                    if (isSignUpMode) {
+                                        signUpWithEmail(email, password)
+                                    } else {
+                                        signInWithEmail(email, password)
+                                    }
+                                    profile = loadCurrentProfile()
+                                    userProfile = profile?.toUserProfile()
+                                    status = ""
+                                    screenState = ScreenState.JoinSession
+                                } catch (e: Exception) {
+                                    status = if (isSignUpMode) {
+                                        authErrorMessage(e, isSignUpMode = true)
+                                    } else {
+                                        authErrorMessage(e, isSignUpMode = false)
+                                    }
+                                }
+                            }
+                        },
                         onGoogleSignIn = {
                             scope.launch {
                                 try {
@@ -346,7 +388,7 @@ fun App() {
                                     status = ""
                                     screenState = ScreenState.JoinSession
                                 } catch (e: Exception) {
-                                    status = "Unable to load profile: ${e.message ?: "unknown error"}"
+                                    status = authErrorMessage(e, isSignUpMode = false)
                                 }
                             }
                         },
@@ -378,7 +420,8 @@ fun App() {
                                     onFailure = { _ ->
                                         isConnecting = false
                                         status = "Unable to start a session. Please try again."
-                                    }
+                                    },
+                                    onSignInRequired = ::requireSignIn
                                 )
                             },
                             onJoin = {
@@ -403,7 +446,8 @@ fun App() {
                                         onFailure = { reason ->
                                             isConnecting = false
                                             status = reason
-                                        }
+                                        },
+                                        onSignInRequired = ::requireSignIn
                                     )
                                 }
                             }
@@ -417,6 +461,7 @@ fun App() {
                             ProfileScreen(
                                 user = editableProfile,
                                 onEditProfileClick = { isEditingProfile = true },
+                                onSettingsClick = { screenState = ScreenState.Settings },
                                 onFriendsClick = {
                                     friendSearch = ""
                                     friendStatus = ""
@@ -435,6 +480,42 @@ fun App() {
                     } ?: run {
                         screenState = ScreenState.Login
                     }
+
+                    ScreenState.Settings -> SettingsScreen(
+                        onBackClick = { screenState = ScreenState.Profile },
+                        onNavigateToLogout = { screenState = ScreenState.Logout }
+                    )
+
+                    ScreenState.Logout -> LogoutScreen(
+                        userName = currentProfile?.username ?: currentProfile?.id ?: "this account",
+                        onConfirmLogout = {
+                            scope.launch {
+                                status = ""
+                                try {
+                                    leaveSession(client)
+                                } finally {
+                                    try {
+                                        signOut()
+                                    } catch (e: Exception) {
+                                        status = "Unable to complete logout: ${e.message ?: "unknown error"}"
+                                    }
+                                    profile = null
+                                    userProfile = null
+                                    sessionId = ""
+                                    lobbyUsers = emptyList()
+                                    adminUsername = ""
+                                    sessionFilters = FilterCriteria()
+                                    sessionTerminated = false
+                                    isConnecting = false
+                                    isStarting = false
+                                    startJob.value?.cancel()
+                                    startJob.value = null
+                                    screenState = ScreenState.Login
+                                }
+                            }
+                        },
+                        onCancel = { screenState = ScreenState.Settings }
+                    )
 
                     ScreenState.Lobby -> currentProfile?.let { signedInProfile ->
                         LobbyScreen(
@@ -703,6 +784,50 @@ fun App() {
     }
 }
 
+private fun authErrorMessage(error: Exception, isSignUpMode: Boolean): String {
+    val message = error.message.orEmpty().lowercase()
+
+    return when {
+        "invalid login credentials" in message ||
+            "invalid_credentials" in message ||
+            "wrong password" in message ||
+            "invalid password" in message ->
+            "The email or password is incorrect."
+
+        "invalid email" in message ||
+            "invalid_email" in message ||
+            "email address" in message && "invalid" in message ->
+            "Please enter a valid email address."
+
+        "weak password" in message ||
+            "password" in message && ("weak" in message || "short" in message || "6" in message) ->
+            "Password must be at least 6 characters."
+
+        "already" in message ||
+            "registered" in message ||
+            "user exists" in message ||
+            "already_registered" in message ||
+            "email_exists" in message ->
+            "An account with this email already exists."
+
+        "email not confirmed" in message ||
+            "confirm" in message && "email" in message ->
+            "Please confirm your email before signing in."
+
+        "network" in message ||
+            "timeout" in message ||
+            "connection" in message ->
+            "Unable to reach the sign-in service. Please try again."
+
+        "signup disabled" in message ||
+            "signups not allowed" in message ->
+            "Account creation is currently unavailable."
+
+        isSignUpMode -> "Unable to create your account. Please try again."
+        else -> "Unable to sign in. Please check your details and try again."
+    }
+}
+
 private fun Profile.toUserProfile(): UserProfile {
     val displayName = username ?: id
     val initials = displayName
@@ -796,7 +921,8 @@ private fun connectToSession(
     scope: kotlinx.coroutines.CoroutineScope,
     onAttempt: (Int) -> Unit,
     onSuccess: (String) -> Unit,
-    onFailure: (String) -> Unit
+    onFailure: (String) -> Unit,
+    onSignInRequired: () -> Unit
 ) {
     scope.launch {
         val username = profile.username
@@ -819,7 +945,7 @@ private fun connectToSession(
                 client.disconnect()
                 val connectedSessionId = withTimeout(CONNECTION_TIMEOUT_MS) {
                     val targetSessionId = if (create) {
-                        client.createSession(accountId = profile.id)
+                        client.createSession()
                     } else {
                         sessionId.trim()
                     }
@@ -828,7 +954,6 @@ private fun connectToSession(
                         username = username.trim(),
                         latitude = location?.latitude,
                         longitude = location?.longitude,
-                        accountId = profile.id,
                         // The server splits cuisines from dietary needs, so send both lists together
                         preferences = profile.preferences.orEmpty() + profile.dietary_restrictions.orEmpty()
                     )
@@ -840,6 +965,11 @@ private fun connectToSession(
                 println("Client join rejected: ${e.message}")
                 client.disconnect()
                 onFailure(e.message ?: "Unable to join the session.")
+                return@launch
+            } catch (_: SignInRequiredException) {
+                // Retrying won't help: the token was refused even after a refresh
+                client.disconnect()
+                onSignInRequired()
                 return@launch
             } catch (e: Exception) {
                 println("Client connection attempt $attempt failed: ${e.message}")
@@ -941,6 +1071,7 @@ private fun startMessageReceiver(
                     )
                     is Message.Join,
                     is Message.JoinAccepted,
+                    is Message.AuthRejected,
                     is Message.UpdateFilters,
                     is Message.Swipe,
                     is Message.StartSession,

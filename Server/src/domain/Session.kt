@@ -8,6 +8,10 @@ class Session(
     val connections = mutableSetOf<DefaultWebSocketServerSession>()
     val userConnections = mutableMapOf<DefaultWebSocketServerSession, String>()
     val userFilters = mutableMapOf<String, FilterCriteria>()
+    // Each member's taste history as loaded when they joined; frozen for this session's deck
+    val tasteHistories = mutableMapOf<String, TasteHistory>()
+    // Each member's restaurant-level history (CF, repeated rejections, recent matches)
+    val swipeHistories = mutableMapOf<String, SwipeHistory>()
     var adminUserId: String? = null
     var state: ScreenState = ScreenState.Lobby
     var started: Boolean = false
@@ -15,6 +19,9 @@ class Session(
 
     // Generated deck for this session (set when the admin starts it), in current swipe order
     var deck: List<Restaurant> = emptyList()
+
+    // The request the deck was built from, so it can be rescored when someone joins late
+    var deckRequest: DeckRequest? = null
 
     // The same deck with the engine's scores, so it can be re-ranked as swipes come in
     var scoredDeck: List<ScoredRestaurant> = emptyList()
@@ -49,6 +56,23 @@ class Session(
     private val matchedRestaurants = mutableSetOf<String>()
     var lastMatchedRestaurantId: String? = null
 
+    // Every swipe recorded in the session. Unlike [swipes], this doesn't drop when a member leaves.
+    var totalSwipes: Int = 0
+        private set
+
+    fun swipeCountFor(userId: String): Int =
+        synchronized(this) { swipes.values.count { userId in it } }
+
+    /** This member's swipes so far, as (restaurant categories, liked). */
+    fun swipesWithCategories(userId: String): List<Pair<Set<CuisineCategory>, Boolean>> =
+        synchronized(this) {
+            val categoriesById = scoredDeck.associate { it.restaurant.id to it.categories }
+            swipes.mapNotNull { (restaurantId, votes) ->
+                val liked = votes[userId] ?: return@mapNotNull null
+                categoriesById[restaurantId]?.let { it to liked }
+            }
+        }
+
     fun remainingDeck(userId: String): List<Restaurant> {
         synchronized(this) {
             return deck.filter { restaurant ->
@@ -61,6 +85,7 @@ class Session(
         synchronized(this) {
             if (ended) return false
             swipes.getOrPut(restaurantId) { mutableMapOf() }[userId] = liked
+            totalSwipes++
 
             if (restaurantId in matchedRestaurants || users.isEmpty()) {
                 return false
@@ -88,6 +113,8 @@ class Session(
         synchronized(this) {
             users.remove(userId)
             userFilters.remove(userId)
+            tasteHistories.remove(userId)
+            swipeHistories.remove(userId)
             swipes.values.forEach { it.remove(userId) }
             if (adminUserId == userId) {
                 adminUserId = users.keys.firstOrNull()

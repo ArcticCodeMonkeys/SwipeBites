@@ -3,8 +3,15 @@ import io.ktor.client.engine.cio.*
 import io.ktor.client.plugins.websocket.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.websocket.*
-import io.ktor.http.parameters
+
+/** The server rejected the sign-in token even after a refresh, so the user has to sign in again. */
+class SignInRequiredException : Exception("Please sign in again")
+
+/** Thrown for one rejected token; [withFreshTokenOnRejection] retries it once with a refreshed one. */
+private class TokenRejectedException : Exception("Access token rejected")
 
 open class SessionJoinException(message: String) : Exception(message)
 
@@ -13,7 +20,9 @@ class SessionStartedException(
 ) : SessionJoinException(message)
 
 class NetworkClient(
-    private val serverUrl: String
+    private val serverUrl: String,
+    /** Returns the current Supabase access token, refreshing the session first when asked. */
+    private val accessToken: suspend (refresh: Boolean) -> String?
 ) {
     private val client = HttpClient(CIO) {
         install(WebSockets)
@@ -26,9 +35,8 @@ class NetworkClient(
         username: String,
         latitude: Double? = null,
         longitude: Double? = null,
-        accountId: String? = null,
         preferences: List<String> = emptyList()
-    ) {
+    ) = withFreshTokenOnRejection { token ->
         val url = "$serverUrl/session/$sessionId"
 
         println("Connecting to $url")
@@ -39,7 +47,7 @@ class NetworkClient(
                 username = username,
                 latitude = latitude,
                 longitude = longitude,
-                accountId = accountId,
+                accessToken = token,
                 preferences = preferences
             )
         )
@@ -53,25 +61,46 @@ class NetworkClient(
                 }
                 throw SessionJoinException(reason)
             }
+            Message.AuthRejected -> {
+                disconnect()
+                throw TokenRejectedException()
+            }
             else -> error("Unexpected response while joining session: ${response?.let { it::class.simpleName }}")
         }
 
         println("Connected!")
     }
 
-    suspend fun createSession(accountId: String? = null): String =
-        client.post("$serverUrlForHttp/session") {
-            accountId?.takeIf { it.isNotBlank() }?.let { id ->
-                url { parameters.append("accountId", id) }
-            }
-        }.let { response ->
-            if (response.status.value !in 200..299) {
-                error("Session creation failed (${response.status.value}): ${response.bodyAsText()}")
-            }
-            response.bodyAsText().trim().also { sessionId ->
-                check(sessionId.isNotBlank()) { "Server returned an empty session ID" }
+    suspend fun createSession(): String = withFreshTokenOnRejection { token ->
+        val response = client.post("$serverUrlForHttp/session") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }
+        if (response.status == HttpStatusCode.Unauthorized) throw TokenRejectedException()
+        if (response.status.value !in 200..299) {
+            error("Session creation failed (${response.status.value}): ${response.bodyAsText()}")
+        }
+        response.bodyAsText().trim().also { sessionId ->
+            check(sessionId.isNotBlank()) { "Server returned an empty session ID" }
+        }
+    }
+
+    /**
+     * Runs [request] with the current token. If the server rejects it (usually because it expired),
+     * refreshes the session and tries once more before giving up with [SignInRequiredException].
+     */
+    private suspend fun <T> withFreshTokenOnRejection(request: suspend (token: String) -> T): T {
+        val token = accessToken(false) ?: throw SignInRequiredException()
+        return try {
+            request(token)
+        } catch (_: TokenRejectedException) {
+            val refreshed = accessToken(true) ?: throw SignInRequiredException()
+            try {
+                request(refreshed)
+            } catch (_: TokenRejectedException) {
+                throw SignInRequiredException()
             }
         }
+    }
 
     private val serverUrlForHttp: String
         get() = when {

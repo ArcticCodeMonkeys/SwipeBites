@@ -1,4 +1,5 @@
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.*
 import io.ktor.server.cio.*
@@ -9,37 +10,56 @@ import io.ktor.server.websocket.*
 import io.ktor.websocket.*
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.postgrest.Postgrest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
 import java.io.File
+import kotlinx.coroutines.launch
 private val lenientJson = Json { ignoreUnknownKeys = true }
 
-fun Application.module(restaurantRepository: RestaurantRepository, sessionManager: SessionManager) {
+fun Application.module(
+    restaurantRepository: RestaurantRepository,
+    sessionManager: SessionManager,
+    accountVerifier: AccountVerifier,
+    swipeRepository: SwipeRepository = NoOpSwipeRepository
+) {
     install(WebSockets)
     val recommendationEngine = RecommendationEngine()
+    val tasteStore = TasteStore(swipeRepository, restaurantRepository)
+    val similarityJob = SimilarityJob(swipeRepository)
+    launch { similarityJob.runForever() }
 
     routing {
 
         post("/session") {
-            call.request.queryParameters["accountId"]
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-                ?.let { accountId ->
-                    sessionManager.takeActiveAccountConnection(accountId)?.let { connection ->
-                        try {
-                            connection.sendMessage(Message.AccountSessionReplaced)
-                            connection.close(
-                                CloseReason(
-                                    CloseReason.Codes.NORMAL,
-                                    "Signed in from another app instance"
-                                )
-                            )
-                        } catch (e: Exception) {
-                            println("Unable to close previous connection for account $accountId: ${e.message}")
-                        }
-                    }
+            val token = bearerToken(call.request.headers[HttpHeaders.Authorization])
+            val accountId = when (val verification = accountVerifier.verify(token)) {
+                is Verification.Verified -> verification.accountId
+                Verification.Rejected -> return@post call.respondText(
+                    "Sign-in token missing or invalid",
+                    ContentType.Text.Plain,
+                    HttpStatusCode.Unauthorized
+                )
+                Verification.Unavailable -> return@post call.respondText(
+                    "Couldn't verify your sign-in. Try again in a moment.",
+                    ContentType.Text.Plain,
+                    HttpStatusCode.ServiceUnavailable
+                )
+            }
+            sessionManager.takeActiveAccountConnection(accountId)?.let { connection ->
+                try {
+                    connection.sendMessage(Message.AccountSessionReplaced)
+                    connection.close(
+                        CloseReason(
+                            CloseReason.Codes.NORMAL,
+                            "Signed in from another app instance"
+                        )
+                    )
+                } catch (e: Exception) {
+                    println("Unable to close previous connection for account $accountId: ${e.message}")
                 }
+            }
             val session = sessionManager.createSession()
             call.respondText(session.id, ContentType.Text.Plain, HttpStatusCode.Created)
         }
@@ -94,7 +114,18 @@ fun Application.module(restaurantRepository: RestaurantRepository, sessionManage
             synchronized(session) {
                 session.connections.add(this)
             }
-            val socket = SessionSocket(this, session, sessionManager, recommendationEngine, restaurantRepository)
+            val socket = SessionSocket(
+                this,
+                session,
+                sessionManager,
+                recommendationEngine,
+                restaurantRepository,
+                swipeRepository,
+                accountVerifier,
+                tasteStore,
+                similarity = { similarityJob.current },
+                backgroundScope = this@module
+            )
 
             try {
                 for (frame in incoming) {
@@ -124,6 +155,7 @@ fun Application.module(restaurantRepository: RestaurantRepository, sessionManage
                                 is Message.Error,
                                 is Message.LobbyUpdate,
                                 is Message.SessionStarted,
+                                is Message.AuthRejected,
                                 is Message.JoinAccepted -> socket.onUnexpected(message)
                             }
                         } else -> {}
@@ -143,14 +175,47 @@ fun main() {
         supabaseKey = Secrets.supabasePublishableKey
     ) {
         install(Postgrest)
-        install(Auth)
+        install(Auth) {
+            // The server only checks other people's tokens, so it never holds a session of its own.
+            // Desktop clients on the same machine save theirs in shared Java Preferences, and loading
+            // that here would make the server act as (and keep refreshing) whoever signed in last.
+            autoLoadFromStorage = false
+            autoSaveToStorage = false
+            alwaysAutoRefresh = false
+            sessionManager = MemorySessionManager()
+        }
     }
-    val restaurantRepository = SupabaseRestaurantRepository(supabase)
+    val restaurantRepository = CachedRestaurantRepository(SupabaseRestaurantRepository(supabase))
     val sessionManager = SessionManager()
+    val swipeRepository = serviceRoleKey()?.let { key ->
+        SupabaseSwipeRepository(
+            createSupabaseClient(supabaseUrl = Secrets.supabaseUrl, supabaseKey = key) {
+                install(Postgrest)
+            }
+        )
+    } ?: NoOpSwipeRepository.also {
+        println("No Supabase service-role key found; swipes won't be saved")
+    }
 
     embeddedServer(
         CIO,
         port = port?: 8080,
-        module = { module(restaurantRepository, sessionManager) }
+        module = { module(restaurantRepository, sessionManager, SupabaseAccountVerifier(supabase), swipeRepository) }
     ).start(wait = true)
+}
+
+/**
+ * Reads the service-role key at runtime, from the environment (as on Render) or a local .env.
+ * It's kept out of the generated Secrets because the client builds share that file.
+ */
+private fun serviceRoleKey(): String? {
+    System.getenv("SUPABASE_SERVICE_ROLE_KEY")?.takeIf { it.isNotBlank() }?.let { return it }
+    val envFile = listOf(File(".env"), File("../.env")).firstOrNull { it.isFile } ?: return null
+    return envFile.readLines()
+        .map(String::trim)
+        .firstOrNull { it.startsWith("supabase-service-role-key=") }
+        ?.substringAfter('=')
+        ?.trim()
+        ?.trim('"', '\'')
+        ?.takeIf { it.isNotBlank() }
 }

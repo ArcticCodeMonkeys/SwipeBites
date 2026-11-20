@@ -38,7 +38,7 @@ fun SettingsScreen(
             }
         }
 
-        Divider(modifier = Modifier.padding(vertical = 16.dp))
+        HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 
         // Placeholder section for future settings
         Text(
@@ -55,7 +55,7 @@ fun SettingsScreen(
         )
 
         Spacer(modifier = Modifier.height(32.dp))
-        Divider()
+        HorizontalDivider()
         Spacer(modifier = Modifier.height(24.dp))
 
         // Account Section

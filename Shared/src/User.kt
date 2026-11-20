@@ -6,5 +6,7 @@ class User(
     val latitude: Double? = null,
     val longitude: Double? = null,
     /** Cuisine and dietary picks from the user's profile, used to personalize the deck. */
-    val preferences: List<String> = emptyList()
+    val preferences: List<String> = emptyList(),
+    /** Verified Supabase account ID. */
+    val accountId: String? = null
 )

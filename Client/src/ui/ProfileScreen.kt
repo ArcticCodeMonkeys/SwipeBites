@@ -31,7 +31,8 @@ data class UserProfile(
 @Composable
 fun ProfileScreen(user: UserProfile,
                   onEditProfileClick: () -> Unit,
-                  onFriendsClick: () -> Unit) {
+                  onFriendsClick: () -> Unit,
+                  onSettingsClick: () -> Unit) {
     // Allows the entire screen to scroll vertically
     val scrollState = rememberScrollState()
 
@@ -75,6 +76,9 @@ fun ProfileScreen(user: UserProfile,
             }
             OutlinedButton(onClick = onFriendsClick) {
                 Text("Friends")
+            }
+            OutlinedButton(onClick = onSettingsClick) {
+                Text("Settings")
             }
         }
 

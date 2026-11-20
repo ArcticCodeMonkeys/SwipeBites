@@ -58,7 +58,8 @@ class SessionManager {
         username: String,
         latitude: Double? = null,
         longitude: Double? = null,
-        preferences: List<String> = emptyList()
+        preferences: List<String> = emptyList(),
+        accountId: String? = null
     ): String {
         synchronized(session) {
             var userId: String
@@ -66,7 +67,7 @@ class SessionManager {
                 userId = generateId()
             } while (session.users.containsKey(userId))
 
-            session.users[userId] = User(userId, username, latitude, longitude, preferences)
+            session.users[userId] = User(userId, username, latitude, longitude, preferences, accountId)
             if (session.adminUserId == null) {
                 session.adminUserId = userId
             }

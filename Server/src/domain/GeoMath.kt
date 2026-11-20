@@ -29,3 +29,21 @@ fun priceRankOrNull(level: String?): Int? = when (level?.trim()) {
 
 /** Price rank used for filtering and scoring. Unknown values default to rank 2 (moderate). */
 fun priceRank(level: String?): Int = priceRankOrNull(level) ?: 2
+
+/** UW campus: the centre of the area our restaurant catalog covers (Kitchener–Waterloo). */
+const val SERVICE_AREA_LAT = 43.4735
+const val SERVICE_AREA_LNG = -80.5365
+const val SERVICE_AREA_RADIUS_KM = 40.0
+
+/**
+ * Where a session's deck is centred: the average location of the members inside the service
+ * area. Members elsewhere (travelling, or an IP lookup that put them in another city) are ignored,
+ * since the catalog only covers Kitchener–Waterloo; with nobody inside it we use UW campus.
+ */
+fun sessionOrigin(memberLocations: List<Pair<Double, Double>>): Pair<Double, Double> {
+    val local = memberLocations.filter { (lat, lng) ->
+        haversineKm(lat, lng, SERVICE_AREA_LAT, SERVICE_AREA_LNG) <= SERVICE_AREA_RADIUS_KM
+    }
+    if (local.isEmpty()) return SERVICE_AREA_LAT to SERVICE_AREA_LNG
+    return local.map { it.first }.average() to local.map { it.second }.average()
+}

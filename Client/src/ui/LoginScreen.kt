@@ -15,7 +15,9 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun LoginScreen(
-    onLoginSuccess: (email: String) -> Unit
+    onLoginSuccess: (email: String, password: String, isSignUpMode: Boolean) -> Unit,
+    onGoogleSignIn: () -> Unit,
+    status: String
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -98,8 +100,7 @@ fun LoginScreen(
                         errorMessage = "Password must be at least 6 characters."
                     }
                     else -> {
-                        // Ready to swap with real backend auth later
-                        onLoginSuccess(email.trim())
+                        onLoginSuccess(email.trim(), password, isSignUpMode)
                     }
                 }
             },
@@ -114,6 +115,17 @@ fun LoginScreen(
             )
         }
 
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = onGoogleSignIn,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+        ) {
+            Text("Continue with Google", fontSize = 16.sp)
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
 
         TextButton(onClick = {
@@ -126,6 +138,15 @@ fun LoginScreen(
                 } else {
                     "Don't have an account? Sign Up"
                 }
+            )
+        }
+
+        if (status.isNotBlank()) {
+            Text(
+                text = status,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(top = 12.dp)
             )
         }
     }

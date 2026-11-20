@@ -15,3 +15,8 @@
 GEMINI.md
 /~Scripts/*.json
 /local.properties
+
+# Local offline simulation (see Server/test/sim/SimTest.kt)
+/Server/test/sim/
+.DS_Store
+~$*

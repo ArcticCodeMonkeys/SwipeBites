@@ -1,6 +1,7 @@
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Google
+import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
@@ -43,11 +44,56 @@ val supabase = createSupabaseClient(
 }
 
 suspend fun signInWithGoogle() {
-    supabase.auth.signInWith(Google)
+    supabase.auth.signInWith(Google) {
+        // Always show Google's account picker so a second account can sign in on the same device
+        queryParams["prompt"] = "select_account"
+    }
+}
+
+suspend fun signInWithEmail(email: String, password: String) {
+    supabase.auth.signInWith(Email) {
+        this.email = email
+        this.password = password
+    }
+}
+
+suspend fun signUpWithEmail(email: String, password: String) {
+    try {
+        supabase.auth.signUpWith(Email) {
+            this.email = email
+            this.password = password
+        }
+    } catch (e: Exception) {
+        val message = e.message.orEmpty()
+        if (
+            message.contains("already", ignoreCase = true) ||
+            message.contains("registered", ignoreCase = true) ||
+            message.contains("exists", ignoreCase = true)
+        ) {
+            throw IllegalStateException("An account with this email already exists.")
+        }
+        throw e
+    }
 }
 
 suspend fun signOut() {
     supabase.auth.signOut()
+}
+
+/**
+ * The signed-in user's access token for the SwipeBites server, or null when signed out.
+ * With [refresh], the session is refreshed first, for when the server rejected the current token.
+ */
+suspend fun accessToken(refresh: Boolean = false): String? {
+    if (refresh) {
+        try {
+            supabase.auth.refreshCurrentSession()
+        } catch (e: Exception) {
+            println("Unable to refresh the sign-in session: ${e.message}")
+            return null
+        }
+    }
+    return supabase.auth.currentAccessTokenOrNull()
 }
 
 suspend fun loadCurrentProfile(): Profile {

@@ -24,7 +24,8 @@ sealed interface Message {
         val username: String,
         val latitude: Double? = null,
         val longitude: Double? = null,
-        val accountId: String? = null,
+        /** Supabase access token. The server verifies it and takes the account ID from it. */
+        val accessToken: String? = null,
         /** Profile cuisine/dietary picks, used to personalize the session deck. */
         val preferences: List<String> = emptyList()
     ) : Message
@@ -33,6 +34,14 @@ sealed interface Message {
     @Serializable
     @SerialName("join_accepted")
     data object JoinAccepted : Message
+
+    /**
+     * The server refused the join's access token (usually because it expired). The client should
+     * refresh its session and join again, and send the user to sign in if that fails too.
+     */
+    @Serializable
+    @SerialName("auth_rejected")
+    data object AuthRejected : Message
 
     /** Updates this user's hard filters for the shared session deck. */
     @Serializable
