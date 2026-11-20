@@ -23,8 +23,12 @@ data class Location(
     val rating: Float? = null,
     val hours_of_operation: List<String>? = null,
     val cuisine_tags: List<String>? = null,
-    val dietary_flags: List<String>? = null
+    val dietary_flags: List<String>? = null,
+    val menu_photo_urls: List<String>? = null
 )
+
+fun Location.hasValidHoursOfOperation(): Boolean =
+    !hours_of_operation.isNullOrEmpty() && hours_of_operation.any { it.isNotBlank() }
 
 private fun Location.toRestaurantOrNull(): Restaurant? {
     val restaurantId = id ?: return null
@@ -32,6 +36,7 @@ private fun Location.toRestaurantOrNull(): Restaurant? {
     val restaurantLongitude = longitude ?: return null
     if (name.isBlank()) return null
     if (!restaurantLatitude.isFinite() || !restaurantLongitude.isFinite()) return null
+    if (!hasValidHoursOfOperation()) return null
 
     return Restaurant(
         id = restaurantId,
@@ -60,6 +65,9 @@ class SupabaseRestaurantRepository (private val supabase: SupabaseClient): Resta
     }
 
     override suspend fun insertLocations(items: List<Location>) {
-        supabase.from("locations").insert(items)
+        val validItems = items.filter { it.hasValidHoursOfOperation() }
+        if (validItems.isNotEmpty()) {
+            supabase.from("locations").insert(validItems)
+        }
     }
 }
