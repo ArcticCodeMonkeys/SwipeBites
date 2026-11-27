@@ -30,7 +30,7 @@ Uses **Amper** (JetBrains build system) — NOT Gradle. Config files are `module
 ### Data (Supabase)
 - `locations` — the restaurant catalog (~441 in Kitchener-Waterloo), seeded by `~Scripts/`.
 - `profiles` — user profiles (preferences, dietary restrictions). The old `friend_list` column is superseded by `friendships`.
-- `friendships`, `session_invites` — two-way friends (pending → accepted) and invites to a live session. The client reads and writes these directly, so RLS policies guard them (`~Scripts/migrations/003_friends.sql`); helpers in `Shared/src/Friends.kt`, state in `FriendsViewModel`.
+- `friendships`, `session_invites` — two-way friends (pending → accepted) and invites to a live session. The client reads and writes these directly, so RLS policies guard them (`~Scripts/migrations/004_friends.sql`); helpers in `Shared/src/Friends.kt`, state in `FriendsViewModel`.
 - `swipes`, `session_outcomes`, `user_taste` — written only by the server with the service-role key (RLS on, no policies). Schema in `~Scripts/migrations/`, run by hand in the Supabase SQL editor.
 - The server reads the service-role key at runtime from `SUPABASE_SERVICE_ROLE_KEY` or `.env` (`supabase-service-role-key`). It's never put in the generated `Secrets`, because client builds share that file.
 
