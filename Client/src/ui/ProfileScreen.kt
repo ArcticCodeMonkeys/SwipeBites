@@ -30,8 +30,10 @@ data class UserProfile(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(user: UserProfile,
+                  inboxCount: Int,
                   onEditProfileClick: () -> Unit,
                   onFriendsClick: () -> Unit,
+                  onInboxClick: () -> Unit,
                   onSettingsClick: () -> Unit) {
     // Allows the entire screen to scroll vertically
     val scrollState = rememberScrollState()
@@ -70,12 +72,25 @@ fun ProfileScreen(user: UserProfile,
         Text(text = user.location, fontSize = 16.sp, color = Color.Gray)
 
         Spacer(modifier = Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             OutlinedButton(onClick = onEditProfileClick) {
                 Text("Edit Profile")
             }
             OutlinedButton(onClick = onFriendsClick) {
                 Text("Friends")
+            }
+            // Filled while something is waiting, so new requests and invites stand out
+            if (inboxCount > 0) {
+                Button(onClick = onInboxClick) {
+                    Text("Inbox ($inboxCount)")
+                }
+            } else {
+                OutlinedButton(onClick = onInboxClick) {
+                    Text("Inbox")
+                }
             }
             OutlinedButton(onClick = onSettingsClick) {
                 Text("Settings")
