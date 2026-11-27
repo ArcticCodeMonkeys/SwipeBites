@@ -50,7 +50,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.platform.LocalUriHandler
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import kotlinx.coroutines.delay
@@ -204,7 +203,6 @@ fun App() {
             delay(FRIENDS_REFRESH_MS)
         }
     }
-    val uriHandler = LocalUriHandler.current
 
     /** The server rejected this device's sign-in even after a refresh, so send the user back to sign in. */
     fun requireSignIn() {
@@ -643,11 +641,6 @@ fun App() {
                                 }
                             },
                             onDirectionsClick = {},
-                            onMenuClick = {
-                                restaurant.menuUrl
-                                    ?.takeIf { it.isNotBlank() }
-                                    ?.let(uriHandler::openUri)
-                            },
                             onLeaveSession = {
                                 scope.launch {
                                     leaveSession(client)
@@ -1157,6 +1150,7 @@ private fun startMessageReceiver(
                                 displayTags = restaurant.cuisineTags,
                                 dietaryFlags = restaurant.dietaryFlags,
                                 menuUrl = restaurant.menuUrl,
+                                menuItems = restaurant.menuItems.map(::parseMenuItem),
                                 reason = restaurant.reason
                             )
                         } ?: RestaurantCard(

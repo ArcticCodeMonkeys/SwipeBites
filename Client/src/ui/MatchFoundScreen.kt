@@ -4,7 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -20,9 +20,10 @@ fun MatchFoundScreen(
     onAccept: () -> Unit,
     onDeny: () -> Unit,
     onDirectionsClick: () -> Unit,
-    onMenuClick: () -> Unit,
     onLeaveSession: () -> Unit = {}
 ) {
+    var isShowingMenu by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -41,7 +42,13 @@ fun MatchFoundScreen(
 
         // Reusing your existing card so the user recognizes their choice
         Box(modifier = Modifier.weight(1f)) {
-            RestaurantCardView(card = restaurant, isSwipeable = false)
+            RestaurantCardView(
+                card = restaurant,
+                isSwipeable = false,
+                onClick = if (restaurant.hasMenu) {
+                    { isShowingMenu = true }
+                } else null
+            )
         }
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -57,15 +64,17 @@ fun MatchFoundScreen(
             Text("Get Directions", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        if (restaurant.hasMenu) {
+            Spacer(modifier = Modifier.height(16.dp))
 
-        OutlinedButton(
-            onClick = onMenuClick,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-            border = BorderStroke(2.dp, Color.White)
-        ) {
-            Text("View Menu", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            OutlinedButton(
+                onClick = { isShowingMenu = true },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                border = BorderStroke(2.dp, Color.White)
+            ) {
+                Text("View Menu", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -82,5 +91,9 @@ fun MatchFoundScreen(
         } else {
             Text("Waiting for the session admin...", color = Color.White)
         }
+    }
+
+    if (isShowingMenu) {
+        MenuDialog(restaurant, onDismiss = { isShowingMenu = false })
     }
 }

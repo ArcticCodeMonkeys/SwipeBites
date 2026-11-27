@@ -5,6 +5,7 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -36,13 +37,16 @@ fun RestaurantCardView(
     isSwipeable: Boolean = true,
     modifier: Modifier = Modifier,
     onSwipeLeft: () -> Unit = {},
-    onSwipeRight: () -> Unit = {}
+    onSwipeRight: () -> Unit = {},
+    /** Called on a tap (not a drag), e.g. to show the menu. Null makes the card ignore taps. */
+    onClick: (() -> Unit)? = null
 ) {
     val coroutineScope = rememberCoroutineScope()
     val swipeOffset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
 
     val currentOnSwipeRight = rememberUpdatedState(onSwipeRight)
     val currentOnSwipeLeft = rememberUpdatedState(onSwipeLeft)
+    val currentOnClick = rememberUpdatedState(onClick)
 
     val swipeThreshold = 150f
 
@@ -83,6 +87,16 @@ fun RestaurantCardView(
         Modifier
     }
 
+    // A drag consumes the pointer once it passes the touch slop, which cancels this tap, so a swipe
+    // never opens the menu
+    val tapModifier = if (onClick != null) {
+        Modifier.pointerInput(card.restaurantId) {
+            detectTapGestures(onTap = { currentOnClick.value?.invoke() })
+        }
+    } else {
+        Modifier
+    }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -94,7 +108,8 @@ fun RestaurantCardView(
                 rotationZ = swipeOffset.value.x / 40f
                 alpha = (1f - (kotlin.math.abs(swipeOffset.value.x) / 2000f)).coerceIn(0f, 1f)
             }
-            .then(swipeModifier),
+            .then(swipeModifier)
+            .then(tapModifier),
         shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
@@ -126,6 +141,24 @@ fun RestaurantCardView(
                         )
                     )
             )
+
+            if (onClick != null && card.hasMenu) {
+                Text(
+                    text = if (card.menuItems.isEmpty()) "Tap for menu"
+                    else "Tap for menu · ${card.menuItems.size} dishes",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(16.dp)
+                        .background(
+                            color = Color.Black.copy(alpha = 0.6f),
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
 
             Column(
                 modifier = Modifier

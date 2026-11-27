@@ -1,6 +1,7 @@
 package viewModel
 
 import DeckRestaurant
+import parseMenuItem
 import model.RestaurantCard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +34,8 @@ class SwipeViewModel {
                 distanceString = "${r.distanceKm} km away",
                 displayTags = r.cuisineTags,
                 dietaryFlags = (r.dietaryFlags + r.cuisineTags).distinct(),
+                menuUrl = r.menuUrl,
+                menuItems = r.menuItems.map(::parseMenuItem),
                 reason = r.reason
             )
         }

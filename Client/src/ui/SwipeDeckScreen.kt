@@ -10,9 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import model.RestaurantCard
 import viewModel.SwipeViewModel
 
 @Composable
@@ -24,6 +28,7 @@ fun SwipeDeckScreen(
     onUsersClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    var menuCard by remember { mutableStateOf<RestaurantCard?>(null) }
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -56,7 +61,10 @@ fun SwipeDeckScreen(
                             onSwipeLeft = {
                                 onSwipe(card.restaurantId, card.name, false)
                                 viewModel.onSwipe(card.restaurantId, false)
-                            }
+                            },
+                            onClick = if (isTopCard && card.hasMenu) {
+                                { menuCard = card }
+                            } else null
                         )
                     }
                 }
@@ -81,4 +89,6 @@ fun SwipeDeckScreen(
             Text("Leave session")
         }
     }
+
+    menuCard?.let { card -> MenuDialog(card, onDismiss = { menuCard = null }) }
 }
