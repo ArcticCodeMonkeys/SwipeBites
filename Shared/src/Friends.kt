@@ -203,7 +203,3 @@ private fun FriendshipRow.otherThan(myId: String): String =
 // Profiles without a username can't be searched for or shown by name, so they're left out
 private fun ProfileRow.toFriendProfile(): FriendProfile? =
     username?.takeIf { it.isNotBlank() }?.let { FriendProfile(id, it, avatar_url) }
-
-// So a typed % or _ matches itself instead of acting as a wildcard (PostgREST also reads * as %)
-private fun escapeLikePattern(text: String): String =
-    text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_").replace("*", "")

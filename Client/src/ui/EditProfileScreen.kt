@@ -21,6 +21,7 @@ fun EditProfileScreen(
 ) {
     // 1. Text input states
     var name by remember { mutableStateOf(initialUser.name) }
+    var nameError by remember { mutableStateOf<String?>(null) }
     var location by remember { mutableStateOf(initialUser.location) }
 
     // 2. Mutable lists for toggleable tags
@@ -70,9 +71,14 @@ fun EditProfileScreen(
 
         OutlinedTextField(
             value = name,
-            onValueChange = { name = it },
-            label = { Text("Name") },
+            onValueChange = {
+                name = it
+                if (nameError != null) nameError = null
+            },
+            label = { Text("Username") },
             singleLine = true,
+            isError = nameError != null,
+            supportingText = nameError?.let { error -> { Text(error) } },
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -134,17 +140,23 @@ fun EditProfileScreen(
             }
             Button(
                 onClick = {
-                    // Auto-generate new initials from the updated name
-                    val initials = name.split(" ")
+                    val trimmedName = name.trim()
+                    if (trimmedName.isEmpty()) {
+                        nameError = "Username cannot be empty"
+                        return@Button
+                    }
+
+                    // Auto-generate new initials from the updated username
+                    val initials = trimmedName.split(" ")
                         .mapNotNull { it.firstOrNull()?.uppercase() }
                         .joinToString("")
                         .take(2)
 
                     // Bundle the new data and send it back to the main UI
                     val updatedUser = initialUser.copy(
-                        name = name,
+                        name = trimmedName,
                         initials = if (initials.isNotEmpty()) initials else "?",
-                        location = location,
+                        location = location.trim(),
                         dietaryRestrictions = selectedDietary.toList(),
                         preferences = selectedPreferences.toList()
                     )

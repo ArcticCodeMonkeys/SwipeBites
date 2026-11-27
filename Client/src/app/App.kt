@@ -393,6 +393,7 @@ fun App() {
                                     status = ""
                                     screenState = ScreenState.JoinSession
                                 } catch (e: Exception) {
+                                    println("Auth failed (isSignUpMode=$isSignUpMode): ${e.stackTraceToString()}")
                                     status = if (isSignUpMode) {
                                         authErrorMessage(e, isSignUpMode = true)
                                     } else {
@@ -410,6 +411,7 @@ fun App() {
                                     status = ""
                                     screenState = ScreenState.JoinSession
                                 } catch (e: Exception) {
+                                    println("Google sign-in failed: ${e.stackTraceToString()}")
                                     status = authErrorMessage(e, isSignUpMode = false)
                                 }
                             }
@@ -483,7 +485,11 @@ fun App() {
                             ProfileScreen(
                                 user = editableProfile,
                                 inboxCount = friendsState.inboxCount,
-                                onEditProfileClick = { isEditingProfile = true },
+                                onEditProfileClick = {
+                                    status = ""
+                                    pendingAvatar = null
+                                    isEditingProfile = true
+                                },
                                 onSettingsClick = { screenState = ScreenState.Settings },
                                 onFriendsClick = {
                                     friendQuery = ""
@@ -793,7 +799,11 @@ fun App() {
             if (isEditingProfile) {
                 userProfile?.let { editableProfile ->
                     Dialog(
-                        onDismissRequest = { isEditingProfile = false },
+                        onDismissRequest = {
+                            isEditingProfile = false
+                            pendingAvatar = null
+                            status = ""
+                        },
                         properties = DialogProperties(
                             dismissOnBackPress = true,
                             dismissOnClickOutside = true
@@ -839,34 +849,52 @@ fun App() {
                                             return@launch
                                         }
 
+                                        val trimmedUsername = updatedProfile.name.trim()
+                                        if (trimmedUsername.isEmpty()) {
+                                            status = "Username cannot be empty."
+                                            return@launch
+                                        }
+
                                         try {
                                             println(
                                                 "Saving profile: id=${current.id}, " +
                                                     "pendingAvatarBytes=${pendingAvatar?.bytes?.size ?: 0}"
                                             )
-                                            val avatarUrl = pendingAvatar?.let {
-                                                uploadProfileAvatar(current.id, it)
-                                            } ?: current.avatar_url
-                                            val updated = current.copy(
-                                                username = updatedProfile.name,
-                                                avatar_url = avatarUrl,
+                                            val updatedWithoutNewAvatar = current.copy(
+                                                username = trimmedUsername,
                                                 location = updatedProfile.location,
                                                 preferences = updatedProfile.preferences,
                                                 dietary_restrictions = updatedProfile.dietaryRestrictions
                                             )
-                                            updateProfile(updated)
-                                            profile = updated
-                                            userProfile = updated.toUserProfile()
+                                            updateProfile(updatedWithoutNewAvatar)
+
+                                            val finalProfile = pendingAvatar?.let { avatarImage ->
+                                                val avatarUrl = uploadProfileAvatar(current.id, avatarImage)
+                                                updatedWithoutNewAvatar.copy(avatar_url = avatarUrl).also {
+                                                    updateProfile(it)
+                                                }
+                                            } ?: updatedWithoutNewAvatar
+
+                                            profile = finalProfile
+                                            userProfile = finalProfile.toUserProfile()
                                             pendingAvatar = null
                                             isEditingProfile = false
                                             status = ""
+                                        } catch (e: UsernameAlreadyTakenException) {
+                                            status = e.message ?: "That username is already taken. Please choose another."
+                                        } catch (e: IllegalArgumentException) {
+                                            status = e.message ?: "Invalid profile details."
                                         } catch (e: Exception) {
                                             println("Profile save failed: ${e.stackTraceToString()}")
                                             status = "Unable to update profile: ${e.message ?: "unknown error"}"
                                         }
                                     }
                                 },
-                                onCancelClick = { isEditingProfile = false },
+                                onCancelClick = {
+                                    isEditingProfile = false
+                                    pendingAvatar = null
+                                    status = ""
+                                },
                                 status = status
                             )
                         }
@@ -878,6 +906,13 @@ fun App() {
 }
 
 private fun authErrorMessage(error: Exception, isSignUpMode: Boolean): String {
+    if (error is UsernameAlreadyTakenException) {
+        return error.message ?: "That username is already taken. Please choose another."
+    }
+    if (error is EmailAlreadyRegisteredException) {
+        return error.message ?: "An account with this email already exists."
+    }
+
     val message = error.message.orEmpty().lowercase()
 
     return when {
@@ -915,6 +950,11 @@ private fun authErrorMessage(error: Exception, isSignUpMode: Boolean): String {
         "signup disabled" in message ||
             "signups not allowed" in message ->
             "Account creation is currently unavailable."
+
+        "rate limit" in message ||
+            "too many" in message ||
+            "429" in message ->
+            "Too many sign-up attempts. Please wait a bit and try again."
 
         isSignUpMode -> "Unable to create your account. Please try again."
         else -> "Unable to sign in. Please check your details and try again."
