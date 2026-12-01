@@ -28,8 +28,12 @@ class SessionSocket(
     private var userId: String? = null
     private var username: String? = null
     private var accountId: String? = null
-    // Taste loaded at join; this session's swipes are added to it and saved when the member leaves
-    private var servedTaste: UserTaste? = null
+
+    /**
+     * The member this connection speaks for. Null before joining, and after another connection for
+     * the same account has taken the member over.
+     */
+    private fun memberId(): String? = synchronized(session) { session.userConnections[connection] }
 
     suspend fun onJoin(message: Message.Join) {
         if (userId != null) return // already joined
@@ -55,84 +59,117 @@ class SessionSocket(
             }
         }
 
+        // A returning member keeps the taste and history they joined with; only newcomers load theirs
+        val returning = synchronized(session) {
+            session.memberIdFor(verifiedAccountId) != null || session.hasDeparted(verifiedAccountId)
+        }
+        if (!returning && session.closedToNewMembers) {
+            rejectAlreadyStarted(message.username)
+            return
+        }
+        val servedTaste = if (returning && session.closedToNewMembers) null else loadTaste(verifiedAccountId)
+        val swipeHistory = servedTaste?.let { loadHistory(it) } ?: SwipeHistory()
+
         username = message.username
         accountId = verifiedAccountId
-        servedTaste = loadTaste(verifiedAccountId)
-        val swipeHistory = servedTaste?.let { loadHistory(it) } ?: SwipeHistory()
-        verifiedAccountId.let { id ->
-            sessionManager.replaceActiveAccountConnection(id, connection)?.let { previous ->
-                try {
-                    previous.sendMessage(Message.AccountSessionReplaced)
-                    previous.close(
-                        CloseReason(
-                            CloseReason.Codes.NORMAL,
-                            "Signed in from another app instance"
-                        )
+        sessionManager.replaceActiveAccountConnection(verifiedAccountId, connection)?.let { previous ->
+            try {
+                previous.sendMessage(Message.AccountSessionReplaced)
+                previous.close(
+                    CloseReason(
+                        CloseReason.Codes.NORMAL,
+                        "Signed in from another app instance"
                     )
-                } catch (e: Exception) {
-                    println("Unable to close previous connection for account $id: ${e.message}")
+                )
+            } catch (e: Exception) {
+                println("Unable to close previous connection for account $verifiedAccountId: ${e.message}")
+            }
+        }
+
+        val join = synchronized(session) {
+            when {
+                session.ended -> JoinResult.Ended
+                else -> {
+                    val takenOver = session.memberIdFor(verifiedAccountId)?.also { existing ->
+                        // Another connection still speaks for this account; this one takes over
+                        session.userConnections.entries.removeIf { it.value == existing }
+                    }
+                    val restored = if (takenOver == null) session.restoreMember(verifiedAccountId) else null
+                    val memberId = takenOver
+                        ?: restored
+                        ?: if (session.closedToNewMembers) {
+                            null
+                        } else {
+                            sessionManager.addUser(
+                                session = session,
+                                username = message.username,
+                                latitude = message.latitude,
+                                longitude = message.longitude,
+                                preferences = message.preferences,
+                                accountId = verifiedAccountId
+                            ).also { newId ->
+                                servedTaste?.let {
+                                    session.tasteHistories[newId] = it.vector
+                                    session.servedTastes[newId] = it
+                                }
+                                session.swipeHistories[newId] = swipeHistory
+                            }
+                        }
+                    if (memberId == null) {
+                        JoinResult.AlreadyStarted
+                    } else {
+                        session.userConnections[connection] = memberId
+                        JoinResult.Joined(memberId, rejoined = takenOver != null || restored != null)
+                    }
                 }
             }
         }
-        val joinedUserId = synchronized(session) {
-            if (session.ended) {
-                null
-            } else {
-                sessionManager.addUser(
-                    session = session,
-                    username = message.username,
-                    latitude = message.latitude,
-                    longitude = message.longitude,
-                    preferences = message.preferences,
-                    accountId = verifiedAccountId
-                )
+        val joined = when (join) {
+            JoinResult.Ended -> {
+                println("User (${message.username}) could not join ended session ${session.id}")
+                connection.sendMessage(Message.Error("This session has ended"))
+                connection.close()
+                return
             }
+            JoinResult.AlreadyStarted -> {
+                rejectAlreadyStarted(message.username)
+                return
+            }
+            is JoinResult.Joined -> join
         }
-        if (joinedUserId == null) {
-            println("User (${message.username}) could not join ended session ${session.id}")
-            connection.sendMessage(Message.Error("This session has ended"))
-            connection.close()
-            return
-        }
-        userId = joinedUserId
-        synchronized(session) {
-            session.userConnections[connection] = joinedUserId
-            servedTaste?.let { session.tasteHistories[joinedUserId] = it.vector }
-            session.swipeHistories[joinedUserId] = swipeHistory
-        }
+        userId = joined.memberId
         connection.sendMessage(Message.JoinAccepted)
         println(
-            "User $userId (${message.username}) joined session ${session.id}. " +
-                "Users: ${sessionManager.listUsers(session)}"
+            "User ${joined.memberId} (${message.username}) ${if (joined.rejoined) "rejoined" else "joined"} " +
+                "session ${session.id}. Users: ${sessionManager.listUsers(session)}"
         )
 
         broadcastLobby()
-        if (session.started && session.deck.isNotEmpty()) {
-            rescoreForNewMember()
-            connection.sendMessage(Message.SessionStarted)
-            connection.sendMessage(deckFor(joinedUserId))
-        }
+        catchUp(joined.memberId)
     }
 
-    /**
-     * Someone joined after the deck was built: rescore its restaurants for everyone now here, then
-     * re-apply the swipes so far, so the new member's taste counts too. Everyone else gets the new
-     * order of their remaining cards.
-     */
-    private suspend fun rescoreForNewMember() {
-        val request = synchronized(session) { session.deckRequest } ?: return
-        try {
-            val rescored = recommendationEngine.rescore(
-                session.scoredDeck,
-                request.copy(members = currentMembers(), similarity = similarity())
-            )
-            session.replaceDeck(rescored)
-            session.reorderDeck(recommendationEngine::adaptToSwipes)
-        } catch (e: Exception) {
-            println("Unable to rescore session ${session.id} for a new member: ${e.message}")
-            return
+    private sealed interface JoinResult {
+        data object Ended : JoinResult
+        data object AlreadyStarted : JoinResult
+        data class Joined(val memberId: String, val rejoined: Boolean) : JoinResult
+    }
+
+    private suspend fun rejectAlreadyStarted(name: String) {
+        println("User ($name) could not join session ${session.id}: it has already started")
+        // The client recognises this text (SessionStartedException)
+        connection.sendMessage(Message.Error("Session already started"))
+        connection.close()
+    }
+
+    /** Puts a (re)joining member where the group is: their remaining deck, and any pending match. */
+    private suspend fun catchUp(memberId: String) {
+        val pendingMatch = synchronized(session) {
+            if (!session.started || session.deck.isEmpty()) return
+            session.lastMatchedRestaurantId.takeIf { session.state == ScreenState.MatchFound }
         }
-        sendReorderToEveryone()
+        connection.sendMessage(Message.SessionStarted)
+        connection.sendMessage(deckFor(memberId))
+        pendingMatch?.let { connection.sendMessage(matchMessage(it)) }
     }
 
     private fun currentMembers(): List<MemberProfile> = synchronized(session) {
@@ -148,7 +185,7 @@ class SessionSocket(
     }
 
     suspend fun onStart() {
-        val uid = userId ?: return
+        val uid = memberId() ?: return
         synchronized(session) {
             if (uid != session.adminUserId) {
                 println("Server error: non-admin attempted to start session ${session.id}")
@@ -190,7 +227,6 @@ class SessionSocket(
                 members = currentMembers(),
                 similarity = similarity()
             )
-            synchronized(session) { session.deckRequest = request }
             recommendationEngine.recommend(restaurants, request)
         } catch (e: Exception) {
             println("Server error generating deck for ${session.id}: ${e.message}")
@@ -213,7 +249,7 @@ class SessionSocket(
     }
 
     suspend fun onUpdateFilters(message: Message.UpdateFilters) {
-        val uid = userId ?: return
+        val uid = memberId() ?: return
         if (session.started) {
             connection.sendMessage(Message.Error("Filters cannot be changed after the session starts"))
             return
@@ -224,7 +260,7 @@ class SessionSocket(
     }
 
     suspend fun onSwipe(message: Message.Swipe) {
-        val uid = userId ?: return // must join first
+        val uid = memberId() ?: return // must join first
         val deckPosition = session.swipeCountFor(uid)
         val isMatch = session.recordSwipe(uid, message.restaurantId, message.liked)
         println("Swipe recorded: user=$uid restaurant=${message.restaurantId} liked=${message.liked}")
@@ -235,20 +271,7 @@ class SessionSocket(
                 session.lastMatchedRestaurantId = message.restaurantId
                 session.state = ScreenState.MatchFound
             }
-            val restaurant = session.deck.firstOrNull {
-                it.id == message.restaurantId
-            }
-            val match = Message.MatchFound(
-                restaurantId = message.restaurantId,
-                restaurantName = restaurant?.name ?: message.restaurantId,
-                photoUrl = restaurant?.photoUrl,
-                restaurant = restaurant?.let {
-                    buildDeckDelivery(listOf(it), sessionLatitude(), sessionLongitude())
-                        .restaurants
-                        .firstOrNull()
-                }
-            )
-            broadcast(match)
+            broadcast(matchMessage(message.restaurantId))
         } else {
             session.reorderDeck(recommendationEngine::adaptToSwipes)
             sendReorderToEveryone()
@@ -256,7 +279,7 @@ class SessionSocket(
     }
 
     suspend fun onMatchDecision(message: Message.MatchDecision) {
-        val uid = userId ?: return
+        val uid = memberId() ?: return
         if (uid != session.adminUserId) {
             println("Server error: non-admin attempted match decision in ${session.id}")
             return
@@ -302,7 +325,23 @@ class SessionSocket(
                 session.state = ScreenState.SwipeDeck
             }
             sendDeckToEveryone(Message.SessionContinued)
+            // Someone may have left while the match was up, completing another one
+            session.claimMatchAmongMembers()?.let { broadcast(matchMessage(it)) }
         }
+    }
+
+    private fun matchMessage(restaurantId: String): Message.MatchFound {
+        val restaurant = session.deck.firstOrNull { it.id == restaurantId }
+        return Message.MatchFound(
+            restaurantId = restaurantId,
+            restaurantName = restaurant?.name ?: restaurantId,
+            photoUrl = restaurant?.photoUrl,
+            restaurant = restaurant?.let {
+                buildDeckDelivery(listOf(it), sessionLatitude(), sessionLongitude())
+                    .restaurants
+                    .firstOrNull()
+            }
+        )
     }
 
     fun onUnexpected(message: Message) {
@@ -311,19 +350,26 @@ class SessionSocket(
 
     suspend fun onDisconnect() {
         accountId?.let { sessionManager.removeActiveAccountConnection(it, connection) }
-        synchronized(session) {
+        // Null when this connection never joined, or another connection took its member over
+        val leavingMember = synchronized(session) {
             session.connections.remove(connection)
             session.userConnections.remove(connection)
         }
-        userId?.let {
-            saveTaste(it) // before removeUser, which drops this member's swipes
-            val terminated = sessionManager.removeUser(session, it)
+        if (leavingMember != null) {
+            saveTaste(leavingMember) // before removeUser, which takes this member's swipes out
+            val terminated = sessionManager.removeUser(session, leavingMember)
             println(
-                "User $userId ($username) disconnected from session ${session.id}. " +
+                "User $leavingMember ($username) disconnected from session ${session.id}. " +
                     "Users: ${sessionManager.listUsers(session)}"
             )
             if (terminated) {
                 println("Session ${session.id} terminated because its last user disconnected")
+            } else {
+                // The others may all have liked a card this member was holding up
+                session.claimMatchAmongMembers()?.let { restaurantId ->
+                    println("Session ${session.id} matched on $restaurantId after $leavingMember left")
+                    broadcast(matchMessage(restaurantId))
+                }
             }
         }
         if (sessionManager.getSession(session.id) != null) {
@@ -431,8 +477,13 @@ class SessionSocket(
             SwipeHistory()
         }
 
+    /**
+     * Saves the taste served at the member's first join plus all their swipes in this session. A
+     * member who leaves and rejoins is saved again from the same starting taste, so the later save
+     * replaces the earlier one instead of counting the first swipes twice.
+     */
     private fun saveTaste(memberId: String) {
-        val served = servedTaste ?: return
+        val served = synchronized(session) { session.servedTastes[memberId] } ?: return
         val swipes = session.swipesWithCategories(memberId)
         inBackground("save taste") { tasteStore.commit(served, swipes) }
     }

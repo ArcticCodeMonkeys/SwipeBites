@@ -12,16 +12,24 @@ class Session(
     val tasteHistories = mutableMapOf<String, TasteHistory>()
     // Each member's restaurant-level history (CF, repeated rejections, recent matches)
     val swipeHistories = mutableMapOf<String, SwipeHistory>()
+    // Each member's stored taste as served at their first join; this session's swipes are added to it
+    val servedTastes = mutableMapOf<String, UserTaste>()
+    // Members who left after the start, by account ID, so they can rejoin where they left off
+    private val departed = mutableMapOf<String, DepartedMember>()
     var adminUserId: String? = null
     var state: ScreenState = ScreenState.Lobby
     var started: Boolean = false
     var ended: Boolean = false
 
+    /**
+     * Once the admin starts, only accounts already in the session can (re)join. A new member would
+     * have swiped none of the deck, and every card the group agreed on would wait on them.
+     */
+    val closedToNewMembers: Boolean
+        get() = synchronized(this) { state != ScreenState.Lobby }
+
     // Generated deck for this session (set when the admin starts it), in current swipe order
     var deck: List<Restaurant> = emptyList()
-
-    // The request the deck was built from, so it can be rescored when someone joins late
-    var deckRequest: DeckRequest? = null
 
     // The same deck with the engine's scores, so it can be re-ranked as swipes come in
     var scoredDeck: List<ScoredRestaurant> = emptyList()
@@ -54,6 +62,8 @@ class Session(
     // Swipe results: restaurantId -> (userId -> liked)
     val swipes = mutableMapOf<String, MutableMap<String, Boolean>>()
     private val matchedRestaurants = mutableSetOf<String>()
+    // Matches the admin turned down; they're never offered again
+    private val rejectedMatches = mutableSetOf<String>()
     var lastMatchedRestaurantId: String? = null
 
     // Every swipe recorded in the session. Unlike [swipes], this doesn't drop when a member leaves.
@@ -105,20 +115,93 @@ class Session(
     fun rejectMatch(restaurantId: String) {
         synchronized(this) {
             matchedRestaurants.remove(restaurantId)
+            rejectedMatches += restaurantId
             lastMatchedRestaurantId = null
         }
     }
 
+    /**
+     * Finds a restaurant every current member has liked that hasn't matched yet, and marks it as
+     * the pending match. Someone leaving can complete a match: the others may all have liked a card
+     * the leaver hadn't swiped or had rejected.
+     */
+    fun claimMatchAmongMembers(): String? {
+        synchronized(this) {
+            if (!started || ended || state != ScreenState.SwipeDeck || users.isEmpty()) return null
+            val restaurantId = deck.firstOrNull { restaurant ->
+                restaurant.id !in matchedRestaurants &&
+                    restaurant.id !in rejectedMatches &&
+                    users.keys.all { swipes[restaurant.id]?.get(it) == true }
+            }?.id ?: return null
+            matchedRestaurants += restaurantId
+            lastMatchedRestaurantId = restaurantId
+            state = ScreenState.MatchFound
+            return restaurantId
+        }
+    }
+
+    fun isUserIdTaken(userId: String): Boolean =
+        synchronized(this) { userId in users || departed.values.any { it.user.id == userId } }
+
+    /** The member ID of a connected member signed in as [accountId], if there is one. */
+    fun memberIdFor(accountId: String): String? =
+        synchronized(this) { users.values.firstOrNull { it.accountId == accountId }?.id }
+
+    /**
+     * Removes a member. After the start, a member with an account is set aside instead, with their
+     * swipes, so [restoreMember] can bring them back. While they're away they don't count toward
+     * matches, so the rest of the group can keep going.
+     */
     fun removeUser(userId: String) {
         synchronized(this) {
-            users.remove(userId)
-            userFilters.remove(userId)
-            tasteHistories.remove(userId)
-            swipeHistories.remove(userId)
-            swipes.values.forEach { it.remove(userId) }
+            val user = users.remove(userId) ?: return
+            val filters = userFilters.remove(userId)
+            val tasteHistory = tasteHistories.remove(userId)
+            val swipeHistory = swipeHistories.remove(userId)
+            val servedTaste = servedTastes.remove(userId)
+            val ownSwipes = swipes.mapNotNull { (restaurantId, votes) ->
+                votes.remove(userId)?.let { restaurantId to it }
+            }.toMap()
+            val accountId = user.accountId
+            if (closedToNewMembers && !ended && accountId != null) {
+                departed[accountId] = DepartedMember(user, filters, tasteHistory, swipeHistory, servedTaste, ownSwipes)
+            }
             if (adminUserId == userId) {
                 adminUserId = users.keys.firstOrNull()
             }
         }
     }
+
+    /** Brings back a member who left after the start, with their swipes. Returns their member ID. */
+    fun restoreMember(accountId: String): String? {
+        synchronized(this) {
+            val member = departed.remove(accountId) ?: return null
+            val userId = member.user.id
+            users[userId] = member.user
+            member.filters?.let { userFilters[userId] = it }
+            member.tasteHistory?.let { tasteHistories[userId] = it }
+            member.swipeHistory?.let { swipeHistories[userId] = it }
+            member.servedTaste?.let { servedTastes[userId] = it }
+            member.swipes.forEach { (restaurantId, liked) ->
+                swipes.getOrPut(restaurantId) { mutableMapOf() }[userId] = liked
+            }
+            if (adminUserId == null) {
+                adminUserId = userId
+            }
+            return userId
+        }
+    }
+
+    fun hasDeparted(accountId: String): Boolean =
+        synchronized(this) { accountId in departed }
 }
+
+/** What a member who left after the start brings back when they rejoin. */
+private class DepartedMember(
+    val user: User,
+    val filters: FilterCriteria?,
+    val tasteHistory: TasteHistory?,
+    val swipeHistory: SwipeHistory?,
+    val servedTaste: UserTaste?,
+    val swipes: Map<String, Boolean>
+)
