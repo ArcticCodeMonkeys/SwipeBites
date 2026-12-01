@@ -65,7 +65,7 @@ class SessionManager {
             var userId: String
             do {
                 userId = generateId()
-            } while (session.users.containsKey(userId))
+            } while (session.isUserIdTaken(userId))
 
             session.users[userId] = User(userId, username, latitude, longitude, preferences, accountId)
             if (session.adminUserId == null) {

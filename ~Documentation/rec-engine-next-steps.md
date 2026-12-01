@@ -65,7 +65,7 @@ Described in `recommendation-engine.md` under "Collaborative filtering".
 
 ### 7. Smaller items
 - [x] **Exploration slot** (`Exploration.kt`): cards 8, 16, 24, … are the best-scoring later card with a cuisine the deck hasn't shown yet, re-applied after each in-session re-rank, and logged with `explore = true`. No measurable cost in the simulation.
-- [x] **Late joiners:** a member joining after the start triggers `RecommendationEngine.rescore` of the existing deck for everyone now present, then the swipes so far are re-applied and everyone gets the new order.
+- [x] ~~**Late joiners:** rescore the deck when someone joins after the start.~~ Replaced (Dec 2026): sessions are closed to new accounts once started, because a newcomer holds up every card the group already agreed on. A member who drops out can rejoin with their swipes (see `recommendation-engine.md`). `RecommendationEngine.rescore` is no longer called.
 - [x] **Catalog caching:** `CachedRestaurantRepository` keeps `loadRestaurants()` for 10 minutes; inserting locations clears it.
 - [x] **Out-of-date comment** on `DeckRequest.maxPriceLevel`.
 - [x] `RecommendationEngine.VERSION` bumped to 2 (taste, CF, history rules, exploration), so swipes logged before and after can be told apart.

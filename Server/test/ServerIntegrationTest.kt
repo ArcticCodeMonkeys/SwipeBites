@@ -362,11 +362,16 @@ class ServerIntegrationTest {
         assertTrue(bob.receiveMessage() is Message.SessionContinued)
     }
 
-    @Test
-    fun `a member joining after the start is scored in and everyone gets the new order`() {
-        val manager = SessionManager()
+    /** Joins alice (admin) and bob and starts the session, then runs [block] with both sockets open. */
+    private fun withStartedPair(
+        manager: SessionManager = SessionManager(),
+        block: suspend ApplicationTestBuilder.(
+            session: Session,
+            alice: ClientWebSocketSession,
+            bob: ClientWebSocketSession
+        ) -> Unit
+    ) {
         val session = manager.createSession()
-
         testApp(manager) {
             val client1 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
             val client2 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
@@ -376,21 +381,99 @@ class ServerIntegrationTest {
                 alice.sendMessage(Message.Join(username = "alice", accessToken = "account-alice"))
                 assertTrue(alice.receiveMessage() is Message.JoinAccepted)
                 alice.receiveMessage() // lobby
+
+                val bobSocket = client2.webSocketSession("/session/${session.id}")
+                bobSocket.sendMessage(Message.Join(username = "bob", accessToken = "account-bob"))
+                assertTrue(bobSocket.receiveMessage() is Message.JoinAccepted)
+                bobSocket.receiveMessage() // lobby
+                alice.receiveMessage() // lobby
+
                 alice.sendMessage(Message.StartSession)
                 repeat(2) { alice.receiveMessage() } // SessionStarted + DeckDelivery
+                repeat(2) { bobSocket.receiveMessage() }
 
-                client2.webSocket("/session/${session.id}") {
-                    val bob = this
-                    bob.sendMessage(Message.Join(username = "bob", accessToken = "account-bob", preferences = listOf("Sushi")))
-                    assertTrue(bob.receiveMessage() is Message.JoinAccepted)
-
-                    // Alice is sent the rescored order of her remaining cards
-                    withTimeout(5_000) {
-                        while (alice.receiveAnyMessage() !is Message.DeckReordered) Unit
-                    }
-                    assertTrue(manager.getSession(session.id)!!.scoredDeck.isNotEmpty())
-                }
+                block(session, alice, bobSocket)
             }
+        }
+    }
+
+    /** Receives messages until one of type [T] arrives. */
+    private suspend inline fun <reified T : Message> ClientWebSocketSession.awaitMessage(): T =
+        withTimeout(5_000) {
+            while (true) {
+                val message = receiveAnyMessage()
+                if (message is T) return@withTimeout message
+            }
+            @Suppress("UNREACHABLE_CODE")
+            error("unreachable")
+        }
+
+    @Test
+    fun `a new account can't join once the session has started`() = withStartedPair { session, _, _ ->
+        val client = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+        client.webSocket("/session/${session.id}") {
+            sendMessage(Message.Join(username = "carol", accessToken = "account-carol"))
+            val reply = receiveMessage()
+            assertTrue(reply is Message.Error)
+            assertEquals("Session already started", reply.reason)
+            assertTrue(incoming.receiveCatching().isClosed)
+        }
+        assertEquals(2, session.users.size)
+    }
+
+    @Test
+    fun `a member who leaves after the start rejoins with their swipes`() = withStartedPair { session, alice, bob ->
+        bob.sendMessage(Message.Swipe(restaurantId = "r1", liked = true))
+        alice.awaitMessage<Message.DeckReordered>()
+        val bobId = synchronized(session) { session.users.values.first { it.name == "bob" }.id }
+        bob.close()
+        assertEquals(listOf("alice"), alice.awaitMessage<Message.LobbyUpdate>().usernames)
+
+        val client = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+        client.webSocket("/session/${session.id}") {
+            val rejoined = this
+            rejoined.sendMessage(Message.Join(username = "bob", accessToken = "account-bob"))
+            assertTrue(rejoined.receiveMessage() is Message.JoinAccepted)
+            assertTrue(rejoined.receiveMessage() is Message.LobbyUpdate)
+            assertTrue(rejoined.receiveMessage() is Message.SessionStarted)
+            val deck = rejoined.receiveMessage()
+            assertTrue(deck is Message.DeckDelivery)
+            // r1 was already swiped before leaving
+            assertEquals(listOf("r2"), deck.restaurants.map { it.id })
+            assertEquals(bobId, synchronized(session) { session.users.values.first { it.name == "bob" }.id })
+
+            // Bob's earlier like still counts toward a match
+            alice.sendMessage(Message.Swipe(restaurantId = "r1", liked = true))
+            assertEquals("r1", alice.awaitMessage<Message.MatchFound>().restaurantId)
+            assertEquals("r1", rejoined.awaitMessage<Message.MatchFound>().restaurantId)
+        }
+    }
+
+    @Test
+    fun `when someone leaves, a card everyone left has liked becomes the match`() = withStartedPair { _, alice, bob ->
+        alice.sendMessage(Message.Swipe(restaurantId = "r2", liked = true))
+        bob.awaitMessage<Message.DeckReordered>()
+        bob.close() // bob hadn't swiped r2, so he was the only one holding it up
+
+        assertEquals("r2", alice.awaitMessage<Message.MatchFound>().restaurantId)
+    }
+
+    @Test
+    fun `rejoining during a pending match shows the match`() = withStartedPair { session, alice, bob ->
+        alice.sendMessage(Message.Swipe(restaurantId = "r1", liked = true))
+        bob.sendMessage(Message.Swipe(restaurantId = "r1", liked = true))
+        alice.awaitMessage<Message.MatchFound>()
+        bob.close()
+        alice.awaitMessage<Message.LobbyUpdate>()
+
+        val client = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+        client.webSocket("/session/${session.id}") {
+            sendMessage(Message.Join(username = "bob", accessToken = "account-bob"))
+            assertTrue(receiveMessage() is Message.JoinAccepted)
+            assertTrue(receiveMessage() is Message.LobbyUpdate)
+            assertTrue(receiveMessage() is Message.SessionStarted)
+            assertTrue(receiveMessage() is Message.DeckDelivery)
+            assertEquals("r1", (receiveMessage() as Message.MatchFound).restaurantId)
         }
     }
 

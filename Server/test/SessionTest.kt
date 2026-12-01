@@ -130,4 +130,67 @@ class SessionTest {
         assertEquals(listOf("r2"), session.remainingDeck(alice).map { it.id })
         assertEquals(listOf("r2"), session.remainingDeck(bob).map { it.id })
     }
+
+    // ── Leaving and rejoining after the start ───────────────
+
+    private fun startedSession(vararg accounts: String): Pair<Session, List<String>> {
+        val session = Session("test-session")
+        val ids = accounts.map { account ->
+            val id = "user-$account"
+            session.users[id] = User(id, account, accountId = account)
+            id
+        }
+        session.replaceDeck(listOf("r1", "r2").map { ScoredRestaurant(Restaurant(it, it, 4f, "$", 0.0, 0.0, emptyList()), 0.0, emptySet(), 1.0, emptyMap()) })
+        session.state = ScreenState.SwipeDeck
+        session.started = true
+        return session to ids
+    }
+
+    @Test
+    fun `a member removed in the lobby is gone for good`() {
+        val (session, ids) = sessionWithUsers("alice", "bob")
+        session.users[ids[1]] = User(ids[1], "bob", accountId = "bob")
+        session.removeUser(ids[1])
+        assertNull(session.restoreMember("bob"))
+    }
+
+    @Test
+    fun `a member who leaves after the start is restored with their swipes`() {
+        val (session, ids) = startedSession("alice", "bob")
+        val (_, bob) = ids
+        session.recordSwipe(bob, "r1", true)
+
+        session.removeUser(bob)
+        assertFalse(bob in session.users)
+        assertEquals(null, session.swipes["r1"]?.get(bob))
+
+        assertEquals(bob, session.restoreMember("bob"))
+        assertEquals(true, session.swipes["r1"]?.get(bob))
+        assertNull(session.restoreMember("bob"))
+    }
+
+    @Test
+    fun `leaving completes a match the others all liked`() {
+        val (session, ids) = startedSession("alice", "bob", "carol")
+        val (alice, bob, carol) = ids
+        session.recordSwipe(alice, "r2", true)
+        session.recordSwipe(bob, "r2", true)
+        assertNull(session.claimMatchAmongMembers())
+
+        session.removeUser(carol)
+        assertEquals("r2", session.claimMatchAmongMembers())
+        assertEquals(ScreenState.MatchFound, session.state)
+        assertNull(session.claimMatchAmongMembers())
+    }
+
+    @Test
+    fun `a rejected match is not claimed again`() {
+        val (session, ids) = startedSession("alice", "bob")
+        val (alice, bob) = ids
+        session.recordSwipe(alice, "r1", true)
+        assertTrue(session.recordSwipe(bob, "r1", true))
+        session.rejectMatch("r1")
+
+        assertNull(session.claimMatchAmongMembers())
+    }
 }

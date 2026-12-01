@@ -14,10 +14,15 @@ data class UserLocation(
 
 @Serializable
 private data class IpLocationResponse(
-    val latitude: Double? = null,
-    val longitude: Double? = null
+    val status: String? = null,
+    val lat: Double? = null,
+    val lon: Double? = null
 )
 
+/**
+ * Approximates the user's location from their IP address using ip-api.com
+ * (free, no key, 45 requests/minute per IP). The free tier is HTTP only.
+ */
 class LocationProvider {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -25,10 +30,10 @@ class LocationProvider {
         val client = HttpClient(CIO)
         return try {
             val response = json.decodeFromString<IpLocationResponse>(
-                client.get("https://ipapi.co/json/").bodyAsText()
+                client.get("http://ip-api.com/json/?fields=status,lat,lon").bodyAsText()
             )
-            if (response.latitude != null && response.longitude != null) {
-                UserLocation(response.latitude, response.longitude)
+            if (response.status == "success" && response.lat != null && response.lon != null) {
+                UserLocation(response.lat, response.lon)
             } else {
                 null
             }

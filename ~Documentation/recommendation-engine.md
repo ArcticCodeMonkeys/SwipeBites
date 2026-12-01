@@ -107,7 +107,7 @@ After every swipe that isn't a match, the server re-ranks the deck. It always st
 - **Rejected restaurants sink** to the bottom. A match needs everyone to like it, so once anyone has rejected a restaurant it can't match.
 - **Cuisine affinity:** `+0.25 × the members' average in-session affinity for the restaurant's cuisines`. Each member's in-session taste uses the same rule as the stored one (see [Taste](#taste)), from this session's swipes only and with no profile prior, since the base scores already include it.
 
-**Late joiners:** when someone joins after the deck is built, `RecommendationEngine.rescore` scores the same restaurants again for everyone now in the session, and the swipes so far are re-applied.
+**Joining after the start:** once the admin starts, only accounts already in the session can join. A member who disconnects is set aside with their swipes and restored, with the same member ID, when the same account reconnects; they get their remaining deck and any pending match. While away they don't count toward matches, and their leaving can complete one: if everyone still present has liked a card, it becomes the match.
 
 The server sends each member a `Message.DeckReordered` with the IDs of their remaining cards. The client (`SwipeViewModel.reorderDeck`) reorders the cards it already has and keeps the top card in place, so nothing jumps mid-swipe.
 
