@@ -36,6 +36,7 @@ Code lives in `Server/src/domain/`:
 - **Origin:** the average of the members' locations (UW campus if none are shared).
 - **Member profiles:** the client sends the profile's `preferences` list in `Message.Join`. `MemberProfile.fromPreferences` maps them to cuisine categories ("Sushi" → Japanese) and dietary needs ("Gluten Free" → `gluten-free`).
 - **Taste history:** when a member joins, `TasteStore` loads their `user_taste` row (rebuilding it from `swipes` if it's missing or from an older formula). It is frozen for that session's deck. When they leave, this session's swipes are added and the row is saved. See [Taste](#taste).
+- **Would Eat list:** also on join, `TasteStore.loadHistory` reads the member's `would_eat` rows (restaurants they saved on their profile) and `HistoryRules.withWouldEat` folds them into their restaurant-level history. Saved places they've never swiped count as likes in the CF item list (past the 30-swipe CF threshold) and get the group-score bonus below. Saving a place also lifts the "keeps rejecting" rule for it.
 
 ## Stage 1: candidate generation
 
@@ -80,6 +81,8 @@ Each member gets a score in [0, 1] for each candidate. It is a weighted average 
 `taste` only counts for members with profile picks or swipe history, `dietary` for members with dietary needs, and `cf` for members with enough history. Otherwise those weights are dropped and the rest are renormalized, so a user with no preferences gets quality, distance and price.
 
 **Group score** = `mean(member scores) − 0.5 × stddev(member scores)`. A place everyone likes beats one that only some members love.
+
+**Would Eat bonus:** a restaurant on members' Would Eat lists that they haven't swiped yet adds `0.2 × sqrt(share of members)` to the group score (before clamping to [0, 1]). It goes on the group score, not each member's, because the disagreement penalty would otherwise cancel most of one member's wish: one wisher in a group of 4 adds 0.10, everyone adds 0.20. These cards get the reason "On your Would Eat list" (or "On someone's…", "On 2 of your…", "On everyone's…"), and the bonus is logged as `wouldEat` in the breakdown. Engine version 3.
 
 Each `ScoredRestaurant` keeps a `breakdown` (the group-average feature values) and a `reason`, e.g. "Because 2 of 3 of you like Cafe", "Fits your dietary needs", "Highly rated" or "Close by". The reason is sent to clients in `DeckRestaurant.reason` and shown on the card. When a session starts, the server logs the top 10 with their breakdowns.
 

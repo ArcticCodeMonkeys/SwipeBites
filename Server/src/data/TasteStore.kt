@@ -49,8 +49,9 @@ class TasteStore(
     }
 
     /**
-     * The account's restaurant-level history: recent matches, places it keeps rejecting, and (past
-     * [ItemSimilarity.MIN_MEMBER_SWIPES]) per-restaurant like shares for the `cf` feature.
+     * The account's restaurant-level history: recent matches, places it keeps rejecting, its Would
+     * Eat list, and (past [ItemSimilarity.MIN_MEMBER_SWIPES]) per-restaurant like shares for the
+     * `cf` feature.
      */
     suspend fun loadHistory(taste: UserTaste): SwipeHistory {
         val since = Instant.ofEpochMilli(clock()).minus(HistoryRules.RECENT_MATCH_DAYS, ChronoUnit.DAYS)
@@ -61,7 +62,16 @@ class TasteStore(
             println("Unable to load recent matches for ${taste.account_id}: ${e.message}")
             emptySet()
         }
-        if (taste.swipe_count == 0) return SwipeHistory(recentMatches = recentMatches)
+        // Likewise: a failure (e.g. before migration 005) loses only the Would Eat boost
+        val wouldEat = try {
+            swipeRepository.loadWouldEat(taste.account_id).toSet()
+        } catch (e: Exception) {
+            println("Unable to load the Would Eat list for ${taste.account_id}: ${e.message}")
+            emptySet()
+        }
+        if (taste.swipe_count == 0) {
+            return HistoryRules.withWouldEat(SwipeHistory(recentMatches = recentMatches), wouldEat, emptySet())
+        }
 
         val swipes = swipeRepository.loadRecentSwipes(taste.account_id, REBUILD_SWIPES)
         val items = if (taste.swipe_count < ItemSimilarity.MIN_MEMBER_SWIPES) {
@@ -70,13 +80,14 @@ class TasteStore(
             swipes.groupBy { it.location_id }
                 .mapValues { (_, rows) -> rows.count { it.liked }.toDouble() / rows.size }
         }
-        return SwipeHistory(
+        val history = SwipeHistory(
             items = items,
             repeatedlyRejected = HistoryRules.repeatedlyRejected(
                 swipes.map { PastSwipe(it.location_id, it.session_id, it.liked) }
             ),
             recentMatches = recentMatches
         )
+        return HistoryRules.withWouldEat(history, wouldEat, swipes.mapTo(mutableSetOf()) { it.location_id })
     }
 
     private suspend fun rebuild(accountId: String, now: Long): UserTaste {

@@ -6,7 +6,6 @@ import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.exception.PostgrestRestException
-import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.storage.Storage
 import io.github.jan.supabase.storage.storage
 import kotlinx.serialization.json.JsonPrimitive
@@ -28,7 +27,6 @@ data class Profile(
     val avatar_url: String? = null,
     val created_at: String? = null,
     val weights: Double? = null,
-    val swipes: List<String>? = null,
     val recent_swiptes: List<String>? = null,
     val friend_count: Int? = null,
     val friend_list: List<String>? = null,
@@ -221,42 +219,6 @@ suspend fun updateProfile(profile: Profile) {
     println("Profile update complete: id=${profile.id}")
 }
 
-suspend fun updateProfileSwipes(
-    profileId: String,
-    sessionSwipes: Map<String, Boolean>
-): List<String> {
-    val profiles = supabase
-        .from("profiles")
-        .select(columns = Columns.list("swipes")) {
-            filter {
-                eq("id", profileId)
-            }
-        }
-        .decodeList<JsonObject>()
-
-    val currentSwipes = profiles.firstOrNull()?.get("swipes").asStringList().orEmpty()
-    val updatedSwipes = currentSwipes
-        .filterNot { restaurantName ->
-            sessionSwipes[restaurantName] == false
-        }
-        .plus(sessionSwipes.filterValues { it }.keys)
-        .distinct()
-
-    supabase
-        .from("profiles")
-        .update(
-            buildJsonObject {
-                put("swipes", JsonArray(updatedSwipes.map(::JsonPrimitive)))
-            }
-        ) {
-            filter {
-                eq("id", profileId)
-            }
-        }
-
-    return updatedSwipes
-}
-
 suspend fun uploadProfileAvatar(profileId: String, image: AvatarImage): String {
     val path = "$profileId.jpg"
     println("Avatar upload started: bucket=avatars, path=$path, bytes=${image.bytes.size}")
@@ -376,7 +338,6 @@ private fun JsonObject.toProfile(): Profile {
             ?.jsonPrimitive
             ?.content,
         weights = this["weights"].numberOrNull(),
-        swipes = this["swipes"].asStringList(),
         recent_swiptes = this["recent_swiptes"].asStringList(),
         friend_count = this["friend_count"].intOrNull(),
         friend_list = this["friend_list"].asStringList(),

@@ -1,6 +1,7 @@
 package com.example.cs346_project.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -16,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import model.RestaurantCard
 
 data class UserProfile(
     val name: String,
@@ -23,14 +25,17 @@ data class UserProfile(
     val location: String,
     val preferences: List<String>,
     val dietaryRestrictions: List<String>,
-    val savedRestaurants: List<String>,
     val avatarUrl: String? = null
 )
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(user: UserProfile,
+                  /** The Would Eat list, most recently added first. */
+                  wouldEat: List<RestaurantCard>,
                   inboxCount: Int,
+                  onEditWouldEatClick: () -> Unit,
+                  onWouldEatRestaurantClick: (RestaurantCard) -> Unit,
                   onEditProfileClick: () -> Unit,
                   onFriendsClick: () -> Unit,
                   onInboxClick: () -> Unit,
@@ -144,22 +149,41 @@ fun ProfileScreen(user: UserProfile,
         HorizontalDivider()
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Would Eat Wishlist Section
+        // Would Eat Wishlist Section: the title and Edit button both open the editor, a chip opens that card
         Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "Saved 'Would Eat' List",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 16.dp)
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Saved 'Would Eat' List",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f).clickable(onClick = onEditWouldEatClick)
+                )
+                TextButton(onClick = onEditWouldEatClick) {
+                    Text("Edit")
+                }
+            }
 
+            if (wouldEat.isEmpty()) {
+                Text(
+                    text = "Nothing saved yet. Tap Edit to add restaurants you'd like to try.",
+                    fontSize = 14.sp,
+                    color = Color.Gray
+                )
+            }
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                user.savedRestaurants.forEach { saved ->
-                    FilterChip(selected = true, onClick = { }, label = { Text(saved) })
+                wouldEat.forEach { restaurant ->
+                    FilterChip(
+                        selected = true,
+                        onClick = { onWouldEatRestaurantClick(restaurant) },
+                        label = { Text(restaurant.name) }
+                    )
                 }
             }
         }
