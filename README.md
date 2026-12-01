@@ -31,23 +31,39 @@ Unlike standard map and review apps that just provide overwhelming lists, SwipeB
 - Bright: UI/UX
 
 ## Installation
-TODO
 
-### Build for a server
+### Prebuilt desktop app
+macOS installers for each release are in [`~Releases/`](~Releases). They connect to the deployed server, so nothing else needs to run locally. Sign in with Google to start.
 
-The client endpoint is selected by the application module. Use the local server for development:
+### From source
+The project builds with [Amper](https://github.com/JetBrains/amper) through the `./kotlin` wrapper (no Gradle). The wrapper downloads Amper and the JDK on first run.
+
+1. Copy `.env.example` to `.env` and fill in the Supabase URL and publishable key and the Google client ID. The build generates a `Secrets` object from this file and fails if a required key is missing.
+2. To have the server save swipes and learn tastes, also set `supabase-service-role-key` (or the `SUPABASE_SERVICE_ROLE_KEY` environment variable). It's read only by the server at runtime and never compiled into client builds. Without it the server still runs but saves nothing.
+3. Run the SQL files in `~Scripts/migrations/` in order, in the Supabase SQL editor.
+
+### Run
+The client's server endpoint is chosen by the app module. For development, run a local server and the local client:
 
 ```bash
-./kotlin run AppLocal
+./kotlin run -m Server     # terminal 1: ws://localhost:8080
+./kotlin run -m AppLocal   # terminal 2
 ```
 
-Use the deployed server endpoint:
+To use the deployed server instead, run `./kotlin run -m AppRemote`. The same targets are in the IDE's run-configuration dropdown. For packaged builds, use `./kotlin package -m AppLocal` or `./kotlin package -m AppRemote`.
+
+### Test
+```bash
+./kotlin test -p jvm
+```
+A plain `./kotlin test` also tries the iOS targets and fails without Xcode.
+
+### Deploy the server
+The server runs on Render from the `Dockerfile`. Build the jar first, on a machine with `.env` present:
 
 ```bash
-./kotlin run AppRemote
+./kotlin package -m Server -f executable-jar
 ```
-
-The same targets can be selected in the IDE's run-configuration dropdown. For packaged builds, use `./kotlin package -m AppLocal` or `./kotlin package -m AppRemote`.
 
 ## Releases
 
@@ -111,10 +127,27 @@ The same targets can be selected in the IDE's run-configuration dropdown. For pa
 - Menu Integration 
     - Pull structured menu items using scraping APIs to display directly on the swipe cards
 ## Authors and acknowledgment
-TODO
+Josh, Savit, Carter and Bright (CS 346, Fall 2026). Restaurant data from the Google Places API; menus scraped through Apify.
 
 ## License
 TODO
 
 ## Project status
-Sprint 1
+Launch phase (December 2026). Sprints 1–3 are complete. Compared with the roadmap above:
+
+**Built**
+- Google sign-in through Supabase. The server verifies every client's token, and there are no guests.
+- Group sessions: create one or join by code, per-member filters in the lobby, a synced swipe deck, an instant Match Found screen with accept/reject, and directions to the match.
+- Profiles with preferences, dietary restrictions and avatars. Two-way friends with requests, username search and session invites.
+- ~441 Kitchener-Waterloo restaurants with photos, hours, cuisine and dietary tags, and menus (the "Menu Integration" stretch goal): tap a card to see popular dishes and prices.
+- Recommendation engine: combined dietary filtering, costed relaxation of soft filters (distance, rating, price, opening hours, recent matches, repeated rejections), scoring on quality, distance, price, learned cuisine taste and collaborative filtering, diversity re-ranking with an exploration slot, and re-ranking after every swipe. See [`~Documentation/recommendation-engine.md`](~Documentation/recommendation-engine.md).
+- Open-now filtering: closed places and places closing within 30 minutes are left out, and each card shows its hours ("Open until 10 PM").
+- Every swipe and match decision is stored, and each member's taste is learned from them.
+
+**Changed or not built**
+- Desktop (Compose) only. The shared client library also targets Android and iOS, but there are no mobile app modules.
+- Google is the only login method (no Apple or Facebook).
+- Location is approximated from the IP address rather than from device GPS. Decks centre on UW when a member is outside Kitchener-Waterloo.
+- Post-meal ratings aren't built. The engine learns from swipes and match decisions instead.
+- Discover mode, manually adding to a wishlist, and scheduled data refresh (cron) aren't built. The restaurant data is refreshed by running the scripts in `~Scripts/` by hand.
+- Other stretch goals (meetups, offline mode, global geolocation) weren't started.
