@@ -1,7 +1,9 @@
 package ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,6 +51,10 @@ fun SwipeDeckScreen(
                         RestaurantCardView(
                             card = card,
                             isSwipeable = isTopCard,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(0.75f)
+                                .padding(16.dp),
                             onSwipeRight = {
                                 onSwipe(card.restaurantId, card.name, true)
                                 viewModel.onSwipe(card.restaurantId, true)

@@ -520,6 +520,9 @@ class SessionSocket(
                 photoUrls = r.photoUrls,
                 menuItems = r.menuItems,
                 menuUrl = r.menuUrl,
+                latitude = r.latitude,
+                longitude = r.longitude,
+                address = r.address,
                 reason = reasons[r.id]
             )
         }

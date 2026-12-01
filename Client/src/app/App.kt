@@ -58,6 +58,7 @@ import kotlinx.coroutines.CancellationException
 import config.configuredServerEndpoint
 import location.LocationProvider
 import model.RestaurantCard
+import model.googleMapsDirectionsUrl
 import com.example.cs346_project.ui.ProfileScreen
 import com.example.cs346_project.ui.EditProfileScreen
 import com.example.cs346_project.ui.UserProfile
@@ -617,7 +618,9 @@ fun App() {
                                     client.sendMessage(Message.MatchDecision(accepted = false))
                                 }
                             },
-                            onDirectionsClick = {},
+                            onDirectionsClick = {
+                                googleMapsDirectionsUrl(restaurant)?.let(uriHandler::openUri)
+                            },
                             onMenuClick = {
                                 restaurant.menuUrl
                                     ?.takeIf { it.isNotBlank() }
@@ -1097,6 +1100,8 @@ private fun startMessageReceiver(
                                 displayTags = restaurant.cuisineTags,
                                 dietaryFlags = restaurant.dietaryFlags,
                                 menuUrl = restaurant.menuUrl,
+                                latitude = restaurant.latitude,
+                                longitude = restaurant.longitude,
                                 reason = restaurant.reason
                             )
                         } ?: RestaurantCard(

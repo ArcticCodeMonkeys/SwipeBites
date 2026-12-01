@@ -13,6 +13,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import model.RestaurantCard
 
+/** A muted sage green, softer than Material's bright success green. */
+private val MatchGreen = Color(0xFF5E8B6E)
+
 @Composable
 fun MatchFoundScreen(
     restaurant: RestaurantCard,
@@ -26,8 +29,8 @@ fun MatchFoundScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF4CAF50)) // Material Green for success
-            .padding(24.dp),
+            .background(MatchGreen)
+            .padding(horizontal = 24.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -36,22 +39,26 @@ fun MatchFoundScreen(
             fontSize = 32.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
-            modifier = Modifier.padding(bottom = 32.dp)
+            modifier = Modifier.padding(bottom = 16.dp)
         )
 
-        // Reusing your existing card so the user recognizes their choice
-        Box(modifier = Modifier.weight(1f)) {
-            RestaurantCardView(card = restaurant, isSwipeable = false)
-        }
+        // Reusing your existing card so the user recognizes their choice; it takes all the space the buttons leave
+        RestaurantCardView(
+            card = restaurant,
+            isSwipeable = false,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        )
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         Button(
             onClick = onDirectionsClick,
             modifier = Modifier.fillMaxWidth().height(56.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color.White,
-                contentColor = Color(0xFF4CAF50)
+                contentColor = MatchGreen
             )
         ) {
             Text("Get Directions", fontSize = 18.sp, fontWeight = FontWeight.Bold)

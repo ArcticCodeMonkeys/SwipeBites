@@ -24,12 +24,17 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import model.RestaurantCard
 import kotlinx.coroutines.launch
 
+/**
+ * A restaurant card that fills whatever size [modifier] gives it, showing less detail as it gets smaller.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RestaurantCardView(
     card: RestaurantCard,
@@ -85,9 +90,6 @@ fun RestaurantCardView(
 
     Card(
         modifier = modifier
-            .fillMaxWidth()
-            .fillMaxHeight(0.75f)
-            .padding(16.dp)
             .graphicsLayer {
                 translationX = swipeOffset.value.x
                 translationY = swipeOffset.value.y
@@ -98,7 +100,11 @@ fun RestaurantCardView(
         shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            // Show less on smaller cards instead of squeezing everything in
+            val compact = maxHeight < 300.dp || maxWidth < 260.dp
+            val roomy = maxHeight >= 420.dp && maxWidth >= 320.dp
+
             // Background: photo or fallback color
             if (card.photoUrl != null) {
                 AsyncImage(
@@ -115,14 +121,15 @@ fun RestaurantCardView(
                 )
             }
 
-            // Gradient scrim for text readability
+            // Gradient scrim for text readability, proportional to the card's height
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)),
-                            startY = 300f
+                            0f to Color.Transparent,
+                            0.4f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.85f)
                         )
                     )
             )
@@ -130,76 +137,87 @@ fun RestaurantCardView(
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(24.dp)
+                    .fillMaxWidth()
+                    .padding(if (compact) 16.dp else 24.dp)
             ) {
-                card.reason?.let { reason ->
-                    Text(
-                        text = reason,
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .background(
-                                color = Color.Black.copy(alpha = 0.6f),
-                                shape = RoundedCornerShape(8.dp)
-                            )
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                val reason = card.reason?.takeIf { it.isNotBlank() }
+                if (roomy && reason != null) {
+                    CardChip(text = reason, maxLines = 2)
                     Spacer(modifier = Modifier.height(8.dp))
                 }
+
+                val dietaryLabels = card.dietaryLabels()
+                if (!compact && dietaryLabels.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        dietaryLabels.take(if (roomy) 4 else 2).forEach { CardChip(text = it) }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
                 Text(
                     text = card.name,
-                    style = MaterialTheme.typography.headlineLarge,
+                    style = if (compact) MaterialTheme.typography.titleLarge
+                    else MaterialTheme.typography.headlineMedium,
                     color = Color.White,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = if (compact) 1 else 2,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "${card.priceTier} • ${card.ratingLabel()} • ${card.distanceString}",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.LightGray
-                )
-            }
 
-            val dietaryFlags = (card.dietaryFlags + card.displayTags)
-                .map { it.trim().lowercase() }
-                .toSet()
-            val dietaryLabels = buildList {
-                listOf(
-                    "vegetarian" to "Vegetarian",
-                    "halal" to "Halal",
-                    "vegan" to "Vegan",
-                    "gluten-free" to "Gluten-free"
-                ).forEach { (flag, label) ->
-                    if (flag in dietaryFlags) add(label)
-                }
-            }
-            if (dietaryLabels.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    dietaryLabels.forEach { label ->
-                        Text(
-                            text = label,
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier
-                                .background(
-                                    color = Color.Black.copy(alpha = 0.6f),
-                                    shape = RoundedCornerShape(8.dp)
-                                )
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
+                val details = card.detailsLine(includeDistance = !compact)
+                if (details.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(if (compact) 4.dp else 8.dp))
+                    Text(
+                        text = details,
+                        style = if (compact) MaterialTheme.typography.bodyMedium
+                        else MaterialTheme.typography.bodyLarge,
+                        color = Color.LightGray,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
     }
 }
+
+@Composable
+private fun CardChip(text: String, maxLines: Int = 1) {
+    Text(
+        text = text,
+        color = Color.White,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .background(
+                color = Color.Black.copy(alpha = 0.6f),
+                shape = RoundedCornerShape(8.dp)
+            )
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    )
+}
+
+private fun RestaurantCard.dietaryLabels(): List<String> {
+    val flags = (dietaryFlags + displayTags).map { it.trim().lowercase() }.toSet()
+    return listOf(
+        "vegetarian" to "Vegetarian",
+        "halal" to "Halal",
+        "vegan" to "Vegan",
+        "gluten-free" to "Gluten-free"
+    ).filter { (flag, _) -> flag in flags }.map { (_, label) -> label }
+}
+
+/** "$$ • ★ 4.5 • 2.1 km away", skipping any part we don't have. */
+private fun RestaurantCard.detailsLine(includeDistance: Boolean): String = listOfNotNull(
+    priceTier.takeIf { it.isNotBlank() },
+    ratingLabel().takeIf { rating > 0f },
+    distanceString.takeIf { includeDistance && it.isNotBlank() }
+).joinToString(" • ")
 
 private fun RestaurantCard.ratingLabel(): String {
     val roundedRating = kotlin.math.round(rating * 10f) / 10f

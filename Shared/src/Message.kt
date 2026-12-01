@@ -157,6 +157,9 @@ data class DeckRestaurant(
     val photoUrls: List<String> = emptyList(),
     val menuItems: List<String> = emptyList(),
     val menuUrl: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val address: String? = null,
     /** Why the engine picked this restaurant, e.g. "Because everyone likes Japanese". */
     val reason: String? = null
 )
