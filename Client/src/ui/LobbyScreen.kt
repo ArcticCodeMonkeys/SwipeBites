@@ -40,6 +40,7 @@ fun LobbyScreen(
     filters: FilterCriteria,
     onFiltersApplied: (FilterCriteria) -> Unit,
     onStart: () -> Unit,
+    onInviteFriendsClick: () -> Unit,
     onLeaveSession: () -> Unit
 ) {
     var showFilters by remember { mutableStateOf(false) }
@@ -58,7 +59,7 @@ fun LobbyScreen(
         )
 
         Text(
-            text = "Share this session code with your friends",
+            text = "Share this session code, or invite friends below",
             style = MaterialTheme.typography.bodyLarge
         )
 
@@ -73,6 +74,10 @@ fun LobbyScreen(
         }
 
         Spacer(modifier = Modifier.height(32.dp))
+        OutlinedButton(onClick = onInviteFriendsClick, modifier = Modifier.fillMaxWidth()) {
+            Text("Invite Friends")
+        }
+        Spacer(modifier = Modifier.height(12.dp))
         OutlinedButton(onClick = { showFilters = true }, modifier = Modifier.fillMaxWidth()) {
             Text("Filters")
         }

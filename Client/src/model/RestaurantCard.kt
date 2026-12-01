@@ -1,5 +1,7 @@
 package model
 
+import MenuItem
+
 data class RestaurantCard(
     val restaurantId: String,
     val name: String,
@@ -12,9 +14,13 @@ data class RestaurantCard(
     val menuUrl: String? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
+    /** Popular dishes, most popular first. Empty for restaurants without a scraped menu. */
+    val menuItems: List<MenuItem> = emptyList(),
     /** Why the recommendation engine picked this restaurant, if it gave a reason. */
     val reason: String? = null
-)
+) {
+    val hasMenu: Boolean get() = menuItems.isNotEmpty() || !menuUrl.isNullOrBlank()
+}
 
 /**
  * A Google Maps directions link to the restaurant, from the user's current location.

@@ -257,39 +257,6 @@ suspend fun updateProfileSwipes(
     return updatedSwipes
 }
 
-suspend fun addFriendByUsername(profile: Profile, username: String): Profile {
-    val targetUsername = normalizeUsername(username)
-        ?: throw IllegalArgumentException("Enter a username")
-    val target = supabase.from("profiles").select(columns = Columns.list("id", "username")) {
-        filter { ilike("username", escapeLikePattern(targetUsername)) }
-    }.decodeList<JsonObject>().firstOrNull()
-        ?: error("No user found with that username")
-    val targetId = target["id"]?.jsonPrimitive?.content
-        ?: error("The matching profile is missing an ID")
-    require(targetId != profile.id) { "You cannot add yourself as a friend" }
-
-    val friends = profile.friend_list.orEmpty()
-    if (targetId in friends) return profile
-    val updated = profile.copy(friend_list = friends + targetId, friend_count = friends.size + 1)
-    supabase.from("profiles").update(buildJsonObject {
-        put("friend_list", JsonArray(updated.friend_list.orEmpty().map(::JsonPrimitive)))
-        put("friend_count", JsonPrimitive(updated.friend_count ?: updated.friend_list.orEmpty().size))
-    }) {
-        filter { eq("id", profile.id) }
-    }
-    return updated
-}
-
-suspend fun loadFriendUsernames(friendIds: List<String>): List<String> =
-    friendIds.mapNotNull { friendId ->
-        supabase.from("profiles").select(columns = Columns.list("username")) {
-            filter { eq("id", friendId) }
-        }.decodeList<JsonObject>().firstOrNull()?.get("username")
-            ?.takeUnless { it is JsonNull }
-            ?.jsonPrimitive
-            ?.content
-    }
-
 suspend fun uploadProfileAvatar(profileId: String, image: AvatarImage): String {
     val path = "$profileId.jpg"
     println("Avatar upload started: bucket=avatars, path=$path, bytes=${image.bytes.size}")
@@ -338,6 +305,8 @@ internal fun escapeLikePattern(value: String): String =
         .replace("\\", "\\\\")
         .replace("%", "\\%")
         .replace("_", "\\_")
+        // PostgREST also reads * as %, and there's no escape for it
+        .replace("*", "")
 
 internal fun isUniqueViolation(error: Throwable, hint: String? = null): Boolean {
     val causes = generateSequence(error) { it.cause }.toList()

@@ -32,6 +32,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,7 +50,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.platform.LocalUriHandler
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import kotlinx.coroutines.delay
@@ -67,12 +68,15 @@ import avatar.AvatarImage
 import ui.MatchFoundScreen
 import ui.LobbyScreen
 import ui.SwipeDeckScreen
+import com.example.cs346_project.ui.FriendInboxModal
 import com.example.cs346_project.ui.FriendsModal
+import com.example.cs346_project.ui.InviteFriendsModal
 import com.example.cs346_project.ui.SessionUsersModal
 import com.example.cs346_project.ui.JoinScreen
 import com.example.cs346_project.ui.LoginScreen
 import com.example.cs346_project.ui.LogoutScreen
 import com.example.cs346_project.ui.SettingsScreen
+import viewModel.FriendsViewModel
 import viewModel.SwipeViewModel
 import model.FilterCriteria
 
@@ -148,6 +152,8 @@ private val switcherDestinations = listOf(
 private const val MAX_CONNECTION_ATTEMPTS = 3
 private const val CONNECTION_TIMEOUT_MS = 15_000L
 private const val START_ATTEMPT_TIMEOUT_MS = 5_000L
+// How often to check for new friend requests and session invites while signed in
+private const val FRIENDS_REFRESH_MS = 15_000L
 
 @Composable
 fun App() {
@@ -159,10 +165,11 @@ fun App() {
     var isEditingProfile by remember { mutableStateOf(false) }
     var isShowingFriends by remember { mutableStateOf(false) }
     var isShowingSessionUsers by remember { mutableStateOf(false) }
-    var friendSearch by remember { mutableStateOf("") }
-    var friendNames by remember { mutableStateOf<List<String>>(emptyList()) }
-    var friendStatus by remember { mutableStateOf("") }
-    var isAddingFriend by remember { mutableStateOf(false) }
+    var isShowingInbox by remember { mutableStateOf(false) }
+    var isShowingInviteFriends by remember { mutableStateOf(false) }
+    var friendQuery by remember { mutableStateOf("") }
+    var isSendingInvites by remember { mutableStateOf(false) }
+    var joiningInviteId by remember { mutableStateOf<Long?>(null) }
     var pendingAvatar by remember { mutableStateOf<AvatarImage?>(null) }
     var matchedRestaurant by remember { mutableStateOf<RestaurantCard?>(null) }
     var lobbyUsers by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -180,8 +187,23 @@ fun App() {
     }
     val locationProvider = remember { LocationProvider() }
     val swipeViewModel = remember { SwipeViewModel() }
+    val friendsViewModel = remember { FriendsViewModel() }
+    val friendsState by friendsViewModel.uiState.collectAsState()
     val currentProfile = profile
-    val uriHandler = LocalUriHandler.current
+
+    // Keyed on the account, so editing the profile doesn't restart it but signing out stops it
+    LaunchedEffect(currentProfile?.id) {
+        val accountId = currentProfile?.id
+        if (accountId == null) {
+            friendsViewModel.signOut()
+            return@LaunchedEffect
+        }
+        friendsViewModel.signIn(accountId)
+        while (true) {
+            friendsViewModel.refresh()
+            delay(FRIENDS_REFRESH_MS)
+        }
+    }
 
     /** The server rejected this device's sign-in even after a refresh, so send the user back to sign in. */
     fun requireSignIn() {
@@ -463,6 +485,7 @@ fun App() {
                         userProfile?.let { editableProfile ->
                             ProfileScreen(
                                 user = editableProfile,
+                                inboxCount = friendsState.inboxCount,
                                 onEditProfileClick = {
                                     status = ""
                                     pendingAvatar = null
@@ -470,17 +493,18 @@ fun App() {
                                 },
                                 onSettingsClick = { screenState = ScreenState.Settings },
                                 onFriendsClick = {
-                                    friendSearch = ""
-                                    friendStatus = ""
+                                    friendQuery = ""
+                                    friendsViewModel.clearStatus()
                                     isShowingFriends = true
                                     scope.launch {
-                                        friendNames = try {
-                                            loadFriendUsernames(profile?.friend_list.orEmpty())
-                                        } catch (e: Exception) {
-                                            friendStatus = e.message ?: "Unable to load friends"
-                                            emptyList()
-                                        }
+                                        friendsViewModel.search("")
+                                        friendsViewModel.refresh()
                                     }
+                                },
+                                onInboxClick = {
+                                    friendsViewModel.clearStatus()
+                                    isShowingInbox = true
+                                    scope.launch { friendsViewModel.refresh() }
                                 }
                             )
                         }
@@ -540,6 +564,11 @@ fun App() {
                                         status = "Unable to update filters: ${e.message ?: "connection closed"}"
                                     }
                                 }
+                            },
+                            onInviteFriendsClick = {
+                                friendsViewModel.clearStatus()
+                                isShowingInviteFriends = true
+                                scope.launch { friendsViewModel.refresh() }
                             },
                             onStart = {
                                 if (!isStarting) {
@@ -648,34 +677,103 @@ fun App() {
                         )
                     ) {
                         FriendsModal(
-                            friends = friendNames,
-                            search = friendSearch,
-                            isAdding = isAddingFriend,
-                            status = friendStatus,
-                            onSearchChange = { value ->
-                                friendSearch = value
-                                friendStatus = ""
-                            },
-                            onAdd = {
-                                profile?.let { current ->
-                                    scope.launch {
-                                        isAddingFriend = true
-                                        try {
-                                            val updated = addFriendByUsername(current, friendSearch)
-                                            profile = updated
-                                            userProfile = updated.toUserProfile()
-                                            friendNames = loadFriendUsernames(updated.friend_list.orEmpty())
-                                            friendSearch = ""
-                                            friendStatus = "Friend added"
-                                        } catch (e: Exception) {
-                                            friendStatus = e.message ?: "Unable to add friend"
-                                        } finally {
-                                            isAddingFriend = false
+                            state = friendsState,
+                            query = friendQuery,
+                            onQueryChange = { friendQuery = it },
+                            onSearch = { query -> friendsViewModel.search(query) },
+                            onAdd = { scope.launch { friendsViewModel.sendRequest(it) } },
+                            onAccept = { scope.launch { friendsViewModel.accept(it) } },
+                            onRemove = { scope.launch { friendsViewModel.remove(it) } },
+                            onClose = { isShowingFriends = false }
+                        )
+                    }
+                }
+                if (isShowingInbox) {
+                    Dialog(
+                        onDismissRequest = { if (joiningInviteId == null) isShowingInbox = false },
+                        properties = DialogProperties(
+                            dismissOnBackPress = true,
+                            dismissOnClickOutside = true
+                        )
+                    ) {
+                        FriendInboxModal(
+                            state = friendsState,
+                            joiningInviteId = joiningInviteId,
+                            onAccept = { scope.launch { friendsViewModel.accept(it) } },
+                            onDecline = { scope.launch { friendsViewModel.remove(it) } },
+                            onJoin = { invite ->
+                                val signedInProfile = currentProfile ?: return@FriendInboxModal
+                                joiningInviteId = invite.id
+                                friendsViewModel.clearStatus()
+                                connectToSession(
+                                    create = false,
+                                    sessionId = invite.sessionId,
+                                    profile = signedInProfile,
+                                    client = client,
+                                    locationProvider = locationProvider,
+                                    scope = scope,
+                                    onAttempt = { isConnecting = true },
+                                    onSuccess = { connectedSessionId ->
+                                        joiningInviteId = null
+                                        isShowingInbox = false
+                                        sessionId = connectedSessionId
+                                        // The invite is used up; nothing to show if this fails
+                                        scope.launch { friendsViewModel.dismissInvite(invite) }
+                                        enterConnectedSession()
+                                    },
+                                    onFailure = { reason ->
+                                        isConnecting = false
+                                        joiningInviteId = null
+                                        // Sessions only live in the server's memory, so an old invite can outlive its session
+                                        val sessionGone = reason.contains("not found", ignoreCase = true) ||
+                                            reason.contains("ended", ignoreCase = true)
+                                        if (sessionGone) {
+                                            scope.launch {
+                                                friendsViewModel.dismissInvite(invite)
+                                                friendsViewModel.showStatus("That session has already ended")
+                                            }
+                                        } else {
+                                            friendsViewModel.showStatus(reason)
                                         }
+                                    },
+                                    onSignInRequired = {
+                                        joiningInviteId = null
+                                        isShowingInbox = false
+                                        requireSignIn()
+                                    }
+                                )
+                            },
+                            onDismissInvite = { scope.launch { friendsViewModel.dismissInvite(it) } },
+                            onClose = { isShowingInbox = false }
+                        )
+                    }
+                }
+                if (isShowingInviteFriends) {
+                    Dialog(
+                        onDismissRequest = { isShowingInviteFriends = false },
+                        properties = DialogProperties(
+                            dismissOnBackPress = true,
+                            dismissOnClickOutside = true
+                        )
+                    ) {
+                        InviteFriendsModal(
+                            friends = friendsState.snapshot.friends,
+                            sessionUsernames = lobbyUsers,
+                            isSending = isSendingInvites,
+                            status = friendsState.status,
+                            onSend = { selected ->
+                                scope.launch {
+                                    isSendingInvites = true
+                                    try {
+                                        if (friendsViewModel.invite(sessionId, selected)) {
+                                            isShowingInviteFriends = false
+                                        }
+                                    } finally {
+                                        isSendingInvites = false
                                     }
                                 }
                             },
-                            onClose = { isShowingFriends = false }
+                            onClose = { isShowingInviteFriends = false }
                         )
                     }
                 }
@@ -1102,6 +1200,7 @@ private fun startMessageReceiver(
                                 menuUrl = restaurant.menuUrl,
                                 latitude = restaurant.latitude,
                                 longitude = restaurant.longitude,
+                                menuItems = restaurant.menuItems.map(::parseMenuItem),
                                 reason = restaurant.reason
                             )
                         } ?: RestaurantCard(
