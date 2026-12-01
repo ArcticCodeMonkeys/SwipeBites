@@ -64,6 +64,7 @@ import model.googleMapsDirectionsUrl
 import com.example.cs346_project.ui.ProfileScreen
 import com.example.cs346_project.ui.EditProfileScreen
 import com.example.cs346_project.ui.UserProfile
+import com.example.cs346_project.ui.theme.SwipeBitesTheme
 import avatar.pickAvatarImage
 import avatar.AvatarImage
 import ui.MatchFoundScreen
@@ -314,10 +315,11 @@ fun App() {
         )
     }
 
-    MaterialTheme {
+    // Light only for now: some screens still hardcode greys that haven't been checked in dark mode
+    SwipeBitesTheme(darkTheme = false) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = Color.White
+            color = MaterialTheme.colorScheme.background
         ) {
             val renderedScreenState = if (sessionTerminated) {
                 ScreenState.JoinSession
