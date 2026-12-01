@@ -65,6 +65,9 @@ import com.example.cs346_project.ui.ProfileScreen
 import com.example.cs346_project.ui.EditProfileScreen
 import com.example.cs346_project.ui.UserProfile
 import com.example.cs346_project.ui.theme.SwipeBitesTheme
+import com.example.cs346_project.ui.theme.ThemeMode
+import config.loadThemeModeName
+import config.saveThemeModeName
 import avatar.pickAvatarImage
 import avatar.AvatarImage
 import ui.MatchFoundScreen
@@ -162,6 +165,7 @@ fun App() {
     var sessionId by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var screenState by remember { mutableStateOf(ScreenState.Login) }
+    var themeMode by remember { mutableStateOf(ThemeMode.fromName(loadThemeModeName())) }
     var profile by remember { mutableStateOf<Profile?>(null) }
     var userProfile by remember { mutableStateOf<UserProfile?>(null) }
     var isEditingProfile by remember { mutableStateOf(false) }
@@ -315,8 +319,7 @@ fun App() {
         )
     }
 
-    // Light only for now: some screens still hardcode greys that haven't been checked in dark mode
-    SwipeBitesTheme(darkTheme = false) {
+    SwipeBitesTheme(themeMode) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
@@ -517,6 +520,11 @@ fun App() {
                     }
 
                     ScreenState.Settings -> SettingsScreen(
+                        themeMode = themeMode,
+                        onThemeModeChange = { mode ->
+                            themeMode = mode
+                            saveThemeModeName(mode.name)
+                        },
                         onBackClick = { screenState = ScreenState.Profile },
                         onNavigateToLogout = { screenState = ScreenState.Logout }
                     )

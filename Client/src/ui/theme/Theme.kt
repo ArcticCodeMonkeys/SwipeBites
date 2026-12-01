@@ -49,12 +49,29 @@ private val DarkColorScheme = darkColorScheme(
     onError = Color(0xFF2E0505)
 )
 
-/** The app's Material 3 theme. Uses the dark scheme when [darkTheme] is true. */
+/** The appearance chosen in Settings. [System] follows the OS's light or dark setting. */
+enum class ThemeMode(val label: String) {
+    System("Match system"),
+    Light("Light"),
+    Dark("Dark");
+
+    companion object {
+        /** The saved mode, or [Light] if nothing (or something unrecognised) was saved. */
+        fun fromName(name: String?): ThemeMode = entries.firstOrNull { it.name == name } ?: Light
+    }
+}
+
+/** The app's Material 3 theme, light or dark according to [themeMode]. */
 @Composable
 fun SwipeBitesTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    themeMode: ThemeMode = ThemeMode.Light,
     content: @Composable () -> Unit
 ) {
+    val darkTheme = when (themeMode) {
+        ThemeMode.System -> isSystemInDarkTheme()
+        ThemeMode.Light -> false
+        ThemeMode.Dark -> true
+    }
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
     MaterialTheme(

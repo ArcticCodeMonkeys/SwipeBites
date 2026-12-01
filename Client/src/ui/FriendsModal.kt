@@ -39,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -354,7 +353,7 @@ private fun FriendRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(profile.username, style = MaterialTheme.typography.bodyLarge)
             if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         trailing()
@@ -364,7 +363,7 @@ private fun FriendRow(
 @Composable
 private fun Avatar(profile: FriendProfile, size: Dp) {
     Box(
-        modifier = Modifier.size(size).clip(CircleShape).background(Color.LightGray),
+        modifier = Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
         if (profile.avatarUrl != null) {
@@ -375,12 +374,12 @@ private fun Avatar(profile: FriendProfile, size: Dp) {
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            Text(profile.username.take(1).uppercase(), color = Color.DarkGray, fontWeight = FontWeight.Bold)
+            Text(profile.username.take(1).uppercase(), color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
 private fun HintText(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
