@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -186,6 +187,7 @@ fun App() {
         NetworkClient(configuredServerEndpoint(Secrets.serverUrl)) { refresh -> accessToken(refresh) }
     }
     val locationProvider = remember { LocationProvider() }
+    val uriHandler = LocalUriHandler.current
     val swipeViewModel = remember { SwipeViewModel() }
     val friendsViewModel = remember { FriendsViewModel() }
     val friendsState by friendsViewModel.uiState.collectAsState()
@@ -649,11 +651,6 @@ fun App() {
                             },
                             onDirectionsClick = {
                                 googleMapsDirectionsUrl(restaurant)?.let(uriHandler::openUri)
-                            },
-                            onMenuClick = {
-                                restaurant.menuUrl
-                                    ?.takeIf { it.isNotBlank() }
-                                    ?.let(uriHandler::openUri)
                             },
                             onLeaveSession = {
                                 scope.launch {

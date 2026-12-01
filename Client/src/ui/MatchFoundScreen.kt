@@ -43,20 +43,17 @@ fun MatchFoundScreen(
             modifier = Modifier.padding(bottom = 16.dp)
         )
 
-        // Reusing your existing card so the user recognizes their choice
-        Box(modifier = Modifier.weight(1f)) {
-            RestaurantCardView(
-                card = restaurant,
-                isSwipeable = false,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                onClick = if (restaurant.hasMenu) {
-                    { isShowingMenu = true }
-                } else null
-
-            )
-        }
+        // Reusing your existing card so the user recognizes their choice; it takes all the space the buttons leave
+        RestaurantCardView(
+            card = restaurant,
+            isSwipeable = false,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            onClick = if (restaurant.hasMenu) {
+                { isShowingMenu = true }
+            } else null
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
