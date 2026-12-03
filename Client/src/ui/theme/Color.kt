@@ -2,7 +2,7 @@ package com.example.cs346_project.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Light Scheme - Warm Citrus & Basil
+// Light Scheme
 val CitrusCoralLight = Color(0xFFFF5A36)
 val CitrusCoralContainerLight = Color(0xFFFFE8E2)
 val OnCitrusCoralContainerLight = Color(0xFF410E03)
@@ -20,7 +20,7 @@ val WarmStoneText = Color(0xFF78716C)
 val WarmStoneBorder = Color(0xFFE7E2DA)
 val SoftCrimsonLight = Color(0xFFDC2626)
 
-// Dark Scheme - Late-Night Warm Charcoal
+// Dark Scheme
 val CitrusCoralDark = Color(0xFFFF7A59)
 val CitrusCoralContainerDark = Color(0xFF5C1909)
 val OnCitrusCoralContainerDark = Color(0xFFFFDAD2)
