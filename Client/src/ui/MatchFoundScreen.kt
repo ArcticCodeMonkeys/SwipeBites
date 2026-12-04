@@ -7,14 +7,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.cs346_project.ui.theme.SwipeBitesColors
 import model.RestaurantCard
-
-/** A muted sage green, softer than Material's bright success green. */
-private val MatchGreen = Color(0xFF5E8B6E)
 
 @Composable
 fun MatchFoundScreen(
@@ -26,11 +23,12 @@ fun MatchFoundScreen(
     onLeaveSession: () -> Unit = {}
 ) {
     var isShowingMenu by remember { mutableStateOf(false) }
+    val colors = SwipeBitesColors.extra
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MatchGreen)
+            .background(colors.match)
             .padding(horizontal = 24.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -39,7 +37,7 @@ fun MatchFoundScreen(
             text = "MATCH FOUND!",
             fontSize = 32.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White,
+            color = colors.onMatch,
             modifier = Modifier.padding(bottom = 16.dp)
         )
 
@@ -61,8 +59,8 @@ fun MatchFoundScreen(
             onClick = onDirectionsClick,
             modifier = Modifier.fillMaxWidth().height(56.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color.White,
-                contentColor = MatchGreen
+                containerColor = colors.onMatch,
+                contentColor = colors.match
             )
         ) {
             Text("Get Directions", fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -74,8 +72,8 @@ fun MatchFoundScreen(
             OutlinedButton(
                 onClick = { isShowingMenu = true },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                border = BorderStroke(2.dp, Color.White)
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onMatch),
+                border = BorderStroke(2.dp, colors.onMatch)
             ) {
                 Text("View Menu", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
@@ -84,7 +82,7 @@ fun MatchFoundScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         TextButton(onClick = onLeaveSession) {
-            Text("Leave session", color = Color.White)
+            Text("Leave session", color = colors.onMatch)
         }
 
         if (isAdmin) {
@@ -93,7 +91,7 @@ fun MatchFoundScreen(
                 OutlinedButton(onClick = onDeny) { Text("Keep swiping") }
             }
         } else {
-            Text("Waiting for the session admin...", color = Color.White)
+            Text("Waiting for the session admin...", color = colors.onMatch)
         }
     }
 

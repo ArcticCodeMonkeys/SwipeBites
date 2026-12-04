@@ -1,6 +1,7 @@
 package ui
 
 import androidx.compose.animation.core.Animatable
+import com.example.cs346_project.ui.theme.SwipeBitesColors
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -129,7 +130,7 @@ fun RestaurantCardView(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xFF5E4636))
+                    .background(SwipeBitesColors.extra.photoPlaceholder)
             )
             card.photoCandidates.getOrNull(photoIndex)?.let { url ->
                 AsyncImage(
@@ -149,7 +150,7 @@ fun RestaurantCardView(
                         Brush.verticalGradient(
                             0f to Color.Transparent,
                             0.4f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = 0.85f)
+                            1f to SwipeBitesColors.extra.photoScrim.copy(alpha = 0.85f)
                         )
                     )
             )
@@ -158,14 +159,14 @@ fun RestaurantCardView(
                 Text(
                     text = if (card.menuItems.isEmpty()) "Tap for menu"
                     else "Tap for menu · ${card.menuItems.size} dishes",
-                    color = Color.White,
+                    color = SwipeBitesColors.extra.onPhoto,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(16.dp)
                         .background(
-                            color = Color.Black.copy(alpha = 0.6f),
+                            color = SwipeBitesColors.extra.photoScrim.copy(alpha = 0.6f),
                             shape = RoundedCornerShape(8.dp)
                         )
                         .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -183,8 +184,8 @@ fun RestaurantCardView(
                     val warning = note.startsWith("Closed") || note.startsWith("Closes soon")
                     CardChip(
                         text = note,
-                        background = if (warning) Color(0xFFB45309).copy(alpha = 0.85f)
-                        else Color.Black.copy(alpha = 0.6f)
+                        background = if (warning) SwipeBitesColors.extra.photoWarning.copy(alpha = 0.85f)
+                        else SwipeBitesColors.extra.photoScrim.copy(alpha = 0.6f)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
@@ -210,7 +211,7 @@ fun RestaurantCardView(
                     text = card.name,
                     style = if (compact) MaterialTheme.typography.titleLarge
                     else MaterialTheme.typography.headlineMedium,
-                    color = Color.White,
+                    color = SwipeBitesColors.extra.onPhoto,
                     fontWeight = FontWeight.Bold,
                     maxLines = if (compact) 1 else 2,
                     overflow = TextOverflow.Ellipsis
@@ -223,7 +224,7 @@ fun RestaurantCardView(
                         text = details,
                         style = if (compact) MaterialTheme.typography.bodyMedium
                         else MaterialTheme.typography.bodyLarge,
-                        color = Color.LightGray,
+                        color = SwipeBitesColors.extra.onPhotoMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -237,11 +238,11 @@ fun RestaurantCardView(
 private fun CardChip(
     text: String,
     maxLines: Int = 1,
-    background: Color = Color.Black.copy(alpha = 0.6f)
+    background: Color = SwipeBitesColors.extra.photoScrim.copy(alpha = 0.6f)
 ) {
     Text(
         text = text,
-        color = Color.White,
+        color = SwipeBitesColors.extra.onPhoto,
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
         maxLines = maxLines,

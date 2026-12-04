@@ -42,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
@@ -64,6 +63,7 @@ import model.googleMapsDirectionsUrl
 import com.example.cs346_project.ui.ProfileScreen
 import com.example.cs346_project.ui.EditProfileScreen
 import com.example.cs346_project.ui.UserProfile
+import com.example.cs346_project.ui.theme.Ink
 import com.example.cs346_project.ui.theme.SwipeBitesTheme
 import com.example.cs346_project.ui.theme.ThemeMode
 import config.loadThemeModeName
@@ -112,7 +112,7 @@ private val JoinSessionIcon = ImageVector.Builder(
     viewportWidth = 24f,
     viewportHeight = 24f
 ).apply {
-    path(fill = SolidColor(Color.Black)) {
+    path(fill = SolidColor(Ink)) {
         moveTo(12f, 3f)
         lineTo(2f, 12f)
         lineTo(5f, 12f)
@@ -135,7 +135,7 @@ private val ProfileIcon = ImageVector.Builder(
     viewportWidth = 24f,
     viewportHeight = 24f
 ).apply {
-    path(fill = SolidColor(Color.Black)) {
+    path(fill = SolidColor(Ink)) {
         moveTo(12f, 12f)
         curveTo(14.21f, 12f, 16f, 10.21f, 16f, 8f)
         curveTo(16f, 5.79f, 14.21f, 4f, 12f, 4f)

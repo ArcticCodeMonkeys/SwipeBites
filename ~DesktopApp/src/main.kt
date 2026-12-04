@@ -1,11 +1,17 @@
+import com.example.cs346_project.app.rememberSwipeBitesWindowIcon
+import com.example.cs346_project.app.setDesktopAppName
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 
-fun main() = application {
-    Window(
-        onCloseRequest = ::exitApplication,
-        title = "SwipeBites"
-    ) {
-        App()
+fun main() {
+    setDesktopAppName()
+    application {
+        Window(
+            onCloseRequest = ::exitApplication,
+            icon = rememberSwipeBitesWindowIcon(),
+            title = "SwipeBites"
+        ) {
+            App()
+        }
     }
 }

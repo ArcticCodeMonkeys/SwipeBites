@@ -26,6 +26,23 @@ fun FilterPanelScreen(
     var halal by remember(initialFilters) { mutableStateOf(initialFilters.halal) }
     var glutenFree by remember(initialFilters) { mutableStateOf(initialFilters.glutenFree) }
 
+    // Orange and the background only: Material would draw selected chips and the
+    // slider's unfilled track in the theme's green
+    val scheme = MaterialTheme.colorScheme
+    val chipColors = FilterChipDefaults.filterChipColors(
+        containerColor = scheme.background,
+        selectedContainerColor = scheme.primary,
+        selectedLabelColor = scheme.onPrimary,
+        selectedLeadingIconColor = scheme.onPrimary
+    )
+    val sliderColors = SliderDefaults.colors(
+        thumbColor = scheme.primary,
+        activeTrackColor = scheme.primary,
+        activeTickColor = scheme.onPrimary,
+        inactiveTrackColor = scheme.surfaceVariant,
+        inactiveTickColor = scheme.primary
+    )
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
@@ -48,6 +65,7 @@ fun FilterPanelScreen(
             Slider(
                 value = distance,
                 onValueChange = { distance = it },
+                colors = sliderColors,
                 valueRange = 1f..50f
             )
 
@@ -57,6 +75,7 @@ fun FilterPanelScreen(
             Slider(
                 value = rating,
                 onValueChange = { rating = it },
+                colors = sliderColors,
                 valueRange = 1f..5f,
                 steps = 7 // Allows half-star increments
             )
@@ -71,13 +90,15 @@ fun FilterPanelScreen(
                 FilterChip(
                     selected = priceLevel == null,
                     onClick = { priceLevel = null },
+                    colors = chipColors,
                     label = { Text("Any") }
                 )
                 listOf("$", "$$", "$$$").forEach { level ->
                     FilterChip(
                         selected = priceLevel == level,
                         onClick = { priceLevel = level },
-                        label = { Text(level) }
+                        colors = chipColors,
+                    label = { Text(level) }
                     )
                 }
             }
@@ -92,21 +113,25 @@ fun FilterPanelScreen(
                 FilterChip(
                     selected = vegetarian,
                     onClick = { vegetarian = !vegetarian },
+                    colors = chipColors,
                     label = { Text("Vegetarian") }
                 )
                 FilterChip(
                     selected = vegan,
                     onClick = { vegan = !vegan },
+                    colors = chipColors,
                     label = { Text("Vegan") }
                 )
                 FilterChip(
                     selected = halal,
                     onClick = { halal = !halal },
+                    colors = chipColors,
                     label = { Text("Halal") }
                 )
                 FilterChip(
                     selected = glutenFree,
                     onClick = { glutenFree = !glutenFree },
+                    colors = chipColors,
                     label = { Text("Gluten Free") }
                 )
             }

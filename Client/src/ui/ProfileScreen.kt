@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.example.cs346_project.ui.theme.SwipeBitesColors
 import model.RestaurantCard
 
 data class UserProfile(
@@ -41,6 +42,11 @@ fun ProfileScreen(user: UserProfile,
                   onSettingsClick: () -> Unit) {
     // Allows the entire screen to scroll vertically
     val scrollState = rememberScrollState()
+    val extra = SwipeBitesColors.extra
+    val optionColors = ButtonDefaults.buttonColors(
+        containerColor = extra.accentDeep,
+        contentColor = extra.onAccentDeep
+    )
 
     Column(
         modifier = Modifier
@@ -80,23 +86,23 @@ fun ProfileScreen(user: UserProfile,
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedButton(onClick = onEditProfileClick) {
+            Button(onClick = onEditProfileClick, colors = optionColors) {
                 Text("Edit Profile")
             }
-            OutlinedButton(onClick = onFriendsClick) {
+            Button(onClick = onFriendsClick, colors = optionColors) {
                 Text("Friends")
             }
-            // Filled while something is waiting, so new requests and invites stand out
+            // Bright orange while something is waiting, so new requests and invites stand out
             if (inboxCount > 0) {
                 Button(onClick = onInboxClick) {
                     Text("Inbox ($inboxCount)")
                 }
             } else {
-                OutlinedButton(onClick = onInboxClick) {
+                Button(onClick = onInboxClick, colors = optionColors) {
                     Text("Inbox")
                 }
             }
-            OutlinedButton(onClick = onSettingsClick) {
+            Button(onClick = onSettingsClick, colors = optionColors) {
                 Text("Settings")
             }
         }
@@ -118,7 +124,7 @@ fun ProfileScreen(user: UserProfile,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 user.preferences.forEach { pref ->
-                    SuggestionChip(onClick = { }, label = { Text(pref) })
+                    FilterChip(selected = true, onClick = { }, label = { Text(pref) })
                 }
             }
         }

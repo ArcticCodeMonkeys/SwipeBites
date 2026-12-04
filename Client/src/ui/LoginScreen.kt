@@ -32,17 +32,12 @@ fun LoginScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = "SwipeBites",
-            fontSize = 36.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.primary
-        )
+        SwipeBitesLogo(modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth())
         Text(
             text = if (isSignUpMode) "Create your account" else "Sign in to start swiping",
             fontSize = 16.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp, bottom = 36.dp)
+            modifier = Modifier.padding(top = 16.dp, bottom = 36.dp)
         )
 
         OutlinedTextField(

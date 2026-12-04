@@ -1,6 +1,7 @@
 package com.example.cs346_project.ui
 
 import MIN_RESTAURANT_SEARCH_LENGTH
+import com.example.cs346_project.ui.theme.SwipeBitesColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -103,7 +103,7 @@ fun WouldEatModal(
                     Text(
                         "Your list (${state.saved.size})",
                         style = MaterialTheme.typography.titleSmall,
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
                     )
                 }
@@ -148,7 +148,7 @@ private fun RestaurantRow(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF5E4636))
+                    .background(SwipeBitesColors.extra.photoPlaceholder)
             ) {
                 if (card.photoUrl != null) {
                     AsyncImage(
@@ -167,7 +167,7 @@ private fun RestaurantRow(
                     card.displayTags.firstOrNull()
                 ).joinToString(" • ")
                 if (details.isNotEmpty()) {
-                    Text(details, style = MaterialTheme.typography.bodySmall, color = Color.Gray, maxLines = 1)
+                    Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
             }
         }
