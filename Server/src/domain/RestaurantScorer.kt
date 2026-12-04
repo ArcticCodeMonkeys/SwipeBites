@@ -43,7 +43,7 @@ class RestaurantScorer(
         const val WEIGHT_DIETARY = 0.10
         const val WEIGHT_CF = 0.20
         const val DIETARY_VIOLATION_PENALTY = 1.0
-        const val WOULD_EAT_BONUS = 0.2
+        const val WOULD_EAT_BONUS = 0.08
 
         private const val RATING_FLOOR = 2.5
         private const val RATING_CEILING = 5.0

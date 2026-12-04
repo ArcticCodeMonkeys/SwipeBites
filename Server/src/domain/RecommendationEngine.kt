@@ -19,7 +19,7 @@ class RecommendationEngine(
 ) {
     companion object {
         /** Logged with every swipe. Bump it when ranking changes, so swipes can be compared by version. */
-        const val VERSION = 3
+        const val VERSION = 4
     }
 
     /** Full pipeline, returning scores and reasons alongside each restaurant, best first. */
