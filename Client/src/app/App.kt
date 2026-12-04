@@ -1199,6 +1199,7 @@ private fun startMessageReceiver(
                                 restaurantId = restaurant.id,
                                 name = restaurant.name,
                                 photoUrl = restaurant.photoUrl,
+                                photoUrls = restaurant.photoUrls,
                                 priceTier = restaurant.priceLevel,
                                 rating = restaurant.rating,
                                 distanceString = "${restaurant.distanceKm} km away",

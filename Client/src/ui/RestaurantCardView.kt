@@ -13,7 +13,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -48,6 +51,8 @@ fun RestaurantCardView(
 ) {
     val coroutineScope = rememberCoroutineScope()
     val swipeOffset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    // Which of the card's photos is showing; moves on when one fails to load
+    var photoIndex by remember(card.restaurantId) { mutableIntStateOf(0) }
 
     val currentOnSwipeRight = rememberUpdatedState(onSwipeRight)
     val currentOnSwipeLeft = rememberUpdatedState(onSwipeLeft)
@@ -120,19 +125,19 @@ fun RestaurantCardView(
             val compact = maxHeight < 300.dp || maxWidth < 260.dp
             val roomy = maxHeight >= 420.dp && maxWidth >= 320.dp
 
-            // Background: photo or fallback color
-            if (card.photoUrl != null) {
+            // Background: fallback color, covered by the first photo that loads
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF5E4636))
+            )
+            card.photoCandidates.getOrNull(photoIndex)?.let { url ->
                 AsyncImage(
-                    model = card.photoUrl,
+                    model = url,
                     contentDescription = card.name,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color(0xFF5E4636))
+                    modifier = Modifier.fillMaxSize(),
+                    onError = { photoIndex++ }
                 )
             }
 
