@@ -169,7 +169,7 @@ fun ProfileScreen(user: UserProfile,
                 Text(
                     text = "Nothing saved yet. Tap Edit to add restaurants you'd like to try.",
                     fontSize = 14.sp,
-                    color = Color.Gray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             FlowRow(

@@ -20,3 +20,6 @@ GEMINI.md
 /Server/test/sim/
 .DS_Store
 ~$*
+
+# JVM crash logs
+hs_err_pid*.log

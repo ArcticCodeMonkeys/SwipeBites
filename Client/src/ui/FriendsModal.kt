@@ -381,5 +381,5 @@ private fun Avatar(profile: FriendProfile, size: Dp) {
 
 @Composable
 internal fun HintText(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
