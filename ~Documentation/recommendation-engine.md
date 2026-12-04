@@ -85,7 +85,9 @@ Each member gets a score in [0, 1] for each candidate. It is a weighted average 
 
 **Group score** = `mean(member scores) − 0.5 × stddev(member scores)`. A place everyone likes beats one that only some members love.
 
-**Would Eat bonus:** a restaurant on members' Would Eat lists that they haven't swiped yet adds `0.2 × sqrt(share of members)` to the group score (before clamping to [0, 1]). It goes on the group score, not each member's, because the disagreement penalty would otherwise cancel most of one member's wish: one wisher in a group of 4 adds 0.10, everyone adds 0.20. These cards get the reason "On your Would Eat list" (or "On someone's…", "On 2 of your…", "On everyone's…"), and the bonus is logged as `wouldEat` in the breakdown. Engine version 3.
+**Would Eat bonus:** a restaurant on members' Would Eat lists that they haven't swiped yet adds `0.08 × sqrt(share of members)` to the group score (before clamping to [0, 1]). It goes on the group score, not each member's, because the disagreement penalty would otherwise cancel most of one member's wish: one wisher in a group of 4 adds 0.04, everyone adds 0.08. These cards get the reason "On your Would Eat list" (or "On someone's…", "On 2 of your…", "On everyone's…"), and the bonus is logged as `wouldEat` in the breakdown.
+
+The size comes from the simulation's score gaps: the top 10 of a deck span a median of 0.074, and ranks 10 to 30 another 0.049. So a place on everyone's list gains about as much as the whole top 10 spans, while one member's wish moves a place up the deck but rarely past the group's shared favourites. At the first value, 0.2, one member of a pair could lift a random place from outside the top 10 into it 38% of the time; at 0.08 it's 6% (10% for a place in a cuisine they like). Engine version 4 (version 3 used 0.2).
 
 Each `ScoredRestaurant` keeps a `breakdown` (the group-average feature values) and a `reason`, e.g. "Because 2 of 3 of you like Cafe", "Fits your dietary needs", "Highly rated" or "Close by". The reason is sent to clients in `DeckRestaurant.reason` and shown on the card. When a session starts, the server logs the top 10 with their breakdowns.
 
