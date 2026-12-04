@@ -62,6 +62,7 @@ Uses **Amper** (JetBrains build system) — NOT Gradle. Config files are `module
 - Database writes from a socket run on the application scope (`inBackground`), so a swipe never waits on Supabase and a write outlives a disconnect.
 - `RecommendationEngine` is pure: everything it needs arrives in a `DeckRequest`, so it's tested without a server.
 - Tests use fakes (`FakeRestaurantRepository`, `FakeAccountVerifier`, `RecordingSwipeRepository`) passed into `Application.module(...)`.
+- Client view models that call Supabase take a backend interface (`FriendsBackend`, `WouldEatBackend`) that defaults to the real calls; `Client/test/` passes fakes. Run them with `./kotlin test -p jvm -m Client`.
 
 ## Running the App
 ```bash

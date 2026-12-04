@@ -38,7 +38,29 @@ data class FriendsUiState(
     val inboxCount: Int get() = snapshot.incoming.size + snapshot.invites.size
 }
 
-class FriendsViewModel {
+/** The Supabase calls [FriendsViewModel] makes, so tests can pass a fake. */
+interface FriendsBackend {
+    suspend fun loadSnapshot(myId: String): FriendsSnapshot
+    suspend fun search(myId: String, query: String): List<FriendProfile>
+    suspend fun sendRequest(myId: String, targetId: String): FriendRequestOutcome
+    suspend fun accept(myId: String, requesterId: String)
+    suspend fun remove(myId: String, otherId: String)
+    suspend fun invite(myId: String, sessionId: String, friendIds: List<String>)
+    suspend fun deleteInvite(inviteId: Long)
+}
+
+object SupabaseFriendsBackend : FriendsBackend {
+    override suspend fun loadSnapshot(myId: String) = loadFriendsSnapshot(myId)
+    override suspend fun search(myId: String, query: String) = searchProfiles(myId, query)
+    override suspend fun sendRequest(myId: String, targetId: String) = sendFriendRequest(myId, targetId)
+    override suspend fun accept(myId: String, requesterId: String) = acceptFriendRequest(myId, requesterId)
+    override suspend fun remove(myId: String, otherId: String) = removeFriendship(myId, otherId)
+    override suspend fun invite(myId: String, sessionId: String, friendIds: List<String>) =
+        inviteToSession(myId, sessionId, friendIds)
+    override suspend fun deleteInvite(inviteId: Long) = deleteSessionInvite(inviteId)
+}
+
+class FriendsViewModel(private val backend: FriendsBackend = SupabaseFriendsBackend) {
 
     private val _uiState = MutableStateFlow(FriendsUiState())
     val uiState = _uiState.asStateFlow()
@@ -69,7 +91,7 @@ class FriendsViewModel {
     suspend fun refresh() {
         val id = myId ?: return
         runReporting("Unable to load friends") {
-            setSnapshot(loadFriendsSnapshot(id))
+            setSnapshot(backend.loadSnapshot(id))
         }
     }
 
@@ -83,7 +105,7 @@ class FriendsViewModel {
             return
         }
         runReporting("Unable to search") {
-            searchMatches = searchProfiles(id, trimmed)
+            searchMatches = backend.search(id, trimmed)
             _uiState.update {
                 it.copy(searchResults = resultsFor(it.snapshot), searchedQuery = trimmed)
             }
@@ -91,8 +113,8 @@ class FriendsViewModel {
     }
 
     suspend fun sendRequest(target: FriendProfile) = whileBusy(target.id) { id ->
-        val outcome = sendFriendRequest(id, target.id)
-        setSnapshot(loadFriendsSnapshot(id))
+        val outcome = backend.sendRequest(id, target.id)
+        setSnapshot(backend.loadSnapshot(id))
         _uiState.update {
             it.copy(
                 status = when (outcome) {
@@ -106,28 +128,28 @@ class FriendsViewModel {
     }
 
     suspend fun accept(requester: FriendProfile) = whileBusy(requester.id) { id ->
-        acceptFriendRequest(id, requester.id)
-        setSnapshot(loadFriendsSnapshot(id))
+        backend.accept(id, requester.id)
+        setSnapshot(backend.loadSnapshot(id))
     }
 
     /** Declines their request, cancels yours, or unfriends them, whichever applies. */
     suspend fun remove(other: FriendProfile) = whileBusy(other.id) { id ->
-        removeFriendship(id, other.id)
-        setSnapshot(loadFriendsSnapshot(id))
+        backend.remove(id, other.id)
+        setSnapshot(backend.loadSnapshot(id))
     }
 
     /** Returns whether the invites were sent. */
     suspend fun invite(sessionId: String, friends: List<FriendProfile>): Boolean {
         val id = myId ?: return false
         return runReporting("Unable to send invites") {
-            inviteToSession(id, sessionId, friends.map { it.id })
+            backend.invite(id, sessionId, friends.map { it.id })
             true
         } ?: false
     }
 
     suspend fun dismissInvite(invite: SessionInvite) {
         runReporting("Unable to dismiss the invite") {
-            deleteSessionInvite(invite.id)
+            backend.deleteInvite(invite.id)
             _uiState.update {
                 it.copy(snapshot = it.snapshot.copy(invites = it.snapshot.invites - invite))
             }

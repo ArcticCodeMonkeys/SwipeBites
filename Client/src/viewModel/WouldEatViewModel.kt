@@ -1,5 +1,6 @@
 package viewModel
 
+import LocationRow
 import MIN_RESTAURANT_SEARCH_LENGTH
 import addToWouldEat
 import kotlinx.coroutines.CancellationException
@@ -25,8 +26,23 @@ data class WouldEatUiState(
     val savedIds: Set<String> get() = saved.mapTo(mutableSetOf()) { it.restaurantId }
 }
 
+/** The Supabase calls [WouldEatViewModel] makes, so tests can pass a fake. */
+interface WouldEatBackend {
+    suspend fun load(myId: String): List<LocationRow>
+    suspend fun search(query: String): List<LocationRow>
+    suspend fun add(myId: String, locationIds: Collection<String>)
+    suspend fun remove(myId: String, locationIds: Collection<String>)
+}
+
+object SupabaseWouldEatBackend : WouldEatBackend {
+    override suspend fun load(myId: String) = loadWouldEat(myId)
+    override suspend fun search(query: String) = searchRestaurants(query)
+    override suspend fun add(myId: String, locationIds: Collection<String>) = addToWouldEat(myId, locationIds)
+    override suspend fun remove(myId: String, locationIds: Collection<String>) = removeFromWouldEat(myId, locationIds)
+}
+
 /** The signed-in user's Would Eat list, and searching restaurants to add to it. */
-class WouldEatViewModel {
+class WouldEatViewModel(private val backend: WouldEatBackend = SupabaseWouldEatBackend) {
 
     private val _uiState = MutableStateFlow(WouldEatUiState())
     val uiState = _uiState.asStateFlow()
@@ -51,7 +67,7 @@ class WouldEatViewModel {
     suspend fun refresh() {
         val id = myId ?: return
         runReporting("Unable to load your Would Eat list") {
-            val saved = loadWouldEat(id).map { it.toRestaurantCard() }
+            val saved = backend.load(id).map { it.toRestaurantCard() }
             _uiState.update { it.copy(saved = saved) }
         }
     }
@@ -64,20 +80,20 @@ class WouldEatViewModel {
             return
         }
         runReporting("Unable to search restaurants") {
-            val results = searchRestaurants(trimmed).map { it.toRestaurantCard() }
+            val results = backend.search(trimmed).map { it.toRestaurantCard() }
             _uiState.update { it.copy(searchResults = results, searchedQuery = trimmed) }
         }
     }
 
     suspend fun add(card: RestaurantCard) = whileBusy(card.restaurantId) { id ->
-        addToWouldEat(id, listOf(card.restaurantId))
+        backend.add(id, listOf(card.restaurantId))
         _uiState.update { state ->
             if (card.restaurantId in state.savedIds) state else state.copy(saved = listOf(card) + state.saved)
         }
     }
 
     suspend fun remove(card: RestaurantCard) = whileBusy(card.restaurantId) { id ->
-        removeFromWouldEat(id, listOf(card.restaurantId))
+        backend.remove(id, listOf(card.restaurantId))
         _uiState.update { state ->
             state.copy(saved = state.saved.filterNot { it.restaurantId == card.restaurantId })
         }
@@ -92,7 +108,7 @@ class WouldEatViewModel {
         val id = myId ?: return
         if (card.restaurantId in _uiState.value.savedIds) return
         try {
-            addToWouldEat(id, listOf(card.restaurantId))
+            backend.add(id, listOf(card.restaurantId))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
