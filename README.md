@@ -69,6 +69,7 @@ The server runs on Render from the `Dockerfile`. Build the jar first, on a machi
 
 - [Version 0.2 Release](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Version-0.2-Release)
 - [Version 1.0.3 Release](~Documentation/releases/Version%201.0.3%20Release.md)
+- [Version 1.0.4 Release](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Version-1.0.4-Release)
 
 ## Roadmap
 ### Sprint 1
