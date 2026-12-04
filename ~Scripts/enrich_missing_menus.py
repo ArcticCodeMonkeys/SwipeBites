@@ -103,11 +103,17 @@ ORDERING_DOMAINS = (
 )
 
 BAD_IMAGE_PATTERNS = (
+    "static.parastorage.com/services/restaurant-menus-showcase",
+    "static.parastorage.com/services/wix-",
+    "menu-images-static.skipthedishes.com",
+    "mega_menu", "mega-menu", "megamenu",
+    "hero_", "hero-", "home-page", "home_page", "/banners/", "/banner/", "homepage",
     "logo", "icon", "favicon", "avatar", "sprite", "pixel", "spacer", "1x1",
     "blank", "transparent", "placeholder", "spinner", "loading", "wp-emoji",
     "facebook", "instagram", "twitter", "tiktok", "yelp", "tripadvisor",
     "google-play", "app-store", "badge", "award", "banner-bg", "arrow",
     "close", "search", "cart", "star", "rating", ".svg", ".ico", ".gif",
+    "rewards", "promo", "gift-card", "giftcard", "flyer", "top-restaurants",
 )
 
 PDF_SKIP_WORDS = set(SKIP_PHRASES) | {
