@@ -295,7 +295,7 @@ fun SessionUsersModal(
 }
 
 @Composable
-private fun ModalSurface(content: @Composable () -> Unit) {
+internal fun ModalSurface(content: @Composable () -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -380,6 +380,6 @@ private fun Avatar(profile: FriendProfile, size: Dp) {
 }
 
 @Composable
-private fun HintText(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun HintText(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
 }

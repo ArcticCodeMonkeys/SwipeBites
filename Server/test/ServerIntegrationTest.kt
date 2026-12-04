@@ -55,6 +55,8 @@ class RecordingSwipeRepository : SwipeRepository {
         synchronized(this) { tastes[taste.account_id] = taste }
         tasteSaved.send(taste)
     }
+
+    override suspend fun loadWouldEat(accountId: String) = emptyList<String>()
 }
 
 /**

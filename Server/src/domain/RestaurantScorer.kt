@@ -23,6 +23,10 @@ import kotlin.math.sqrt
  * Group score = mean(member scores) − [disagreementPenalty] × stddev(member scores), so a place
  * everyone likes beats one that half the group loves and the other half doesn't.
  *
+ * A restaurant on members' Would Eat lists that they haven't swiped on yet then gains
+ * [WOULD_EAT_BONUS] × sqrt(share of members). It's added to the group score rather than to each
+ * member's, where the disagreement penalty would cancel most of one member's wish.
+ *
  * Restaurants that miss the group's dietary restrictions (only present when candidate generation
  * had to relax them) lose [DIETARY_VIOLATION_PENALTY], so they sit below every compliant one, and
  * their reason becomes a warning naming the missing flags.
@@ -39,6 +43,7 @@ class RestaurantScorer(
         const val WEIGHT_DIETARY = 0.10
         const val WEIGHT_CF = 0.20
         const val DIETARY_VIOLATION_PENALTY = 1.0
+        const val WOULD_EAT_BONUS = 0.2
 
         private const val RATING_FLOOR = 2.5
         private const val RATING_CEILING = 5.0
@@ -89,9 +94,11 @@ class RestaurantScorer(
             }
             val mean = memberScores.average()
             val spread = stdDev(memberScores, mean)
+            val wishers = scoringMembers.count { restaurant.id in it.swipeHistory.wouldEat }
+            val wouldEat = WOULD_EAT_BONUS * sqrt(wishers.toDouble() / scoringMembers.size)
             val violation = if (missingDietary.isEmpty()) 0.0 else DIETARY_VIOLATION_PENALTY
             // Applied after clamping so non-compliant places land in [-1, 0) but keep their relative order
-            val groupScore = (mean - disagreementPenalty * spread).coerceIn(0.0, 1.0) - violation
+            val groupScore = (mean - disagreementPenalty * spread + wouldEat).coerceIn(0.0, 1.0) - violation
 
             val tasteValues = tastes.filterNotNull()
             val dietaryValues = dietaryFits.filterNotNull()
@@ -108,16 +115,26 @@ class RestaurantScorer(
                     if (tasteValues.isNotEmpty()) put("taste", tasteValues.average())
                     if (dietaryValues.isNotEmpty()) put("dietary", dietaryValues.average())
                     if (cfValues.isNotEmpty()) put("cf", cfValues.average())
+                    if (wishers > 0) put("wouldEat", wouldEat)
                     put("disagreement", spread)
                     if (missingDietary.isNotEmpty()) put("dietaryViolation", violation)
                 },
                 reason = if (missingDietary.isNotEmpty()) {
                     "⚠ Not marked ${missingDietary.sorted().joinToString(" or ")}"
+                } else if (wishers > 0) {
+                    wouldEatReason(wishers, scoringMembers.size)
                 } else {
                     reasonFor(categories, scoringMembers, dietaryValues, quality, distanceKm)
                 }
             )
         }
+    }
+
+    private fun wouldEatReason(wishers: Int, members: Int): String = when {
+        members == 1 -> "On your Would Eat list"
+        wishers == members -> "On everyone's Would Eat list"
+        wishers == 1 -> "On someone's Would Eat list"
+        else -> "On $wishers of your Would Eat lists"
     }
 
     private fun reasonFor(

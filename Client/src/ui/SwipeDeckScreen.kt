@@ -25,7 +25,7 @@ import viewModel.SwipeViewModel
 fun SwipeDeckScreen(
     viewModel: SwipeViewModel,
     sessionUsers: List<String> = emptyList(),
-    onSwipe: (restaurantId: String, restaurantName: String, isLiked: Boolean) -> Unit,
+    onSwipe: (card: RestaurantCard, isLiked: Boolean) -> Unit,
     onLeaveSession: () -> Unit = {},
     onUsersClick: () -> Unit = {}
 ) {
@@ -61,11 +61,11 @@ fun SwipeDeckScreen(
                                 .fillMaxHeight(0.75f)
                                 .padding(16.dp),
                             onSwipeRight = {
-                                onSwipe(card.restaurantId, card.name, true)
+                                onSwipe(card, true)
                                 viewModel.onSwipe(card.restaurantId, true)
                             },
                             onSwipeLeft = {
-                                onSwipe(card.restaurantId, card.name, false)
+                                onSwipe(card, false)
                                 viewModel.onSwipe(card.restaurantId, false)
                             },
                             onClick = if (isTopCard && card.hasMenu) {

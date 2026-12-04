@@ -1,6 +1,8 @@
 package model
 
+import LocationRow
 import MenuItem
+import parseMenuItem
 
 data class RestaurantCard(
     val restaurantId: String,
@@ -38,3 +40,20 @@ fun googleMapsDirectionsUrl(card: RestaurantCard): String? {
     val lng = card.longitude ?: return null
     return "https://www.google.com/maps/dir/?api=1&destination=$lat,$lng"
 }
+
+/** A card for a restaurant read straight from `locations`, outside a session (so no distance or reason). */
+fun LocationRow.toRestaurantCard(): RestaurantCard = RestaurantCard(
+    restaurantId = id,
+    name = name,
+    photoUrl = photo_url,
+    priceTier = price_level.orEmpty(),
+    rating = rating?.takeIf { it.isFinite() } ?: 0f,
+    distanceString = "",
+    displayTags = cuisine_tags.orEmpty(),
+    // Same merge as the server's deck, which counts cuisine tags like "vegan" as dietary flags
+    dietaryFlags = (dietary_flags.orEmpty() + cuisine_tags.orEmpty()).distinct(),
+    menuUrl = menu_url,
+    latitude = latitude,
+    longitude = longitude,
+    menuItems = menu_items.orEmpty().map(::parseMenuItem)
+)

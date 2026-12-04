@@ -71,6 +71,7 @@ import config.saveThemeModeName
 import avatar.pickAvatarImage
 import avatar.AvatarImage
 import ui.MatchFoundScreen
+import ui.RestaurantCardOverlay
 import ui.LobbyScreen
 import ui.SwipeDeckScreen
 import com.example.cs346_project.ui.FriendInboxModal
@@ -81,8 +82,10 @@ import com.example.cs346_project.ui.JoinScreen
 import com.example.cs346_project.ui.LoginScreen
 import com.example.cs346_project.ui.LogoutScreen
 import com.example.cs346_project.ui.SettingsScreen
+import com.example.cs346_project.ui.WouldEatModal
 import viewModel.FriendsViewModel
 import viewModel.SwipeViewModel
+import viewModel.WouldEatViewModel
 import model.FilterCriteria
 
 private enum class ScreenState {
@@ -174,6 +177,10 @@ fun App() {
     var isShowingInbox by remember { mutableStateOf(false) }
     var isShowingInviteFriends by remember { mutableStateOf(false) }
     var friendQuery by remember { mutableStateOf("") }
+    var isEditingWouldEat by remember { mutableStateOf(false) }
+    var wouldEatQuery by remember { mutableStateOf("") }
+    // A restaurant card shown over the screen, e.g. from the Would Eat list
+    var previewCard by remember { mutableStateOf<RestaurantCard?>(null) }
     var isSendingInvites by remember { mutableStateOf(false) }
     var joiningInviteId by remember { mutableStateOf<Long?>(null) }
     var pendingAvatar by remember { mutableStateOf<AvatarImage?>(null) }
@@ -183,7 +190,6 @@ fun App() {
     var isConnecting by remember { mutableStateOf(false) }
     var isStarting by remember { mutableStateOf(false) }
     var sessionTerminated by remember { mutableStateOf(false) }
-    var sessionSwipes by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var sessionFilters by remember { mutableStateOf(FilterCriteria()) }
     val startJob = remember { mutableStateOf<Job?>(null) }
 
@@ -196,6 +202,8 @@ fun App() {
     val swipeViewModel = remember { SwipeViewModel() }
     val friendsViewModel = remember { FriendsViewModel() }
     val friendsState by friendsViewModel.uiState.collectAsState()
+    val wouldEatViewModel = remember { WouldEatViewModel() }
+    val wouldEatState by wouldEatViewModel.uiState.collectAsState()
     val currentProfile = profile
 
     // Keyed on the account, so editing the profile doesn't restart it but signing out stops it
@@ -210,6 +218,16 @@ fun App() {
             friendsViewModel.refresh()
             delay(FRIENDS_REFRESH_MS)
         }
+    }
+
+    LaunchedEffect(currentProfile?.id) {
+        val accountId = currentProfile?.id
+        if (accountId == null) {
+            wouldEatViewModel.signOut()
+            return@LaunchedEffect
+        }
+        wouldEatViewModel.signIn(accountId)
+        wouldEatViewModel.refresh()
     }
 
     /** The server rejected this device's sign-in even after a refresh, so send the user back to sign in. */
@@ -233,7 +251,6 @@ fun App() {
         isConnecting = false
         isStarting = false
         sessionTerminated = false
-        sessionSwipes = emptyMap()
         startJob.value?.cancel()
         startJob.value = null
         status = ""
@@ -272,24 +289,7 @@ fun App() {
                 status = ""
                 screenState = ScreenState.JoinSession
                 scope.launch {
-                    try {
-                        profile?.let { currentProfile ->
-                            if (sessionSwipes.isNotEmpty()) {
-                                val updatedSwipes = updateProfileSwipes(
-                                    currentProfile.id,
-                                    sessionSwipes
-                                )
-                                profile = currentProfile.copy(swipes = updatedSwipes)
-                                userProfile = profile?.toUserProfile()
-                            }
-                        }
-                    } catch (e: Exception) {
-                        println("Unable to persist session swipes: ${e.message}")
-                        status = "Session ended, but swipes could not be saved."
-                    } finally {
-                        sessionSwipes = emptyMap()
-                        client.disconnect()
-                    }
+                    client.disconnect()
                 }
             },
             onAccountSessionReplaced = {
@@ -492,7 +492,15 @@ fun App() {
                         userProfile?.let { editableProfile ->
                             ProfileScreen(
                                 user = editableProfile,
+                                wouldEat = wouldEatState.saved,
                                 inboxCount = friendsState.inboxCount,
+                                onEditWouldEatClick = {
+                                    wouldEatQuery = ""
+                                    wouldEatViewModel.clearStatus()
+                                    isEditingWouldEat = true
+                                    scope.launch { wouldEatViewModel.refresh() }
+                                },
+                                onWouldEatRestaurantClick = { previewCard = it },
                                 onEditProfileClick = {
                                     status = ""
                                     pendingAvatar = null
@@ -613,12 +621,12 @@ fun App() {
                     ScreenState.SwipeDeck -> SwipeDeckScreen(
                         viewModel = swipeViewModel,
                         sessionUsers = lobbyUsers,
-                        onSwipe = { restaurantId, restaurantName, isLiked ->
+                        onSwipe = { card, isLiked ->
                             scope.launch {
                                 try {
                                     client.sendMessage(
                                         Message.Swipe(
-                                            restaurantId = restaurantId,
+                                            restaurantId = card.restaurantId,
                                             liked = isLiked
                                         )
                                     )
@@ -629,7 +637,7 @@ fun App() {
                                     screenState = ScreenState.JoinSession
                                     return@launch
                                 }
-                                sessionSwipes = sessionSwipes + (restaurantName to isLiked)
+                                if (isLiked) wouldEatViewModel.addFromSwipe(card)
                             }
                         },
                         onLeaveSession = {
@@ -694,6 +702,40 @@ fun App() {
                             onClose = { isShowingFriends = false }
                         )
                     }
+                }
+                if (isEditingWouldEat) {
+                    Dialog(
+                        onDismissRequest = { isEditingWouldEat = false },
+                        properties = DialogProperties(
+                            dismissOnBackPress = true,
+                            dismissOnClickOutside = true
+                        )
+                    ) {
+                        WouldEatModal(
+                            state = wouldEatState,
+                            query = wouldEatQuery,
+                            onQueryChange = { wouldEatQuery = it },
+                            onSearch = { query -> wouldEatViewModel.search(query) },
+                            onAdd = { scope.launch { wouldEatViewModel.add(it) } },
+                            onRemove = { scope.launch { wouldEatViewModel.remove(it) } },
+                            onOpen = { previewCard = it },
+                            onClose = { isEditingWouldEat = false }
+                        )
+                    }
+                }
+                // After the editor, so a card opened from it shows on top
+                previewCard?.let { card ->
+                    RestaurantCardOverlay(
+                        card,
+                        onDismiss = { previewCard = null },
+                        // Only for restaurants on the list (search results in the editor may not be)
+                        onRemove = if (card.restaurantId in wouldEatState.savedIds) {
+                            {
+                                previewCard = null
+                                scope.launch { wouldEatViewModel.remove(card) }
+                            }
+                        } else null
+                    )
                 }
                 if (isShowingInbox) {
                     Dialog(
@@ -990,8 +1032,7 @@ private fun Profile.toUserProfile(): UserProfile {
         location = location ?: "Location not set",
         preferences = preferences.orEmpty(),
         avatarUrl = avatar_url,
-        dietaryRestrictions = dietary_restrictions.orEmpty(),
-        savedRestaurants = swipes.orEmpty()
+        dietaryRestrictions = dietary_restrictions.orEmpty()
     )
 }
 

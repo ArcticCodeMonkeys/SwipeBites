@@ -19,6 +19,9 @@ interface SwipeRepository {
     suspend fun loadAllSwipes(): List<AccountSwipe>
     suspend fun loadTaste(accountId: String): UserTaste?
     suspend fun saveTaste(taste: UserTaste)
+
+    /** Restaurants on the account's Would Eat list. Schema: ~Scripts/migrations/005_would_eat.sql. */
+    suspend fun loadWouldEat(accountId: String): List<String>
 }
 
 @Serializable
@@ -54,6 +57,9 @@ data class StoredSwipe(
 
 @Serializable
 private data class MatchedLocation(val matched_location_id: String)
+
+@Serializable
+private data class WouldEatLocation(val location_id: String)
 
 @Serializable
 data class AccountSwipe(
@@ -121,6 +127,11 @@ class SupabaseSwipeRepository(private val supabase: SupabaseClient) : SwipeRepos
     override suspend fun saveTaste(taste: UserTaste) {
         supabase.from("user_taste").upsert(taste)
     }
+
+    override suspend fun loadWouldEat(accountId: String): List<String> =
+        supabase.from("would_eat").select(Columns.list("location_id")) {
+            filter { eq("account_id", accountId) }
+        }.decodeList<WouldEatLocation>().map { it.location_id }
 }
 
 /** Used in tests, and when the server has no service-role key. */
@@ -132,4 +143,5 @@ object NoOpSwipeRepository : SwipeRepository {
     override suspend fun loadRecentMatches(accountId: String, sinceIso: String) = emptyList<String>()
     override suspend fun loadTaste(accountId: String): UserTaste? = null
     override suspend fun saveTaste(taste: UserTaste) {}
+    override suspend fun loadWouldEat(accountId: String) = emptyList<String>()
 }
