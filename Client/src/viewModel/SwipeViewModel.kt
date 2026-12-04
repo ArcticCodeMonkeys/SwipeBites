@@ -29,6 +29,7 @@ class SwipeViewModel {
                 restaurantId = r.id,
                 name = r.name,
                 photoUrl = r.photoUrl,
+                photoUrls = r.photoUrls,
                 priceTier = r.priceLevel,
                 rating = r.rating,
                 distanceString = "${r.distanceKm} km away",
@@ -36,7 +37,8 @@ class SwipeViewModel {
                 dietaryFlags = (r.dietaryFlags + r.cuisineTags).distinct(),
                 menuUrl = r.menuUrl,
                 menuItems = r.menuItems.map(::parseMenuItem),
-                reason = r.reason
+                reason = r.reason,
+                hoursNote = r.hoursNote
             )
         }
 

@@ -3,6 +3,7 @@ import io.ktor.websocket.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.LocalDateTime
 
 /** Send a typed Message as JSON over the WebSocket. */
 suspend fun DefaultWebSocketServerSession.sendMessage(message: Message) {
@@ -225,6 +226,7 @@ class SessionSocket(
                 maxDistanceKm = filters.maxDistanceKm.toDouble(),
                 minimumRating = filters.minimumRating,
                 members = currentMembers(),
+                at = LocalDateTime.now(SERVICE_AREA_ZONE),
                 similarity = similarity()
             )
             recommendationEngine.recommend(restaurants, request)
@@ -506,6 +508,7 @@ class SessionSocket(
         val reasons = synchronized(session) {
             session.scoredDeck.associate { it.restaurant.id to it.reason }
         }
+        val now = LocalDateTime.now(SERVICE_AREA_ZONE)
         val restaurants = deck.map { r ->
             val distKm = haversineKm(userLat, userLng, r.latitude, r.longitude)
             DeckRestaurant(
@@ -523,7 +526,8 @@ class SessionSocket(
                 latitude = r.latitude,
                 longitude = r.longitude,
                 address = r.address,
-                reason = reasons[r.id]
+                reason = reasons[r.id],
+                hoursNote = r.hours?.noteAt(now, CandidateGenerator.CLOSING_SOON_MINUTES)
             )
         }
         return Message.DeckDelivery(restaurants = restaurants)

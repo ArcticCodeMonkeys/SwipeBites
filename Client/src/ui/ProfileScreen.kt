@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -55,7 +54,7 @@ fun ProfileScreen(user: UserProfile,
             modifier = Modifier
                 .size(120.dp)
                 .clip(CircleShape)
-                .background(Color.LightGray),
+                .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
             if (user.avatarUrl != null) {
@@ -66,7 +65,7 @@ fun ProfileScreen(user: UserProfile,
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                Text(user.initials, fontSize = 40.sp, color = Color.DarkGray, fontWeight = FontWeight.Bold)
+                Text(user.initials, fontSize = 40.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -74,7 +73,7 @@ fun ProfileScreen(user: UserProfile,
 
         // User Info Header
         Text(text = user.name, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text(text = user.location, fontSize = 16.sp, color = Color.Gray)
+        Text(text = user.location, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Spacer(modifier = Modifier.height(12.dp))
         FlowRow(

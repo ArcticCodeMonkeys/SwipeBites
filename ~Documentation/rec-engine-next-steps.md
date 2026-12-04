@@ -70,7 +70,8 @@ Described in `recommendation-engine.md` under "Collaborative filtering".
 - [x] **Out-of-date comment** on `DeckRequest.maxPriceLevel`.
 - [x] `RecommendationEngine.VERSION` bumped to 2 (taste, CF, history rules, exploration), so swipes logged before and after can be told apart.
 - [ ] **Stretch:** fit `RestaurantScorer` weights with a logistic regression from the logged breakdowns to `liked`.
-- [ ] **Later:** Bayesian ratings (needs `userRatingCount` in `collect_data.py`); open-now filtering (parse `hours_of_operation`).
+- [x] **Open-now filtering** (2026-11-20): `OpeningHours` parses Google's strings; a soft filter leaves out closed places (cost 10) and places closing within 30 minutes (cost 4); cards show an hours note.
+- [ ] **Later:** Bayesian ratings (needs `userRatingCount` in `collect_data.py`).
 - [x] **Housekeeping:** CLAUDE.md rewritten for the current modules and commands; `.DS_Store` and Office lock files (`~$*`) gitignored.
 - [ ] **Stretch, needs data:** fitting the weights needs hundreds of logged swipes (there are ~64).
 

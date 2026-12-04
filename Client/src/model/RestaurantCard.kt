@@ -19,9 +19,16 @@ data class RestaurantCard(
     /** Popular dishes, most popular first. Empty for restaurants without a scraped menu. */
     val menuItems: List<MenuItem> = emptyList(),
     /** Why the recommendation engine picked this restaurant, if it gave a reason. */
-    val reason: String? = null
+    val reason: String? = null,
+    /** Opening hours right now, e.g. "Open until 10 PM". */
+    val hoursNote: String? = null,
+    /** More photos of the restaurant, tried in order when [photoUrl] doesn't load. */
+    val photoUrls: List<String> = emptyList()
 ) {
     val hasMenu: Boolean get() = menuItems.isNotEmpty() || !menuUrl.isNullOrBlank()
+
+    /** Every photo to try, main photo first. */
+    val photoCandidates: List<String> get() = (listOfNotNull(photoUrl) + photoUrls).distinct()
 }
 
 /**

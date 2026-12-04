@@ -9,7 +9,7 @@ class RecommendationEngineTest {
 
     private fun restaurant(
         id: String = "r1",
-        name: String = "Test",
+        name: String = id,
         rating: Float = 4.0f,
         priceLevel: String = "$$",
         latitude: Double = 43.4735,

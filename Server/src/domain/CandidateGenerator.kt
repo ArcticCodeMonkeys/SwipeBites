@@ -1,22 +1,30 @@
 /**
  * Stage 1: narrows the full catalog down to restaurants the group could actually go to.
  *
- * Distance, minimum rating, the price ceiling and two rules from members' history (a place any
- * of them matched on recently, or one a member keeps rejecting) are soft. Each has a few relaxation levels with
+ * Distance, minimum rating, the price ceiling, opening hours and two rules from members' history
+ * (a place any of them matched on recently, or one a member keeps rejecting) are soft. Each has a few relaxation levels with
  * a cost (how far that level strays from what the group asked for). If fewer than [minCandidates]
  * restaurants pass, every combination of levels is tried and the cheapest one that reaches
- * [minCandidates] wins. With 5 soft filters that's at most 128 combinations, so trying them all is
+ * [minCandidates] wins. With 6 soft filters that's at most 384 combinations, so trying them all is
  * cheap and, unlike relaxing one filter at a time, never loosens more than it has to.
  *
  * Dietary restrictions are relaxed only as a last resort: when fewer than [dietaryFloor]
  * restaurants meet them even with every soft filter fully relaxed. Then every compliant
  * restaurant is kept, and the deck is topped up with the closest-to-compliant others, each
  * marked with the flags it's missing so the scorer can sink and label them.
+ *
+ * Only the nearest passing location of each chain is kept ([Restaurant.chainKey]), and the
+ * history rules match by chain, so passing on one Subway leaves out the others too.
  */
 class CandidateGenerator(
     private val minCandidates: Int = 20,
     private val dietaryFloor: Int = 5
 ) {
+    companion object {
+        /** A place closing sooner than this is treated as nearly closed: too late to get there and eat. */
+        const val CLOSING_SOON_MINUTES = 30L
+    }
+
     data class Candidate(
         val restaurant: Restaurant,
         val distanceKm: Double,
@@ -49,7 +57,7 @@ class CandidateGenerator(
             )
         }
         val (compliant, nonCompliant) = all.partition { it.missingDietary.isEmpty() }
-        val filters = softFilters(request)
+        val filters = softFilters(request, allRestaurants)
 
         // Most compliant restaurants we can get with every soft filter at its loosest
         val mostCompliant = cheapestChoice(compliant, filters, Int.MAX_VALUE)
@@ -72,7 +80,7 @@ class CandidateGenerator(
             "added ${fill.size} that don't",
             topUp.description
         ).joinToString("; ")
-        return Result(kept + fill, description)
+        return Result((kept + fill).distinctBy { it.restaurant.chainKey }, description)
     }
 
     /**
@@ -84,10 +92,14 @@ class CandidateGenerator(
             Choice(levels, candidates.filter { candidate -> levels.all { it.passes(candidate) } })
         }
         return choices
+            .map { it.copy(survivors = nearestPerChain(it.survivors)) }
             .filter { it.survivors.size >= target }
             .minWithOrNull(compareBy<Choice>({ it.cost }, { -it.survivors.size }))
             ?: choices.maxWith(compareBy<Choice>({ it.survivors.size }, { -it.cost }))
     }
+
+    private fun nearestPerChain(candidates: List<Candidate>): List<Candidate> =
+        candidates.sortedBy { it.distanceKm }.distinctBy { it.restaurant.chainKey }
 
     private fun combinations(filters: List<List<Level>>): List<List<Level>> =
         filters.fold(listOf(emptyList())) { partial, levels ->
@@ -98,7 +110,7 @@ class CandidateGenerator(
      * Relaxation levels and their costs. The costs are a product call: small changes are cheap,
      * removing a limit entirely is expensive, and going over budget costs the most.
      */
-    private fun softFilters(request: DeckRequest): List<List<Level>> {
+    private fun softFilters(request: DeckRequest, allRestaurants: List<Restaurant>): List<List<Level>> {
         val distance = request.maxDistanceKm
         val distanceLevels = listOf(
             Level(0, null) { it.distanceKm <= distance },
@@ -128,21 +140,42 @@ class CandidateGenerator(
         }
         // A place someone keeps rejecting is unlikely to match (a match needs everyone), so leaving
         // it out costs a little more than leaving out somewhere the group went recently
-        val recentMatches = request.members.flatMap { it.swipeHistory.recentMatches }.toSet()
-        val rejected = request.members.flatMap { it.swipeHistory.repeatedlyRejected }.toSet()
+        val chainOf = allRestaurants.associate { it.id to it.chainKey }
+        val recentMatches = request.members.flatMap { it.swipeHistory.recentMatches }.mapNotNull(chainOf::get).toSet()
+        val rejected = request.members.flatMap { it.swipeHistory.repeatedlyRejected }.mapNotNull(chainOf::get).toSet()
         val recentMatchLevels = optionalRule(recentMatches, cost = 3, "included places you matched on recently")
         val rejectedLevels = optionalRule(rejected, cost = 4, "included places someone keeps passing on")
 
-        return listOf(distanceLevels, ratingLevels, priceLevels, recentMatchLevels, rejectedLevels)
+        return listOf(distanceLevels, ratingLevels, priceLevels, openLevels(request), recentMatchLevels, rejectedLevels)
     }
 
-    /** Leaves out [restaurantIds]; bringing them back costs [cost]. A single free level when empty. */
-    private fun optionalRule(restaurantIds: Set<String>, cost: Int, label: String): List<Level> =
-        if (restaurantIds.isEmpty()) {
+    /**
+     * Open with time to spare (free), closing within [CLOSING_SOON_MINUTES] (4), or closed (10, the
+     * dearest relaxation: a closed place is no use tonight). Unknown hours always pass.
+     */
+    private fun openLevels(request: DeckRequest): List<Level> {
+        val at = request.at ?: return listOf(Level(0, null) { true })
+        fun status(candidate: Candidate) = candidate.restaurant.hours?.statusAt(at)
+        return listOf(
+            Level(0, null) { candidate ->
+                when (val s = status(candidate)) {
+                    null -> true
+                    is OpeningHours.Status.Open -> (s.minutesLeft ?: Long.MAX_VALUE) > CLOSING_SOON_MINUTES
+                    is OpeningHours.Status.Closed -> false
+                }
+            },
+            Level(4, "included places closing within ${CLOSING_SOON_MINUTES} minutes") { status(it) !is OpeningHours.Status.Closed },
+            Level(10, "included places that are closed now") { true }
+        )
+    }
+
+    /** Leaves out every location of [chains]; bringing them back costs [cost]. A single free level when empty. */
+    private fun optionalRule(chains: Set<String>, cost: Int, label: String): List<Level> =
+        if (chains.isEmpty()) {
             listOf(Level(0, null) { true })
         } else {
             listOf(
-                Level(0, null) { it.restaurant.id !in restaurantIds },
+                Level(0, null) { it.restaurant.chainKey !in chains },
                 Level(cost, label) { true }
             )
         }

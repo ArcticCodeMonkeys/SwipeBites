@@ -9,7 +9,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,10 +42,10 @@ fun MenuDialog(card: RestaurantCard, onDismiss: () -> Unit) {
                     Text(
                         "No menu preview for this restaurant yet.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.Gray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
-                    Text("Popular dishes", style = MaterialTheme.typography.titleSmall, color = Color.Gray)
+                    Text("Popular dishes", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     // weight(fill = false) lets a long menu scroll while the buttons stay on screen
                     LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
                         items(card.menuItems) { item ->
@@ -57,7 +56,7 @@ fun MenuDialog(card: RestaurantCard, onDismiss: () -> Unit) {
                     Text(
                         "Prices are from online ordering and may differ in store.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -82,7 +81,7 @@ private fun MenuItemRow(item: MenuItem) {
         Column(modifier = Modifier.weight(1f)) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge)
             item.calories?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item.price?.let {

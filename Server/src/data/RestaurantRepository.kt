@@ -53,7 +53,8 @@ private fun Location.toRestaurantOrNull(): Restaurant? {
         photoUrls = photo_urls.orEmpty(),
         menuItems = menu_items.orEmpty(),
         menuUrl = menu_url,
-        address = address
+        address = address,
+        hours = OpeningHours.parse(hours_of_operation)
     )
 }
 

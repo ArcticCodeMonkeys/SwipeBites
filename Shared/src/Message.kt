@@ -161,5 +161,7 @@ data class DeckRestaurant(
     val longitude: Double? = null,
     val address: String? = null,
     /** Why the engine picked this restaurant, e.g. "Because everyone likes Japanese". */
-    val reason: String? = null
+    val reason: String? = null,
+    /** Opening hours right now, e.g. "Open until 10 PM" or "Closed now, opens 11 AM". */
+    val hoursNote: String? = null
 )

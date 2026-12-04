@@ -64,6 +64,10 @@ import model.googleMapsDirectionsUrl
 import com.example.cs346_project.ui.ProfileScreen
 import com.example.cs346_project.ui.EditProfileScreen
 import com.example.cs346_project.ui.UserProfile
+import com.example.cs346_project.ui.theme.SwipeBitesTheme
+import com.example.cs346_project.ui.theme.ThemeMode
+import config.loadThemeModeName
+import config.saveThemeModeName
 import avatar.pickAvatarImage
 import avatar.AvatarImage
 import ui.MatchFoundScreen
@@ -164,6 +168,7 @@ fun App() {
     var sessionId by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var screenState by remember { mutableStateOf(ScreenState.Login) }
+    var themeMode by remember { mutableStateOf(ThemeMode.fromName(loadThemeModeName())) }
     var profile by remember { mutableStateOf<Profile?>(null) }
     var userProfile by remember { mutableStateOf<UserProfile?>(null) }
     var isEditingProfile by remember { mutableStateOf(false) }
@@ -314,10 +319,10 @@ fun App() {
         )
     }
 
-    MaterialTheme {
+    SwipeBitesTheme(themeMode) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = Color.White
+            color = MaterialTheme.colorScheme.background
         ) {
             val renderedScreenState = if (sessionTerminated) {
                 ScreenState.JoinSession
@@ -523,6 +528,11 @@ fun App() {
                     }
 
                     ScreenState.Settings -> SettingsScreen(
+                        themeMode = themeMode,
+                        onThemeModeChange = { mode ->
+                            themeMode = mode
+                            saveThemeModeName(mode.name)
+                        },
                         onBackClick = { screenState = ScreenState.Profile },
                         onNavigateToLogout = { screenState = ScreenState.Logout }
                     )
@@ -1230,6 +1240,7 @@ private fun startMessageReceiver(
                                 restaurantId = restaurant.id,
                                 name = restaurant.name,
                                 photoUrl = restaurant.photoUrl,
+                                photoUrls = restaurant.photoUrls,
                                 priceTier = restaurant.priceLevel,
                                 rating = restaurant.rating,
                                 distanceString = "${restaurant.distanceKm} km away",
@@ -1239,7 +1250,8 @@ private fun startMessageReceiver(
                                 latitude = restaurant.latitude,
                                 longitude = restaurant.longitude,
                                 menuItems = restaurant.menuItems.map(::parseMenuItem),
-                                reason = restaurant.reason
+                                reason = restaurant.reason,
+                                hoursNote = restaurant.hoursNote
                             )
                         } ?: RestaurantCard(
                             restaurantId = message.restaurantId,
