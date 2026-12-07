@@ -76,10 +76,11 @@ class ServerIntegrationTest {
     private fun testApp(
         sessionManager: SessionManager,
         swipeRepository: SwipeRepository = NoOpSwipeRepository,
+        restaurants: RestaurantRepository = FakeRestaurantRepository(sampleDeck),
         block: suspend ApplicationTestBuilder.() -> Unit
     ) = testApplication {
         application {
-            module(FakeRestaurantRepository(sampleDeck), sessionManager, FakeAccountVerifier(), swipeRepository)
+            module(restaurants, sessionManager, FakeAccountVerifier(), swipeRepository)
         }
         block()
     }
@@ -367,6 +368,7 @@ class ServerIntegrationTest {
     /** Joins alice (admin) and bob and starts the session, then runs [block] with both sockets open. */
     private fun withStartedPair(
         manager: SessionManager = SessionManager(),
+        restaurants: RestaurantRepository = FakeRestaurantRepository(sampleDeck),
         block: suspend ApplicationTestBuilder.(
             session: Session,
             alice: ClientWebSocketSession,
@@ -374,7 +376,7 @@ class ServerIntegrationTest {
         ) -> Unit
     ) {
         val session = manager.createSession()
-        testApp(manager) {
+        testApp(manager, restaurants = restaurants) {
             val client1 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
             val client2 = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
 
@@ -408,6 +410,98 @@ class ServerIntegrationTest {
             }
             @Suppress("UNREACHABLE_CODE")
             error("unreachable")
+        }
+
+    // ── Exhausted search ────────────────────────────────────
+
+    /** Alice likes only r1 and bob likes nothing, so the deck runs out with no match. */
+    private suspend fun exhaustDeck(alice: ClientWebSocketSession, bob: ClientWebSocketSession) {
+        alice.sendMessage(Message.Swipe(restaurantId = "r1", liked = true))
+        alice.sendMessage(Message.Swipe(restaurantId = "r2", liked = false))
+        bob.sendMessage(Message.Swipe(restaurantId = "r1", liked = false))
+        bob.sendMessage(Message.Swipe(restaurantId = "r2", liked = false))
+    }
+
+    @Test
+    fun `when everyone has swiped every card, each member is shown the group's filters`() =
+        withStartedPair { _, alice, bob ->
+            exhaustDeck(alice, bob)
+            val aliceNotice = alice.awaitMessage<Message.DeckExhausted>()
+            val bobNotice = bob.awaitMessage<Message.DeckExhausted>()
+            assertEquals(model.FilterCriteria(), aliceNotice.filters)
+            assertTrue(aliceNotice.canPickBest)
+            assertFalse(aliceNotice.noNewRestaurants)
+            assertEquals(aliceNotice, bobNotice)
+        }
+
+    @Test
+    fun `the admin can have the engine pick the closest match, then the next one`() =
+        withStartedPair { _, alice, bob ->
+            exhaustDeck(alice, bob)
+            alice.awaitMessage<Message.DeckExhausted>()
+            bob.awaitMessage<Message.DeckExhausted>()
+
+            bob.sendMessage(Message.PickBestMatch) // not the admin: ignored
+            alice.sendMessage(Message.PickBestMatch)
+            val pick = alice.awaitMessage<Message.MatchFound>()
+            assertEquals("r1", pick.restaurantId) // the only card anyone liked
+            assertTrue(pick.pickedByEngine)
+            assertEquals("r1", bob.awaitMessage<Message.MatchFound>().restaurantId)
+
+            // Turning it down brings the choice back, with the next-best card still available
+            alice.sendMessage(Message.MatchDecision(accepted = false))
+            assertTrue(alice.awaitMessage<Message.DeckExhausted>().canPickBest)
+            bob.awaitMessage<Message.DeckExhausted>()
+            alice.sendMessage(Message.PickBestMatch)
+            assertEquals("r2", alice.awaitMessage<Message.MatchFound>().restaurantId)
+
+            alice.sendMessage(Message.MatchDecision(accepted = false))
+            assertFalse(alice.awaitMessage<Message.DeckExhausted>().canPickBest)
+        }
+
+    @Test
+    fun `expanding the search adds restaurants the group hasn't seen`() {
+        val catalog = sampleDeck.toMutableList()
+        val restaurants = object : RestaurantRepository by FakeRestaurantRepository(emptyList()) {
+            override suspend fun loadRestaurants() = catalog.toList()
+        }
+        withStartedPair(restaurants = restaurants) { session, alice, bob ->
+            exhaustDeck(alice, bob)
+            alice.awaitMessage<Message.DeckExhausted>()
+            bob.awaitMessage<Message.DeckExhausted>()
+
+            catalog += Restaurant("r3", "Taco Spot", 4.2f, "$", 43.476, -80.536, listOf("mexican"))
+            // Another location of a chain the group already passed on stays out
+            catalog += Restaurant("r4", "Burger Palace - King St.", 4.5f, "$$", 43.48, -80.53, listOf("burgers"))
+            val widened = model.FilterCriteria(maxDistanceKm = 25f, minimumRating = 3f)
+            bob.sendMessage(Message.ExpandSearch(widened)) // not the admin: ignored
+            alice.sendMessage(Message.ExpandSearch(widened))
+
+            alice.awaitMessage<Message.SessionContinued>()
+            assertEquals(listOf("r3"), alice.awaitMessage<Message.DeckDelivery>().restaurants.map { it.id })
+            bob.awaitMessage<Message.SessionContinued>()
+            assertEquals(listOf("r3"), bob.awaitMessage<Message.DeckDelivery>().restaurants.map { it.id })
+            assertEquals(widened, session.combinedFilters())
+
+            // The new card can still become a normal match
+            alice.sendMessage(Message.Swipe(restaurantId = "r3", liked = true))
+            bob.sendMessage(Message.Swipe(restaurantId = "r3", liked = true))
+            val match = alice.awaitMessage<Message.MatchFound>()
+            assertEquals("r3", match.restaurantId)
+            assertFalse(match.pickedByEngine)
+        }
+    }
+
+    @Test
+    fun `expanding when every restaurant has been seen tells the group nothing new turned up`() =
+        withStartedPair { _, alice, bob ->
+            exhaustDeck(alice, bob)
+            alice.awaitMessage<Message.DeckExhausted>()
+            bob.awaitMessage<Message.DeckExhausted>()
+
+            alice.sendMessage(Message.ExpandSearch(model.FilterCriteria(maxDistanceKm = 50f)))
+            assertTrue(alice.awaitMessage<Message.DeckExhausted>().noNewRestaurants)
+            assertTrue(bob.awaitMessage<Message.DeckExhausted>().noNewRestaurants)
         }
 
     @Test

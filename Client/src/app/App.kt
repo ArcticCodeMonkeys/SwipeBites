@@ -185,6 +185,11 @@ fun App() {
     var joiningInviteId by remember { mutableStateOf<Long?>(null) }
     var pendingAvatar by remember { mutableStateOf<AvatarImage?>(null) }
     var matchedRestaurant by remember { mutableStateOf<RestaurantCard?>(null) }
+    var matchPickedByEngine by remember { mutableStateOf(false) }
+    // Set when the whole group has swiped every card without a match
+    var exhaustedSearch by remember { mutableStateOf<Message.DeckExhausted?>(null) }
+    // The admin's expand-search or pick-best-match request is on its way
+    var isResolvingExhausted by remember { mutableStateOf(false) }
     var lobbyUsers by remember { mutableStateOf<List<String>>(emptyList()) }
     var adminUsername by remember { mutableStateOf("") }
     var isConnecting by remember { mutableStateOf(false) }
@@ -254,6 +259,8 @@ fun App() {
         startJob.value?.cancel()
         startJob.value = null
         status = ""
+        exhaustedSearch = null
+        isResolvingExhausted = false
         screenState = ScreenState.Lobby
         startMessageReceiver(
             client, scope,
@@ -265,14 +272,23 @@ fun App() {
                     startJob.value?.cancel()
                     startJob.value = null
                     status = ""
+                    exhaustedSearch = null
+                    isResolvingExhausted = false
                     swipeViewModel.loadDeck(it)
                     screenState = ScreenState.SwipeDeck
                 }
             },
             onDeckReordered = { swipeViewModel.reorderDeck(it) },
-            onMatch = {
+            onDeckExhausted = {
+                exhaustedSearch = it
+                isResolvingExhausted = false
+            },
+            onMatch = { restaurant, pickedByEngine ->
                 if (!sessionTerminated) {
-                    matchedRestaurant = it
+                    exhaustedSearch = null
+                    isResolvingExhausted = false
+                    matchedRestaurant = restaurant
+                    matchPickedByEngine = pickedByEngine
                     screenState = ScreenState.MatchFound
                 }
             },
@@ -650,6 +666,32 @@ fun App() {
                         },
                         onUsersClick = {
                             isShowingSessionUsers = true
+                        },
+                        exhausted = exhaustedSearch,
+                        isAdmin = currentProfile?.username == adminUsername,
+                        isResolvingExhausted = isResolvingExhausted,
+                        onExpandSearch = { filters ->
+                            isResolvingExhausted = true
+                            sessionFilters = filters
+                            scope.launch {
+                                try {
+                                    client.sendMessage(Message.ExpandSearch(filters))
+                                } catch (e: Exception) {
+                                    isResolvingExhausted = false
+                                    status = "Unable to expand the search: ${e.message ?: "connection closed"}"
+                                }
+                            }
+                        },
+                        onPickBestMatch = {
+                            isResolvingExhausted = true
+                            scope.launch {
+                                try {
+                                    client.sendMessage(Message.PickBestMatch)
+                                } catch (e: Exception) {
+                                    isResolvingExhausted = false
+                                    status = "Unable to pick a match: ${e.message ?: "connection closed"}"
+                                }
+                            }
                         }
                     )
 
@@ -657,6 +699,7 @@ fun App() {
                         MatchFoundScreen(
                             restaurant = restaurant,
                             isAdmin = currentProfile?.username == adminUsername,
+                            pickedByEngine = matchPickedByEngine,
                             onAccept = {
                                 scope.launch {
                                     client.sendMessage(Message.MatchDecision(accepted = true))
@@ -1205,7 +1248,8 @@ private fun startMessageReceiver(
     onStarted: () -> Unit,
     onDeck: (List<DeckRestaurant>) -> Unit,
     onDeckReordered: (List<String>) -> Unit,
-    onMatch: (RestaurantCard) -> Unit,
+    onDeckExhausted: (Message.DeckExhausted) -> Unit,
+    onMatch: (RestaurantCard, pickedByEngine: Boolean) -> Unit,
     onContinued: () -> Unit,
     onEnded: () -> Unit,
     onAccountSessionReplaced: () -> Unit,
@@ -1219,6 +1263,7 @@ private fun startMessageReceiver(
                     is Message.SessionStarted -> onStarted()
                     is Message.DeckDelivery -> onDeck(message.restaurants)
                     is Message.DeckReordered -> onDeckReordered(message.restaurantIds)
+                    is Message.DeckExhausted -> onDeckExhausted(message)
                     is Message.SessionContinued -> onContinued()
                     is Message.SessionEnded -> {
                         onEnded()
@@ -1261,7 +1306,8 @@ private fun startMessageReceiver(
                             rating = 0f,
                             distanceString = "",
                             displayTags = emptyList()
-                        )
+                        ),
+                        message.pickedByEngine
                     )
                     is Message.Join,
                     is Message.JoinAccepted,
@@ -1269,7 +1315,9 @@ private fun startMessageReceiver(
                     is Message.UpdateFilters,
                     is Message.Swipe,
                     is Message.StartSession,
-                    is Message.MatchDecision -> Unit
+                    is Message.MatchDecision,
+                    is Message.ExpandSearch,
+                    is Message.PickBestMatch -> Unit
                 }
             }
         } catch (_: ClosedReceiveChannelException) {

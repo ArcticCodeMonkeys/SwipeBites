@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDateTime
+import model.FilterCriteria
 
 /** Send a typed Message as JSON over the WebSocket. */
 suspend fun DefaultWebSocketServerSession.sendMessage(message: Message) {
@@ -170,7 +171,11 @@ class SessionSocket(
         }
         connection.sendMessage(Message.SessionStarted)
         connection.sendMessage(deckFor(memberId))
-        pendingMatch?.let { connection.sendMessage(matchMessage(it)) }
+        if (pendingMatch != null) {
+            connection.sendMessage(matchMessage(pendingMatch))
+        } else {
+            exhaustedMessage()?.let { connection.sendMessage(it) }
+        }
     }
 
     private fun currentMembers(): List<MemberProfile> = synchronized(session) {
@@ -211,25 +216,7 @@ class SessionSocket(
         }
 
         val deck = try {
-            val filters = session.combinedFilters()
-            val dietaryRestrictions = buildSet {
-                if (filters.vegetarian) add("vegetarian")
-                if (filters.vegan) add("vegan")
-                if (filters.halal) add("halal")
-                if (filters.glutenFree) add("gluten-free")
-            }
-            val request = DeckRequest(
-                originLat = sessionLatitude(),
-                originLng = sessionLongitude(),
-                dietaryRestrictions = dietaryRestrictions,
-                maxPriceLevel = filters.maxPriceLevel,
-                maxDistanceKm = filters.maxDistanceKm.toDouble(),
-                minimumRating = filters.minimumRating,
-                members = currentMembers(),
-                at = LocalDateTime.now(SERVICE_AREA_ZONE),
-                similarity = similarity()
-            )
-            recommendationEngine.recommend(restaurants, request)
+            recommendationEngine.recommend(restaurants, deckRequest(session.combinedFilters()))
         } catch (e: Exception) {
             println("Server error generating deck for ${session.id}: ${e.message}")
             synchronized(session) { session.state = ScreenState.Lobby }
@@ -248,6 +235,26 @@ class SessionSocket(
         }
         logDeck(deck)
         sendDeckToEveryone(Message.SessionStarted)
+    }
+
+    private fun deckRequest(filters: FilterCriteria): DeckRequest {
+        val dietaryRestrictions = buildSet {
+            if (filters.vegetarian) add("vegetarian")
+            if (filters.vegan) add("vegan")
+            if (filters.halal) add("halal")
+            if (filters.glutenFree) add("gluten-free")
+        }
+        return DeckRequest(
+            originLat = sessionLatitude(),
+            originLng = sessionLongitude(),
+            dietaryRestrictions = dietaryRestrictions,
+            maxPriceLevel = filters.maxPriceLevel,
+            maxDistanceKm = filters.maxDistanceKm.toDouble(),
+            minimumRating = filters.minimumRating,
+            members = currentMembers(),
+            at = LocalDateTime.now(SERVICE_AREA_ZONE),
+            similarity = similarity()
+        )
     }
 
     suspend fun onUpdateFilters(message: Message.UpdateFilters) {
@@ -277,6 +284,7 @@ class SessionSocket(
         } else {
             session.reorderDeck(recommendationEngine::adaptToSwipes)
             sendReorderToEveryone()
+            broadcastIfExhausted()
         }
     }
 
@@ -328,9 +336,91 @@ class SessionSocket(
             }
             sendDeckToEveryone(Message.SessionContinued)
             // Someone may have left while the match was up, completing another one
-            session.claimMatchAmongMembers()?.let { broadcast(matchMessage(it)) }
+            val nextMatch = session.claimMatchAmongMembers()
+            if (nextMatch != null) broadcast(matchMessage(nextMatch)) else broadcastIfExhausted()
         }
     }
+
+    /**
+     * The admin widens a search that ran out: [Message.ExpandSearch.filters] become the group's
+     * filters, and restaurants the group hasn't seen (no location of any chain already in the deck)
+     * are added to it. If there are none, the admin is told and the search stays exhausted.
+     */
+    suspend fun onExpandSearch(message: Message.ExpandSearch) {
+        val uid = memberId() ?: return
+        val allowed = synchronized(session) {
+            when {
+                uid != session.adminUserId -> {
+                    println("Server error: non-admin attempted to expand the search in ${session.id}")
+                    false
+                }
+                !session.started || session.ended || session.state != ScreenState.SwipeDeck -> false
+                session.expandingSearch -> false
+                else -> {
+                    session.expandingSearch = true
+                    session.groupFilters = message.filters
+                    true
+                }
+            }
+        }
+        if (!allowed) return
+
+        val added = try {
+            val seenChains = synchronized(session) { session.deck.map { it.chainKey }.toSet() }
+            val unseen = restaurantRepository.loadRestaurants().filter { it.chainKey !in seenChains }
+            if (unseen.isEmpty()) emptyList() else recommendationEngine.recommend(unseen, deckRequest(message.filters))
+        } catch (e: Exception) {
+            println("Server error expanding the search for ${session.id}: ${e.message}")
+            null
+        } finally {
+            synchronized(session) { session.expandingSearch = false }
+        }
+
+        if (added.isNullOrEmpty()) {
+            if (added != null) println("Session ${session.id}: no new restaurants for the expanded search")
+            // Told again even after an error, so the admin isn't left waiting on the expansion
+            broadcastIfExhausted(noNewRestaurants = added != null, again = true)
+            return
+        }
+        session.extendDeck(added)
+        session.reorderDeck(recommendationEngine::adaptToSwipes)
+        println("Session ${session.id}: search expanded by ${added.size} restaurants")
+        logDeck(added)
+        sendDeckToEveryone(Message.SessionContinued)
+    }
+
+    /** The admin has the engine offer the group's best remaining card as the match. */
+    suspend fun onPickBestMatch() {
+        val uid = memberId() ?: return
+        if (uid != session.adminUserId) {
+            println("Server error: non-admin attempted to pick a match in ${session.id}")
+            return
+        }
+        val restaurantId = session.claimBestMatch() ?: return
+        println("Session ${session.id}: engine picked $restaurantId after the deck ran out")
+        broadcast(matchMessage(restaurantId))
+    }
+
+    /**
+     * Tells everyone the search has run out, with the filters the admin can adjust: once when it
+     * runs out, and [again] after an expansion that didn't add anything.
+     */
+    private suspend fun broadcastIfExhausted(noNewRestaurants: Boolean = false, again: Boolean = false) {
+        val message = synchronized(session) {
+            if (session.claimExhaustionNotice(again)) exhaustedMessage(noNewRestaurants) else null
+        }
+        message?.let { broadcast(it) }
+    }
+
+    private fun exhaustedMessage(noNewRestaurants: Boolean = false): Message.DeckExhausted? =
+        synchronized(session) {
+            if (!session.isExhausted()) return null
+            Message.DeckExhausted(
+                filters = session.combinedFilters(),
+                noNewRestaurants = noNewRestaurants,
+                canPickBest = session.bestRemainingMatch() != null
+            )
+        }
 
     private fun matchMessage(restaurantId: String): Message.MatchFound {
         val restaurant = session.deck.firstOrNull { it.id == restaurantId }
@@ -342,6 +432,9 @@ class SessionSocket(
                 buildDeckDelivery(listOf(it), sessionLatitude(), sessionLongitude())
                     .restaurants
                     .firstOrNull()
+            },
+            pickedByEngine = synchronized(session) {
+                session.lastMatchPicked && session.lastMatchedRestaurantId == restaurantId
             }
         )
     }
@@ -368,9 +461,13 @@ class SessionSocket(
                 println("Session ${session.id} terminated because its last user disconnected")
             } else {
                 // The others may all have liked a card this member was holding up
-                session.claimMatchAmongMembers()?.let { restaurantId ->
+                val restaurantId = session.claimMatchAmongMembers()
+                if (restaurantId != null) {
                     println("Session ${session.id} matched on $restaurantId after $leavingMember left")
                     broadcast(matchMessage(restaurantId))
+                } else {
+                    // ...or this member was the last one still swiping
+                    broadcastIfExhausted()
                 }
             }
         }

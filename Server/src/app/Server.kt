@@ -144,10 +144,13 @@ fun Application.module(
                                 is Message.StartSession -> socket.onStart()
                                 is Message.MatchDecision -> socket.onMatchDecision(message)
                                 is Message.Swipe -> socket.onSwipe(message)
+                                is Message.ExpandSearch -> socket.onExpandSearch(message)
+                                Message.PickBestMatch -> socket.onPickBestMatch()
 
                                 // Server doesn't expect to receive these from clients
                                 is Message.DeckDelivery,
                                 is Message.DeckReordered,
+                                is Message.DeckExhausted,
                                 is Message.MatchFound,
                                 is Message.SessionEnded,
                                 is Message.AccountSessionReplaced,

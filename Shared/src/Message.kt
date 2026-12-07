@@ -70,6 +70,21 @@ sealed interface Message {
         val accepted: Boolean
     ) : Message
 
+    /**
+     * The session admin widens an exhausted search: [filters] replace every member's filters, and
+     * restaurants the group hasn't seen yet are added to the deck.
+     */
+    @Serializable
+    @SerialName("expand_search")
+    data class ExpandSearch(
+        val filters: FilterCriteria
+    ) : Message
+
+    /** The session admin asks the engine to pick the group's best restaurant from the cards already swiped. */
+    @Serializable
+    @SerialName("pick_best_match")
+    data object PickBestMatch : Message
+
     // ── Server → Client ─────────────────────────────────────
 
     /** Current lobby membership and administrator. */
@@ -109,7 +124,24 @@ sealed interface Message {
         val restaurantId: String,
         val restaurantName: String,
         val photoUrl: String? = null,
-        val restaurant: DeckRestaurant? = null
+        val restaurant: DeckRestaurant? = null,
+        /** True when the engine picked it after the deck ran out, rather than everyone liking it. */
+        val pickedByEngine: Boolean = false
+    ) : Message
+
+    /**
+     * Every member has swiped every card and nothing matched. The admin can answer with
+     * [ExpandSearch] or [PickBestMatch]; everyone else waits.
+     */
+    @Serializable
+    @SerialName("deck_exhausted")
+    data class DeckExhausted(
+        /** The filters the group's deck was built with. */
+        val filters: FilterCriteria,
+        /** True when the admin's last [ExpandSearch] found no restaurants the group hasn't seen. */
+        val noNewRestaurants: Boolean = false,
+        /** False once every card has been offered as a match and turned down. */
+        val canPickBest: Boolean = true
     ) : Message
 
     /** The admin accepted the match and the session is over. */

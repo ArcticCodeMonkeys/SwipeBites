@@ -193,4 +193,90 @@ class SessionTest {
 
         assertNull(session.claimMatchAmongMembers())
     }
+
+    // ── Exhausted search ────────────────────────────────────
+
+    private fun place(id: String) = Restaurant(id, "Place $id", 4f, "$$", 43.47, -80.54, listOf("cafe"))
+
+    private fun swipingSession(vararg ids: String): Pair<Session, List<String>> {
+        val (session, userIds) = sessionWithUsers("alice", "bob")
+        session.deck = ids.map(::place)
+        session.started = true
+        session.state = ScreenState.SwipeDeck
+        return session to userIds
+    }
+
+    @Test
+    fun `the search runs out only once every member has swiped every card`() {
+        val (session, userIds) = swipingSession("r1", "r2")
+        val (alice, bob) = userIds
+
+        session.recordSwipe(alice, "r1", false)
+        session.recordSwipe(alice, "r2", false)
+        session.recordSwipe(bob, "r1", false)
+        assertFalse(session.isExhausted())
+
+        session.recordSwipe(bob, "r2", false)
+        assertTrue(session.isExhausted())
+    }
+
+    @Test
+    fun `the best match is the card with the most likes, then the highest ranked`() {
+        val (session, userIds) = swipingSession("r1", "r2", "r3")
+        val (alice, bob) = userIds
+        session.recordSwipe(alice, "r1", false); session.recordSwipe(bob, "r1", false)
+        session.recordSwipe(alice, "r2", false); session.recordSwipe(bob, "r2", true)
+        session.recordSwipe(alice, "r3", true); session.recordSwipe(bob, "r3", false)
+
+        // r2 and r3 each have one like; r2 is higher in the deck
+        assertEquals("r2", session.claimBestMatch())
+        assertTrue(session.lastMatchPicked)
+        assertEquals(ScreenState.MatchFound, session.state)
+
+        session.rejectMatch("r2")
+        session.state = ScreenState.SwipeDeck
+        assertEquals("r3", session.claimBestMatch())
+
+        session.rejectMatch("r3")
+        session.state = ScreenState.SwipeDeck
+        assertEquals("r1", session.claimBestMatch())
+
+        session.rejectMatch("r1")
+        session.state = ScreenState.SwipeDeck
+        assertNull(session.bestRemainingMatch())
+        assertNull(session.claimBestMatch())
+    }
+
+    @Test
+    fun `the engine can't pick while someone still has cards to swipe`() {
+        val (session, userIds) = swipingSession("r1", "r2")
+        session.recordSwipe(userIds[0], "r1", true)
+        assertNull(session.claimBestMatch())
+        assertEquals(ScreenState.SwipeDeck, session.state)
+    }
+
+    @Test
+    fun `the group is told the search ran out once, and again after a turned-down pick`() {
+        val (session, userIds) = swipingSession("r1")
+        userIds.forEach { session.recordSwipe(it, "r1", false) }
+
+        assertTrue(session.claimExhaustionNotice())
+        assertFalse(session.claimExhaustionNotice())
+        assertTrue(session.claimExhaustionNotice(again = true))
+
+        session.claimBestMatch()
+        session.rejectMatch("r1")
+        session.state = ScreenState.SwipeDeck
+        assertTrue(session.claimExhaustionNotice())
+    }
+
+    @Test
+    fun `group filters set by the admin replace the members' own`() {
+        val (session, userIds) = sessionWithUsers("alice")
+        session.userFilters[userIds[0]] = model.FilterCriteria(maxDistanceKm = 2f)
+        assertEquals(2f, session.combinedFilters().maxDistanceKm)
+
+        session.groupFilters = model.FilterCriteria(maxDistanceKm = 10f)
+        assertEquals(10f, session.combinedFilters().maxDistanceKm)
+    }
 }

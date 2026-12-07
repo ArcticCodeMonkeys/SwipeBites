@@ -17,6 +17,8 @@ import model.RestaurantCard
 fun MatchFoundScreen(
     restaurant: RestaurantCard,
     isAdmin: Boolean,
+    /** The engine picked it after the deck ran out, rather than everyone liking it. */
+    pickedByEngine: Boolean = false,
     onAccept: () -> Unit,
     onDeny: () -> Unit,
     onDirectionsClick: () -> Unit,
@@ -34,12 +36,19 @@ fun MatchFoundScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "MATCH FOUND!",
+            text = if (pickedByEngine) "OUR BEST PICK" else "MATCH FOUND!",
             fontSize = 32.sp,
             fontWeight = FontWeight.Bold,
             color = colors.onMatch,
-            modifier = Modifier.padding(bottom = 16.dp)
+            modifier = Modifier.padding(bottom = if (pickedByEngine) 4.dp else 16.dp)
         )
+        if (pickedByEngine) {
+            Text(
+                text = "Nothing got everyone's yes, so this is the one the group came closest on.",
+                color = colors.onMatch,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+        }
 
         // Reusing your existing card so the user recognizes their choice; it takes all the space the buttons leave
         RestaurantCardView(

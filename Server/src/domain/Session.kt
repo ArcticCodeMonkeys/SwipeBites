@@ -56,8 +56,26 @@ class Session(
         }
     }
 
+    /**
+     * Filters the admin set for the whole group when widening an exhausted search. Once set, they
+     * replace the members' own filters.
+     */
+    var groupFilters: FilterCriteria? = null
+
+    /** True while the admin's search expansion is loading, so a second request doesn't add the same cards. */
+    var expandingSearch: Boolean = false
+
     fun combinedFilters(): FilterCriteria =
-        synchronized(this) { combineFilters(userFilters.values) }
+        synchronized(this) { groupFilters ?: combineFilters(userFilters.values) }
+
+    /** Adds [cards] to the end of the deck, keeping the scores of the cards already there. */
+    fun extendDeck(cards: List<ScoredRestaurant>) {
+        synchronized(this) {
+            if (ended) return
+            replaceDeck(scoredDeck + cards)
+            exhaustionAnnounced = false
+        }
+    }
 
     // Swipe results: restaurantId -> (userId -> liked)
     val swipes = mutableMapOf<String, MutableMap<String, Boolean>>()
@@ -65,6 +83,8 @@ class Session(
     // Matches the admin turned down; they're never offered again
     private val rejectedMatches = mutableSetOf<String>()
     var lastMatchedRestaurantId: String? = null
+    // Whether the pending match was picked by the engine after the deck ran out
+    var lastMatchPicked: Boolean = false
 
     // Every swipe recorded in the session. Unlike [swipes], this doesn't drop when a member leaves.
     var totalSwipes: Int = 0
@@ -107,6 +127,7 @@ class Session(
             }
             if (isMatch) {
                 matchedRestaurants += restaurantId
+                lastMatchPicked = false
             }
             return isMatch
         }
@@ -117,6 +138,8 @@ class Session(
             matchedRestaurants.remove(restaurantId)
             rejectedMatches += restaurantId
             lastMatchedRestaurantId = null
+            lastMatchPicked = false
+            exhaustionAnnounced = false
         }
     }
 
@@ -135,6 +158,61 @@ class Session(
             }?.id ?: return null
             matchedRestaurants += restaurantId
             lastMatchedRestaurantId = restaurantId
+            lastMatchPicked = false
+            state = ScreenState.MatchFound
+            return restaurantId
+        }
+    }
+
+    /**
+     * True when the group is swiping, every current member has swiped every card, and nothing is
+     * waiting as a match: the search has run out.
+     */
+    fun isExhausted(): Boolean =
+        synchronized(this) {
+            started && !ended && state == ScreenState.SwipeDeck && users.isNotEmpty() && deck.isNotEmpty() &&
+                users.keys.all { userId -> deck.all { swipes[it.id]?.containsKey(userId) == true } }
+        }
+
+    // Set once the group has been told the search ran out, so two last swipes don't both announce it
+    private var exhaustionAnnounced = false
+
+    /**
+     * True if the search has run out and the group should be told: the first call after it runs
+     * out, or any call with [again] (to report the outcome of a request about it).
+     */
+    fun claimExhaustionNotice(again: Boolean = false): Boolean =
+        synchronized(this) {
+            if (!isExhausted() || (exhaustionAnnounced && !again)) return false
+            exhaustionAnnounced = true
+            true
+        }
+
+    /**
+     * The card the group came closest to agreeing on: the most likes from current members, then
+     * the best place in the deck (which the engine keeps in order of its adapted scores). Cards
+     * already offered as a match are left out. Null when there are none left.
+     */
+    fun bestRemainingMatch(): String? =
+        synchronized(this) {
+            deck.withIndex()
+                .filter { (_, restaurant) -> restaurant.id !in matchedRestaurants && restaurant.id !in rejectedMatches }
+                .maxWithOrNull(
+                    compareBy<IndexedValue<Restaurant>> { (_, restaurant) ->
+                        users.keys.count { swipes[restaurant.id]?.get(it) == true }
+                    }.thenByDescending { it.index }
+                )
+                ?.value?.id
+        }
+
+    /** Offers [bestRemainingMatch] as the pending match once the search has run out. Returns its ID. */
+    fun claimBestMatch(): String? {
+        synchronized(this) {
+            if (!isExhausted()) return null
+            val restaurantId = bestRemainingMatch() ?: return null
+            matchedRestaurants += restaurantId
+            lastMatchedRestaurantId = restaurantId
+            lastMatchPicked = true
             state = ScreenState.MatchFound
             return restaurantId
         }
@@ -178,6 +256,8 @@ class Session(
             val member = departed.remove(accountId) ?: return null
             val userId = member.user.id
             users[userId] = member.user
+            // They may have cards left; once they finish, the group is told again
+            exhaustionAnnounced = false
             member.filters?.let { userFilters[userId] = it }
             member.tasteHistory?.let { tasteHistories[userId] = it }
             member.swipeHistory?.let { swipeHistories[userId] = it }

@@ -18,6 +18,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import Message
+import androidx.compose.ui.text.style.TextAlign
+import model.FilterCriteria
 import model.RestaurantCard
 import viewModel.SwipeViewModel
 
@@ -27,7 +30,14 @@ fun SwipeDeckScreen(
     sessionUsers: List<String> = emptyList(),
     onSwipe: (card: RestaurantCard, isLiked: Boolean) -> Unit,
     onLeaveSession: () -> Unit = {},
-    onUsersClick: () -> Unit = {}
+    onUsersClick: () -> Unit = {},
+    /** Set once the whole group has swiped every card without a match. */
+    exhausted: Message.DeckExhausted? = null,
+    isAdmin: Boolean = false,
+    /** True while the admin's expand or pick request is on its way. */
+    isResolvingExhausted: Boolean = false,
+    onExpandSearch: (FilterCriteria) -> Unit = {},
+    onPickBestMatch: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var menuCard by remember { mutableStateOf<RestaurantCard?>(null) }
@@ -41,8 +51,25 @@ fun SwipeDeckScreen(
                 CircularProgressIndicator()
             }
 
+            uiState.isDeckEmpty && exhausted != null -> {
+                SearchExhaustedPanel(
+                    filters = exhausted.filters,
+                    isAdmin = isAdmin,
+                    noNewRestaurants = exhausted.noNewRestaurants,
+                    canPickBest = exhausted.canPickBest,
+                    isWorking = isResolvingExhausted,
+                    onExpandSearch = onExpandSearch,
+                    onPickBestMatch = onPickBestMatch,
+                    modifier = Modifier.fillMaxWidth().padding(top = 112.dp)
+                )
+            }
+
             uiState.isDeckEmpty -> {
-                Text(text = "No more restaurants in your area!")
+                Text(
+                    text = "You've seen every restaurant.\nWaiting for the others to finish swiping...",
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(32.dp)
+                )
             }
 
             else -> {
