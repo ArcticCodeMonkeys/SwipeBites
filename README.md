@@ -5,7 +5,7 @@
 ## Project Vision
 SwipeBites is a collaborative restaurant-discovery app for indecisive friend groups and foodies who struggle to agree on where to eat. Users join a shared session where our algorithm presents local restaurants tailored to the group's combined dietary restrictions and past preferences. Users simply swipe right to "Eat" or left to "Skip". As the group swipes, the app completely eliminates the social friction of arguing in a group chat by automatically declaring a "Match" the moment everyone agrees on a location.
 
-## [Main Page](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Final-Visuals)
+## [Main Page](http://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Main-Page)
 
 ## User Documentation
 
