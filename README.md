@@ -61,7 +61,7 @@ The server runs on Render from the `Dockerfile`. Build the jar first, on a machi
 TODO
 
 
-## [Visuals](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Visuals)
+## [Visuals](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Final-Visuals)
 NEED TO UPGRADE
 
 ## Team Contract
