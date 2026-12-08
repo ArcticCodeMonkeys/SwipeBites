@@ -3,46 +3,37 @@
 ## [Meeting Minutes](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Meeting-Minutes)
 
 ## Project Vision
-SwipeBites is a collaborative restaurant-discovery app for indecisive friend groups and foodies who struggle to agree on where to eat.
-
-Unlike standard map and review apps that just provide overwhelming lists, SwipeBites gamifies the group decision process. Users join a shared session where our algorithm presents local restaurants tailored to the group's combined dietary restrictions and past preferences. Users simply swipe right to "Eat" or left to "Skip". As the group swipes, the app completely eliminates the social friction of arguing in a group chat by automatically declaring a "Match" the moment everyone agrees on a location.
+SwipeBites is a collaborative restaurant-discovery app for indecisive friend groups and foodies who struggle to agree on where to eat. Users join a shared session where our algorithm presents local restaurants tailored to the group's combined dietary restrictions and past preferences. Users simply swipe right to "Eat" or left to "Skip". As the group swipes, the app completely eliminates the social friction of arguing in a group chat by automatically declaring a "Match" the moment everyone agrees on a location.
 
 
-## Project Requirements:
-- Present nearby, preferable dining options to streamline the process of looking for restaurants.
-- Display food options in an enticing manner and make the decision making process simple (swipe left or right).
-- Allow friends to join a session and automatically confirm any shared matches that occur.
-- Include key information such as a location's distance, dietary options, and price range.
-- Filter presented options by allergies and dietary restrictions of members of the group.
-- Allow user's to customize their profiles and share options about their favorite food places
-- Include rating system, allowing users to rate certain dishes and locations to refine their algorithm and display to friends.
-- For each user, present a curated list of food options (1-3 meals) based on previously enjoyed meals and/or locations.
-- Make the login / sign up process simple and quick to set up (Google, Apple, Facebook login methods)
+## User Documentation
 
-## [Visuals](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Visuals)
-- Visuals have been added, which are simple sketches of the features of the application
-- These will be better implemented later on
+### Supported Platforms
+* **Prebuilt App:** macOS (Apple Silicon & Intel via `.dmg` installers in `~Releases/`).
+* **From Source (JVM):** macOS, Windows, and Linux via `./kotlin run -m AppRemote`. *(Mobile targets are not included in the final release.)*
 
-## Team Contract
+### Main Features & How They Work
+* **Google Authentication:** Sign in using your Google account via Supabase Auth. No separate registration or password setup is required.
+* **Group Sessions & Lobby Sync:** Create a new session to generate a shareable lobby code, or join an existing lobby with a code or friend invite. Every member sets their dietary restrictions and preferences in the lobby before starting.
+* **Smart Restaurant Swiping:** Swipe right (**Eat**) or left (**Skip**) on Kitchener-Waterloo restaurants (~441 cached spots). Closed restaurants and places closing within 30 minutes are automatically filtered out, and each card displays live closing hours, distance, price tier, and dietary tags.
+* **Menu Preview:** Click a restaurant card to view popular dishes and menu prices before deciding.
+* **Live Recommendation Engine:** The deck dynamically re-ranks after every swipe based on the group's combined dietary restrictions, quality/distance scoring, and learned taste preferences.
+* **Instant Match Screen:** As soon as all active lobby members swipe right on the same restaurant, a real-time WebSocket event triggers the **Match Found** screen with options to accept, reject, or get directions.
+* **Profiles & Friends:** Customize your avatar, saved dietary restrictions, and cuisine preferences, search for friends by username, and invite them directly to lobbies.
 
-- Josh (j696wu@uwaterloo.ca): Database, Data Collection
-- Savit (s87agarw@uwaterloo.ca): Algorithm, Server
-- Carter (cereid@uwaterloo.ca): Web Session + Profiles, Geolocation
-- Bright (b63wang@uwaterloo.ca): UI/UX
+### Installation
 
-## Installation
-
-### Prebuilt desktop app
+#### Prebuilt desktop app
 macOS installers for each release are in [`~Releases/`](~Releases). They connect to the deployed server, so nothing else needs to run locally. Sign in with Google to start.
 
-### From source
+#### From source
 The project builds with [Amper](https://github.com/JetBrains/amper) through the `./kotlin` wrapper (no Gradle). The wrapper downloads Amper and the JDK on first run.
 
 1. Copy `.env.example` to `.env` and fill in the Supabase URL and publishable key and the Google client ID. The build generates a `Secrets` object from this file and fails if a required key is missing.
 2. To have the server save swipes and learn tastes, also set `supabase-service-role-key` (or the `SUPABASE_SERVICE_ROLE_KEY` environment variable). It's read only by the server at runtime and never compiled into client builds. Without it the server still runs but saves nothing.
 3. Run the SQL files in `~Scripts/migrations/` in order, in the Supabase SQL editor.
 
-### Run
+#### Run
 The client's server endpoint is chosen by the app module. For development, run a local server and the local client:
 
 ```bash
@@ -52,18 +43,34 @@ The client's server endpoint is chosen by the app module. For development, run a
 
 To use the deployed server instead, run `./kotlin run -m AppRemote`. The same targets are in the IDE's run-configuration dropdown. For packaged builds, use `./kotlin package -m AppLocal` or `./kotlin package -m AppRemote`.
 
-### Test
+#### Test
 ```bash
 ./kotlin test -p jvm
 ```
 A plain `./kotlin test` also tries the iOS targets and fails without Xcode.
 
-### Deploy the server
+#### Deploy the server
 The server runs on Render from the `Dockerfile`. Build the jar first, on a machine with `.env` present:
 
 ```bash
 ./kotlin package -m Server -f executable-jar
 ```
+
+
+## Design Documents
+TODO
+
+
+## [Visuals](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Visuals)
+NEED TO UPGRADE
+
+## Team Contract
+
+- Josh (j696wu@uwaterloo.ca): Database, Data Collection
+- Savit (s87agarw@uwaterloo.ca): Algorithm, Server
+- Carter (cereid@uwaterloo.ca): Web Session + Profiles, Geolocation
+- Bright (b63wang@uwaterloo.ca): UI/UX
+
 
 ## Releases
 
@@ -152,3 +159,18 @@ Launch phase (December 2026). Sprints 1–3 are complete. Compared with the road
 - Post-meal ratings aren't built. The engine learns from swipes and match decisions instead.
 - Discover mode, manually adding to a wishlist, and scheduled data refresh (cron) aren't built. The restaurant data is refreshed by running the scripts in `~Scripts/` by hand.
 - Other stretch goals (meetups, offline mode, global geolocation) weren't started.
+
+## Grading Instructions
+Two possible grading options are provided below.
+
+### Option A: Quickest Setup (No API Keys Required)
+1. **macOS:** Download the latest `.dmg` installer from [`~Releases/`](~Releases) and launch **SwipeBites**.
+2. **Windows / Linux:** Clone the repository and run `./kotlin run -m AppRemote` (uses the deployed Render server and preconfigured client keys—no `.env` file needed).
+3. Sign in with any Google account. *(Note: Because Render's free tier spins down after inactivity, the first login or session creation may take ~30–50 seconds while the server wakes up.)*
+
+### Option B: Testing Group Matching Alone
+To test multi-user group matching on one computer:
+1. Open **two (or more) instances** of the app (e.g., run `./kotlin run -m AppRemote` in two separate terminals, or open the installed app alongside a source run).
+2. Log in with **two (or more) different Google accounts**.
+3. Create a lobby in Window 1, copy the lobby code, and join from Window 2. For extra windows, do the same action as Window 2.
+4. Swipe right on the same restaurant in both windows to trigger the **Match Found** screen.
