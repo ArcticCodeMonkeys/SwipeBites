@@ -25,10 +25,10 @@ Unlike standard map and review apps that just provide overwhelming lists, SwipeB
 
 ## Team Contract
 
-- Josh: Database, Data Collection
-- Savit: Algorithm, Server
-- Carter: Web Session + Profiles, Geolocation
-- Bright: UI/UX
+- Josh (j696wu@uwaterloo.ca): Database, Data Collection
+- Savit (s87agarw@uwaterloo.ca): Algorithm, Server
+- Carter (cereid@uwaterloo.ca): Web Session + Profiles, Geolocation
+- Bright (b63wang@uwaterloo.ca): UI/UX
 
 ## Installation
 
