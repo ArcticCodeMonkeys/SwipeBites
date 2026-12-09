@@ -172,12 +172,12 @@ Launch phase (December 2026). Sprints 1–3 are complete. Compared with the road
 ## Grading Instructions
 Two possible grading options are provided below.
 
-### Option A: Quickest Setup (No API Keys Required)
+### Quickest Setup (TODO)
 1. **macOS:** Download the latest `.dmg` installer from [`~Releases/`](~Releases) and launch **SwipeBites**.
-2. **Windows / Linux:** Clone the repository and run `./kotlin run -m AppRemote` (uses the deployed Render server and preconfigured client keys—no `.env` file needed).
-3. Sign in with any Google account. *(Note: Because Render's free tier spins down after inactivity, the first login or session creation may take ~30–50 seconds while the server wakes up.)*
+2. **Windows / Linux:** Clone the repository and run `./kotlin run -m AppRemote`.
+3. Sign in with any Google account. If no Google account exists, create an account by clicking Sign Up and entering your email and a generated password *(Note: Because Render's free tier spins down after inactivity, the first login or session creation may take ~30–50 seconds while the server wakes up.)*
 
-### Option B: Testing Group Matching Alone
+### Testing Group Matching Alone
 To test multi-user group matching on one computer:
 1. Open **two (or more) instances** of the app (e.g., run `./kotlin run -m AppRemote` in two separate terminals, or open the installed app alongside a source run).
 2. Log in with **two (or more) different Google accounts**.
