@@ -62,6 +62,10 @@ The server runs on Render from the `Dockerfile`. Build the jar first, on a machi
 ## Design Documents
 
 ### [Project Proposal](https://git.uwaterloo.ca/cereid/SwipeBites/-/blob/main/~Documentation/product/SwipeBites_Product_Proposal.pdf?ref_type=heads)
+
+### [ER Diagram](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/ER-Diagram)
+
+### Class Diagram
 TODO
 
 
