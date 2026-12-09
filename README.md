@@ -75,6 +75,9 @@ TODO
 
 ## Team Contract
 
+### Team Reflections
+TODO
+
 - Josh (j696wu@uwaterloo.ca): Database, Data Collection
 - Savit (s87agarw@uwaterloo.ca): Algorithm, Server
 - Carter (cereid@uwaterloo.ca): Web Session + Profiles, Geolocation
