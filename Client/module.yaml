@@ -16,6 +16,7 @@ dependencies:
   # Image loading (pinned to 3.4.0 for Compose 1.11.x compatibility)
   - io.coil-kt.coil3:coil-compose:3.4.0
   - io.coil-kt.coil3:coil-network-ktor3:3.4.0
+  - org.jetbrains.compose.material:material-icons-core:1.7.3
 
 settings:
   compose:
