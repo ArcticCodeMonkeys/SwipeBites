@@ -161,7 +161,7 @@ Josh, Savit, Carter and Bright (CS 346, Fall 2026). Restaurant data from the Goo
 
 ### GenAI
 - **Tool:** [Claude Code](https://claude.com/claude-code) (Anthropic), run in the repository and connected to IntelliJ IDEA. Project context for every session comes from [`CLAUDE.md`](CLAUDE.md).
-- **Model:** Claude Opus. *TODO (Savit): confirm the versions.*
+- **Model:** Claude Opus 5.5 (Savit's work).
 - **How it was prompted:** for each piece of work we wrote the requirements, Claude Code read the code and proposed a plan, and we revised it until we agreed. It then worked through the resulting task list, running the tests after each step, and we reviewed every diff before committing. The requirements, plans and task lists are in [`~Documentation/genai/`](~Documentation/genai/README.md).
 - **What it was used for (Savit):** the recommendation engine (pipeline, learned taste, collaborative filtering, history rules, open-now filtering), verifying sign-in tokens on the server, swipe logging, the friends system, the appearance setting, the photo fallback script and most of the client tests. In the server refactor (steps 1–3), Savit wrote the code and Claude Code reviewed it.
 - **AI-generated code is marked in the files.** Files that are mostly generated start with an `AI-generated:` comment. Files with generated sections start with an `AI-generated sections:` comment listing them.
