@@ -41,7 +41,9 @@ See the [GitLab issues list](https://git.uwaterloo.ca/cereid/SwipeBites/-/issues
 - [ip-api.com](https://ip-api.com/): approximate location from the IP address
 - [Render](https://render.com/): server hosting
 
-**GenAI**: [Claude Code](https://claude.com/claude-code) (Anthropic) with Claude Opus 5.5. See [`~Documentation/genai/`](../genai/README.md) for the requirements, plans and task lists.
+**GenAI**: [Claude Code](https://claude.com/claude-code) (Anthropic) with Claude Opus 5.5 (Savit), and Gemini via Gemini CLI / Antigravity in IntelliJ (Josh). See [`~Documentation/genai/`](../genai/README.md) for the requirements, plans and task lists.
 - **Recommendation engine rebuild** (`ee3202d`, `c07704c`, `6c5de15`): Claude Code wrote it from an agreed plan, under demo deadline pressure. See `~Documentation/genai/rec-engine/`.
 - **Server refactor, steps 1–3** (`f3a858a`, `36768e2`): Savit wrote the code; Claude Code explained each step and reviewed the diffs. See `~Documentation/genai/server-refactor/`.
+- **Restaurant enrichment, photo resolution and catalog expansion** (`1f61f0a`, `d3aff97`, `0572a4c`): Gemini wrote `enrich_restaurants.py` and updated `collect_data.py`, `resolve_photos.py` and `seed_supabase.py` to expand the KW catalog to 400+ locations and drop places without photos. See `~Documentation/genai/data-collection/`.
+- **Initial website menu and multi-photo collector** (`6095531`): Gemini wrote `collect_menus.py` to fetch multi-photo food galleries and scrape verified website menus. See `~Documentation/genai/menu-collection/`.
 - *TODO (team): add any other GenAI use in this release.*

@@ -160,12 +160,13 @@ Josh, Savit, Carter and Bright (CS 346, Fall 2026). Restaurant data from the Goo
 - Services: [Supabase](https://supabase.com/) (database, Google sign-in, photo storage), [Google Places API](https://developers.google.com/maps/documentation/places/web-service) (restaurants, hours, photos), [Apify](https://apify.com/) (menus), [ip-api.com](https://ip-api.com/) (approximate location), [Render](https://render.com/) (server hosting)
 
 ### GenAI
-- **Tool:** [Claude Code](https://claude.com/claude-code) (Anthropic), run in the repository and connected to IntelliJ IDEA. Project context for every session comes from [`CLAUDE.md`](CLAUDE.md).
-- **Model:** Claude Opus 5.5 (Savit's work).
-- **How it was prompted:** for each piece of work we wrote the requirements, Claude Code read the code and proposed a plan, and we revised it until we agreed. It then worked through the resulting task list, running the tests after each step, and we reviewed every diff before committing. The requirements, plans and task lists are in [`~Documentation/genai/`](~Documentation/genai/README.md).
+- **Tools:** [Claude Code](https://claude.com/claude-code) (Anthropic), run in the repository and connected to IntelliJ IDEA; Gemini (Gemini CLI / Antigravity in IntelliJ IDEA). Project context for every session comes from [`CLAUDE.md`](CLAUDE.md) (referenced by `GEMINI.md` for Gemini sessions).
+- **Models:** Claude Opus 5.5 (Savit's work), Gemini (Josh's work).
+- **How it was prompted:** for each piece of work we wrote the requirements, the agent read the code and proposed a plan, and we revised it until we agreed. It then worked through the resulting task list, running checks/tests after each step, and we reviewed every diff before committing. The requirements, plans and task lists are in [`~Documentation/genai/`](~Documentation/genai/README.md).
 - **What it was used for (Savit):** the recommendation engine (pipeline, learned taste, collaborative filtering, history rules, open-now filtering), verifying sign-in tokens on the server, swipe logging, the friends system, the appearance setting, the photo fallback script and most of the client tests. In the server refactor (steps 1–3), Savit wrote the code and Claude Code reviewed it.
+- **What it was used for (Josh):** the Kitchener-Waterloo restaurant data collection, enrichment, photo CDN resolution and Supabase seeding scripts, as well as the menu scraping, gap-filling enrichment and menu-photo collection scripts.
 - **AI-generated code is marked in the files.** Files that are mostly generated start with an `AI-generated:` comment. Files with generated sections start with an `AI-generated sections:` comment listing them.
-- *TODO (Carter, Josh, Bright): add any GenAI you used, or state that you didn't.*
+- *TODO (Carter, Bright): add any GenAI you used, or state that you didn't.*
 
 ## License
 TODO

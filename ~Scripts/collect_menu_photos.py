@@ -1,3 +1,5 @@
+# AI-generated: written with Gemini (Gemini CLI / Antigravity) and reviewed by Josh.
+# The requirements and plan are in ~Documentation/genai/menu-collection/.
 """
 Free ($0) full-catalog menu photo collector, PDF-to-WebP renderer, and cleaner for
 all KW restaurants in `~Scripts/kw_restaurants.json`.

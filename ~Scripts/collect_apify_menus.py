@@ -1,3 +1,5 @@
+# AI-generated: written with Gemini (Gemini CLI / Antigravity) and reviewed by Josh.
+# The requirements and plan are in ~Documentation/genai/menu-collection/.
 """
 Fetches structured restaurant menus (`menu_items`) and real food dish photos (`photo_urls`)
 across Kitchener-Waterloo using an Apify Uber Eats Scraper Actor, fuzzy-matches them to

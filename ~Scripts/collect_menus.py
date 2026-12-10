@@ -1,3 +1,5 @@
+# AI-generated: written with Gemini (Gemini CLI / Antigravity) and reviewed by Josh.
+# The requirements and plan are in ~Documentation/genai/menu-collection/.
 """
 Collects multi-photo food galleries (`photo_urls`), strictly verified website-scraped
 menu items (`menu_items`), and menu/website links (`menu_url`) for all 450 KW restaurants

@@ -1,3 +1,5 @@
+# AI-generated: written with Gemini (Gemini CLI / Antigravity) and reviewed by Josh.
+# The requirements and plan are in ~Documentation/genai/data-collection/.
 """
 Collects restaurant data across Kitchener-Waterloo using Google Places API (New)
 and enriches with OpenStreetMap dietary data.

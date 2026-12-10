@@ -38,4 +38,5 @@ See the [GitLab issues list](https://git.uwaterloo.ca/cereid/SwipeBites/-/issues
 
 **GenAI**
 - Claude Code (Anthropic) was set up in the repository on 2026-10-01 (`b1cd4c4`).
-- *TODO (team): say what GenAI was used for in this release, or state that it wasn't.*
+- **Restaurant data collection and seeding** (`a825eed`): Josh used Gemini (Gemini CLI / Antigravity in IntelliJ) to write the initial `collect_data.py` and `seed_supabase.py` scripts. See `~Documentation/genai/data-collection/`.
+- *TODO (team): say what other GenAI was used in this release, or state that it wasn't.*

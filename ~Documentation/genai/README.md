@@ -4,10 +4,10 @@ The course asks teams that used GenAI to plan and build tasks to keep the requir
 
 ## Harness and models
 
-- **Harness:** [Claude Code](https://claude.com/claude-code) (Anthropic's CLI agent), run in the repository. It is connected to IntelliJ IDEA through the IDE's MCP server (`.mcp.json`).
-- **Project context:** [`CLAUDE.md`](../../CLAUDE.md) at the repository root. Claude Code loads it at the start of every session. It covers the modules, build commands, conventions and the current state of the project, and it was kept up to date as the project changed.
-- **Model:** Claude Opus 5.5 (Savit's work), Gemini Hydrogen 4.0 (Bright's work).
-- **Who:** Savit (algorithm and server). *TODO (team): Carter, Josh and Bright, add any GenAI tools you used. `GEMINI.md` is in `.gitignore`, so at least one person used Gemini.*
+- **Harness:** [Claude Code](https://claude.com/claude-code) (Anthropic's CLI agent), run in the repository and connected to IntelliJ IDEA through the IDE's MCP server (`.mcp.json`); Gemini (Gemini CLI / Antigravity in IntelliJ IDEA, Josh's work).
+- **Project context:** [`CLAUDE.md`](../../CLAUDE.md) at the repository root. Claude Code loads it at the start of every session, and `GEMINI.md` (gitignored) points Gemini sessions to it. It covers the modules, build commands, conventions and the current state of the project, and it was kept up to date as the project changed.
+- **Model:** Claude Opus 5.5 (Savit's work), Gemini Hydrogen 4.0 (Bright's work), Gemini (Josh's work).
+- **Who:** Savit (algorithm and server), Josh (database and data collection), Bright (UI/UX). *TODO (team): Carter, add any GenAI tools you used, or state that you didn't.*
 
 ## How we worked with it
 
@@ -25,6 +25,8 @@ Each folder has `requirements.md`, `plan.md` and `tasks.md`.
 
 | Folder | Work | Dates | Main commits |
 |---|---|---|---|
+| [`data-collection/`](data-collection/) | Restaurant data collection, enrichment, photo resolution and Supabase seeding | 2026-10-16 to 2026-11-20 | `a825eed`, `1f61f0a`, `d3aff97`, `0572a4c`, `7ea313a` |
+| [`menu-collection/`](menu-collection/) | Restaurant menu scraping (websites, Apify, PDFs, reviews) and visual menu photo collection | 2026-11-05 to 2026-12-03 | `6095531`, `7ea313a`, `cc3a43e`, `001ea18` |
 | [`rec-engine/`](rec-engine/) | Rebuild of the recommendation engine, then learning from stored swipes | 2026-11-13 to 2026-11-20 | `ee3202d`, `c07704c`, `8f20cce` to `371194a`, `ada4db4` |
 | [`server-refactor/`](server-refactor/) | Five-step server refactor ending in verified sign-in tokens | 2026-11-05 to 2026-11-19 | `f3a858a`, `36768e2`, `7192042` |
 | [`friends/`](friends/) | Two-way friends, username search and session invites | 2026-11-27 | `574e5d5` |

@@ -1,3 +1,5 @@
+# AI-generated: written with Gemini (Gemini CLI / Antigravity) and reviewed by Josh.
+# The requirements and plan are in ~Documentation/genai/data-collection/.
 """
 Resolves Google Places API photo references in the Supabase 'locations' table
 and local '~Scripts/kw_restaurants.json' to public lh3.googleusercontent.com URLs.
