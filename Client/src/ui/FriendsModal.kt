@@ -125,9 +125,10 @@ fun FriendsModal(
                 }
             }
 
-            // Only friends open a profile: their Would Eat list is hidden from everyone else
+            // Only friends get View: their Would Eat list is hidden from everyone else
             section("Your friends (${snapshot.friends.size})", snapshot.friends, showWhenEmpty = true) { profile ->
-                FriendRow(profile, modifier = Modifier.clickable { onView(profile) }) {
+                FriendRow(profile) {
+                    TextButton(onClick = { onView(profile) }) { Text("View") }
                     val confirming = confirmingRemovalId == profile.id
                     TextButton(
                         onClick = {
