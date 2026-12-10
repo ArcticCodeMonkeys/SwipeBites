@@ -1,3 +1,6 @@
+// AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+// The requirements and plan are in ~Documentation/genai/server-refactor/.
+
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.exceptions.RestException

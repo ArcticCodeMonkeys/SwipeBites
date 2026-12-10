@@ -1,3 +1,7 @@
+// AI-generated sections: written with Claude Code (Anthropic) and reviewed by Savit: the friends,
+// inbox and invite wiring, refreshing the access token, and the appearance setting. The rest was
+// written by the team. See the GenAI section of the README.
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope

@@ -1,3 +1,6 @@
+// AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+// See the GenAI section of the README.
+
 import kotlin.test.*
 import viewModel.SwipeViewModel
 

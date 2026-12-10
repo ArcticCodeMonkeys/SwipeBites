@@ -1,3 +1,7 @@
+// AI-generated sections: written with Claude Code (Anthropic) and reviewed by Savit:
+// DeckReordered, the reason and hours fields on DeckRestaurant, and the access token on Join. The
+// rest was written by the team. See the GenAI section of the README.
+
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json

@@ -1,3 +1,6 @@
+-- AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+-- The requirements and plan are in ~Documentation/genai/rec-engine/.
+
 -- Swipe logging for the recommendation engine (rec-engine-next-steps.md, step 3).
 -- Run once in the Supabase SQL editor.
 --

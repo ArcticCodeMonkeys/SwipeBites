@@ -1,3 +1,7 @@
+// AI-generated sections: written with Claude Code (Anthropic) and reviewed by Savit: the deck
+// state for the recommendation pipeline and the taste and swipe histories. The rest was written by
+// the team. See the GenAI section of the README.
+
 import io.ktor.server.websocket.*
 import model.FilterCriteria
 
