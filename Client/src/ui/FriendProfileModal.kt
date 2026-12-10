@@ -1,3 +1,6 @@
+// AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+// The requirements and plan are in ~Documentation/genai/friend-profiles/.
+
 package com.example.cs346_project.ui
 
 import androidx.compose.foundation.layout.Arrangement

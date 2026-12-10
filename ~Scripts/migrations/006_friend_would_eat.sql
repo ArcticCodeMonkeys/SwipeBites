@@ -1,3 +1,6 @@
+-- AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+-- The requirements and plan are in ~Documentation/genai/friend-profiles/.
+
 -- Lets friends see each other's "Would Eat" list on their profile. Run once in the Supabase SQL
 -- editor, BEFORE shipping a client that shows friend profiles. Without it, a friend's list reads
 -- as empty rather than failing.
