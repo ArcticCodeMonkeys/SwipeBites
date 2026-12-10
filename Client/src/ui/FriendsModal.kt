@@ -60,6 +60,7 @@ fun FriendsModal(
     onAdd: (FriendProfile) -> Unit,
     onAccept: (FriendProfile) -> Unit,
     onRemove: (FriendProfile) -> Unit,
+    onView: (FriendProfile) -> Unit,
     onClose: () -> Unit
 ) {
     // Restarts whenever the query changes, which cancels the previous run: its wait, or a search
@@ -124,8 +125,9 @@ fun FriendsModal(
                 }
             }
 
+            // Only friends open a profile: their Would Eat list is hidden from everyone else
             section("Your friends (${snapshot.friends.size})", snapshot.friends, showWhenEmpty = true) { profile ->
-                FriendRow(profile) {
+                FriendRow(profile, modifier = Modifier.clickable { onView(profile) }) {
                     val confirming = confirmingRemovalId == profile.id
                     TextButton(
                         onClick = {

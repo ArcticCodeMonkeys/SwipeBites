@@ -67,6 +67,22 @@ private class FakeFriendsBackend : FriendsBackend {
     override suspend fun deleteInvite(inviteId: Long) {
         record("delete invite $inviteId")
     }
+
+    val details = mutableMapOf<String, FriendDetails>()
+    val wouldEat = mutableMapOf<String, List<LocationRow>>()
+    /** Holds `loadDetails` for that friend until completed. */
+    val detailGates = mutableMapOf<String, CompletableDeferred<Unit>>()
+
+    override suspend fun loadDetails(friendId: String): FriendDetails? {
+        record("details $friendId")
+        detailGates[friendId]?.await()
+        return details[friendId]
+    }
+
+    override suspend fun loadWouldEat(friendId: String): List<LocationRow> {
+        record("would eat $friendId")
+        return wouldEat[friendId].orEmpty()
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -210,5 +226,55 @@ class FriendsViewModelTest {
         viewModel.signOut()
         assertEquals(FriendsSnapshot(), state().snapshot)
         assertEquals(emptyList(), state().searchResults)
+    }
+
+    @Test
+    fun `opening a profile loads their details and Would Eat list`() = runTest {
+        backend.details["alice"] = FriendDetails("Waterloo", listOf("Thai"), listOf("Vegan"))
+        backend.wouldEat["alice"] = listOf(LocationRow("loc-1", "Lancaster Smokehouse"))
+        viewModel.openProfile(alice)
+
+        val view = assertNotNull(state().viewing)
+        assertEquals(alice, view.friend)
+        assertFalse(view.isLoading)
+        assertEquals("Waterloo", view.details?.location)
+        assertEquals(listOf("Lancaster Smokehouse"), view.wouldEat.map { it.name })
+        assertNull(view.error)
+    }
+
+    @Test
+    fun `a failed load shows an error instead of an empty profile`() = runTest {
+        backend.failWith = IllegalStateException("network down")
+        viewModel.openProfile(alice)
+        val view = assertNotNull(state().viewing)
+        assertFalse(view.isLoading)
+        assertNotNull(view.error)
+    }
+
+    @Test
+    fun `a slow profile can't replace the one opened after it`() = runTest {
+        backend.detailGates["alice"] = CompletableDeferred()
+        backend.details["alice"] = FriendDetails("Waterloo")
+        backend.details["bob"] = FriendDetails("Kitchener")
+        launch { viewModel.openProfile(alice) }
+        runCurrent()
+        assertEquals(true, state().viewing?.isLoading)
+
+        viewModel.openProfile(bob)
+        backend.detailGates["alice"]!!.complete(Unit)
+        runCurrent()
+        assertEquals(bob, state().viewing?.friend)
+        assertEquals("Kitchener", state().viewing?.details?.location)
+    }
+
+    @Test
+    fun `closing a profile while it loads keeps it closed`() = runTest {
+        backend.detailGates["alice"] = CompletableDeferred()
+        launch { viewModel.openProfile(alice) }
+        runCurrent()
+        viewModel.closeProfile()
+        backend.detailGates["alice"]!!.complete(Unit)
+        runCurrent()
+        assertNull(state().viewing)
     }
 }

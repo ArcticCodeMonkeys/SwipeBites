@@ -28,6 +28,14 @@ data class UserProfile(
     val avatarUrl: String? = null
 )
 
+/** Up to two initials from a display name, for when there's no photo. */
+fun initialsOf(name: String): String = name
+    .split(" ")
+    .mapNotNull { it.firstOrNull()?.uppercase() }
+    .joinToString("")
+    .take(2)
+    .ifEmpty { "?" }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(user: UserProfile,
@@ -55,31 +63,7 @@ fun ProfileScreen(user: UserProfile,
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Profile Photo Placeholder
-        Box(
-            modifier = Modifier
-                .size(120.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            if (user.avatarUrl != null) {
-                AsyncImage(
-                    model = user.avatarUrl,
-                    contentDescription = "Profile photo",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Text(user.initials, fontSize = 40.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // User Info Header
-        Text(text = user.name, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text(text = user.location, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ProfileHeader(user)
 
         Spacer(modifier = Modifier.height(12.dp))
         FlowRow(
@@ -109,46 +93,11 @@ fun ProfileScreen(user: UserProfile,
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        // Food Preferences Section
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "Preferences",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-            // FlowRow automatically wraps chips to the next line if they run out of horizontal space
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                user.preferences.forEach { pref ->
-                    FilterChip(selected = true, onClick = { }, label = { Text(pref) })
-                }
-            }
-        }
+        ChipSection("Preferences", user.preferences)
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Dietary Restrictions Section
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "Dietary Restrictions",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                user.dietaryRestrictions.forEach { diet ->
-                    FilterChip(selected = true, onClick = { }, label = { Text(diet) })
-                }
-            }
-        }
+        ChipSection("Dietary Restrictions", user.dietaryRestrictions)
 
         Spacer(modifier = Modifier.height(32.dp))
         HorizontalDivider()
@@ -194,5 +143,61 @@ fun ProfileScreen(user: UserProfile,
         }
 
         Spacer(modifier = Modifier.height(32.dp))
+    }
+}
+
+/** Photo (or initials), name and location: the top of your profile and of a friend's. */
+@Composable
+internal fun ProfileHeader(user: UserProfile) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .size(120.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            if (user.avatarUrl != null) {
+                AsyncImage(
+                    model = user.avatarUrl,
+                    contentDescription = "Profile photo",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Text(user.initials, fontSize = 40.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(text = user.name, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(text = user.location, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A titled row of chips. FlowRow wraps them to the next line when they run out of room. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ChipSection(title: String, labels: List<String>, emptyText: String? = null) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = title,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+        if (labels.isEmpty() && emptyText != null) {
+            Text(emptyText, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            labels.forEach { label ->
+                FilterChip(selected = true, onClick = { }, label = { Text(label) })
+            }
+        }
     }
 }

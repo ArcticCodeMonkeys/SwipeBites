@@ -1,5 +1,6 @@
 import io.github.jan.supabase.postgrest.exception.PostgrestRestException
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.query.filter.PostgrestFilterBuilder
 import kotlinx.serialization.Serializable
@@ -9,6 +10,13 @@ data class FriendProfile(
     val id: String,
     val username: String,
     val avatarUrl: String? = null
+)
+
+/** What a friend's profile page shows beyond [FriendProfile]. */
+data class FriendDetails(
+    val location: String? = null,
+    val preferences: List<String> = emptyList(),
+    val dietaryRestrictions: List<String> = emptyList()
 )
 
 /** An invite from a friend to join their session. */
@@ -53,6 +61,16 @@ private data class ProfileRow(
     val id: String,
     val username: String? = null,
     val avatar_url: String? = null
+)
+
+// Named columns, so a friend's profile never sends their email to the client
+private const val FRIEND_DETAILS_COLUMNS = "location,preferences,dietary_restrictions"
+
+@Serializable
+private data class FriendDetailsRow(
+    val location: String? = null,
+    val preferences: List<String>? = null,
+    val dietary_restrictions: List<String>? = null
 )
 
 @Serializable
@@ -115,6 +133,18 @@ suspend fun searchProfiles(myId: String, query: String): List<FriendProfile> {
         limit(FRIEND_SEARCH_LIMIT.toLong())
     }.decodeList<ProfileRow>().mapNotNull { it.toFriendProfile() }
 }
+
+/** The profile details of [friendId], or null if they have no profile. */
+suspend fun loadFriendDetails(friendId: String): FriendDetails? =
+    supabase.from("profiles").select(Columns.raw(FRIEND_DETAILS_COLUMNS)) {
+        filter { eq("id", friendId) }
+    }.decodeList<FriendDetailsRow>().firstOrNull()?.let {
+        FriendDetails(
+            location = it.location?.takeIf(String::isNotBlank),
+            preferences = it.preferences.orEmpty(),
+            dietaryRestrictions = it.dietary_restrictions.orEmpty()
+        )
+    }
 
 suspend fun sendFriendRequest(myId: String, targetId: String): FriendRequestOutcome {
     require(targetId != myId) { "You cannot add yourself as a friend" }
