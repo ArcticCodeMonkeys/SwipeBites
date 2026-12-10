@@ -21,3 +21,21 @@ See the [GitLab issues list](https://git.uwaterloo.ca/cereid/SwipeBites/-/issues
 
 - `SwipeBites-0.2.dmg` - macOS desktop client
 - `SwipeBites-Server-0.2.dmg` - macOS server service
+
+## Attribution
+
+**Libraries**
+- [Kotlin](https://kotlinlang.org/) and [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/) (foundation, Material 3, desktop): language and UI
+- [Amper](https://github.com/JetBrains/amper): build system
+- [Ktor](https://ktor.io/) 3.5.2: server (CIO, WebSockets) and client (core, CIO, Darwin, WebSockets)
+- [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) 1.11.0: JSON for the WebSocket protocol and database rows
+- [supabase-kt](https://github.com/supabase-community/supabase-kt) 3.8.0: Auth and Postgrest
+- [Coil](https://coil-kt.github.io/coil/) 3.4.0: image loading
+
+**Data and services**
+- [Supabase](https://supabase.com/): database and Google sign-in
+- [Google Places API](https://developers.google.com/maps/documentation/places/web-service): restaurant data, collected by the scripts in `~Scripts/`
+
+**GenAI**
+- Claude Code (Anthropic) was set up in the repository on 2026-10-01 (`b1cd4c4`).
+- *TODO (team): say what GenAI was used for in this release, or state that it wasn't.*

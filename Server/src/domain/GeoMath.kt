@@ -1,3 +1,6 @@
+// AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+// The requirements and plan are in ~Documentation/genai/rec-engine/.
+
 import kotlin.math.*
 
 private const val EARTH_RADIUS_KM = 6371.0

@@ -1,3 +1,6 @@
+// AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+// The requirements and plan are in ~Documentation/genai/rec-engine/.
+
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.LocalTime

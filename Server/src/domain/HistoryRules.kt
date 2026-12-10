@@ -1,3 +1,6 @@
+// AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+// The requirements and plan are in ~Documentation/genai/rec-engine/.
+
 /** What a member's past sessions say about specific restaurants, for candidate generation and CF. */
 data class SwipeHistory(
     /** restaurantId → share of recent swipes on it that were likes; empty below the CF threshold. */

@@ -1,3 +1,7 @@
+// AI-generated sections: written with Claude Code (Anthropic) and reviewed by Savit: the tests for
+// token verification, saving swipes and taste, and deck reasons and reordering. The rest was
+// written by the team. See the GenAI section of the README.
+
 import io.ktor.client.plugins.websocket.*
 import io.ktor.client.request.*
 import io.ktor.server.application.*

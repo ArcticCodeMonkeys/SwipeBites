@@ -23,3 +23,25 @@ This release expands SwipeBites from a shared swiping prototype into a more pers
 - Desktop executable JAR packaging for distribution.
 
 See the [GitLab issues list](https://git.uwaterloo.ca/cereid/SwipeBites/-/issues) for related work.
+
+## Attribution
+
+**Libraries**
+- [Kotlin](https://kotlinlang.org/) and [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/) (foundation, Material 3, desktop): language and UI
+- [Amper](https://github.com/JetBrains/amper): build system
+- [Ktor](https://ktor.io/) 3.5.2: server (CIO, WebSockets) and client (core, CIO, Darwin, WebSockets)
+- [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) 1.11.0: JSON for the WebSocket protocol and database rows
+- [supabase-kt](https://github.com/supabase-community/supabase-kt) 3.8.0: Auth, Postgrest and Storage (profile photos)
+- [Coil](https://coil-kt.github.io/coil/) 3.4.0: image loading
+- [kotlin-test](https://kotlinlang.org/api/latest/kotlin.test/) 2.4.10 and Ktor's server test host: tests
+
+**Data and services**
+- [Supabase](https://supabase.com/): database, Google sign-in and photo storage
+- [Google Places API](https://developers.google.com/maps/documentation/places/web-service): restaurant data
+- [ip-api.com](https://ip-api.com/): approximate location from the IP address
+- [Render](https://render.com/): server hosting
+
+**GenAI**: [Claude Code](https://claude.com/claude-code) (Anthropic) with Claude Opus 5.5. See [`~Documentation/genai/`](../genai/README.md) for the requirements, plans and task lists.
+- **Recommendation engine rebuild** (`ee3202d`, `c07704c`, `6c5de15`): Claude Code wrote it from an agreed plan, under demo deadline pressure. See `~Documentation/genai/rec-engine/`.
+- **Server refactor, steps 1–3** (`f3a858a`, `36768e2`): Savit wrote the code; Claude Code explained each step and reviewed the diffs. See `~Documentation/genai/server-refactor/`.
+- *TODO (team): add any other GenAI use in this release.*

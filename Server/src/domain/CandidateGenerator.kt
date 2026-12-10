@@ -1,3 +1,6 @@
+// AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+// The requirements and plan are in ~Documentation/genai/rec-engine/.
+
 /**
  * Stage 1: narrows the full catalog down to restaurants the group could actually go to.
  *

@@ -86,8 +86,8 @@ TODO
 
 ## Releases
 
-- [Version 0.2 Release](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Version-0.2-Release)
-- [Version 1.0.3 Release](~Documentation/releases/Version%201.0.3%20Release.md)
+- [Version 0.2 Release](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Version-1.0.2-Release)
+- [Version 1.0.3 Release](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Version-1.0.3-Release)
 - [Version 1.0.4 Release](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Version-1.0.4-Release)
 
 ## Roadmap
@@ -148,6 +148,24 @@ TODO
     - Pull structured menu items using scraping APIs to display directly on the swipe cards
 ## Authors and acknowledgment
 Josh, Savit, Carter and Bright (CS 346, Fall 2026). Restaurant data from the Google Places API; menus scraped through Apify.
+
+### Dependencies
+- [Kotlin](https://kotlinlang.org/) and [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/) (foundation, Material 3, Material Icons core, desktop): language and UI
+- [Amper](https://github.com/JetBrains/amper): build system
+- [Ktor](https://ktor.io/) 3.5.2: server (CIO, WebSockets) and client (core, CIO, Darwin, WebSockets)
+- [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) 1.11.0: JSON for the WebSocket protocol and database rows
+- [supabase-kt](https://github.com/supabase-community/supabase-kt) 3.8.0: Auth, Postgrest and Storage
+- [Coil](https://coil-kt.github.io/coil/) 3.4.0: image loading
+- Tests: [kotlin-test](https://kotlinlang.org/api/latest/kotlin.test/) 2.4.10, kotlinx-coroutines-test 1.11.0 and Ktor's server test host
+- Services: [Supabase](https://supabase.com/) (database, Google sign-in, photo storage), [Google Places API](https://developers.google.com/maps/documentation/places/web-service) (restaurants, hours, photos), [Apify](https://apify.com/) (menus), [ip-api.com](https://ip-api.com/) (approximate location), [Render](https://render.com/) (server hosting)
+
+### GenAI
+- **Tool:** [Claude Code](https://claude.com/claude-code) (Anthropic), run in the repository and connected to IntelliJ IDEA. Project context for every session comes from [`CLAUDE.md`](CLAUDE.md).
+- **Model:** Claude Opus 5.5 (Savit's work).
+- **How it was prompted:** for each piece of work we wrote the requirements, Claude Code read the code and proposed a plan, and we revised it until we agreed. It then worked through the resulting task list, running the tests after each step, and we reviewed every diff before committing. The requirements, plans and task lists are in [`~Documentation/genai/`](~Documentation/genai/README.md).
+- **What it was used for (Savit):** the recommendation engine (pipeline, learned taste, collaborative filtering, history rules, open-now filtering), verifying sign-in tokens on the server, swipe logging, the friends system, the appearance setting, the photo fallback script and most of the client tests. In the server refactor (steps 1–3), Savit wrote the code and Claude Code reviewed it.
+- **AI-generated code is marked in the files.** Files that are mostly generated start with an `AI-generated:` comment. Files with generated sections start with an `AI-generated sections:` comment listing them.
+- *TODO (Carter, Josh, Bright): add any GenAI you used, or state that you didn't.*
 
 ## License
 TODO

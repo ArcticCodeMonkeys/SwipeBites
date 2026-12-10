@@ -1,3 +1,6 @@
+// AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+// The requirements and plan are in ~Documentation/genai/rec-engine/.
+
 import java.time.LocalDateTime
 
 /** What the engine knows about one session member's tastes. */

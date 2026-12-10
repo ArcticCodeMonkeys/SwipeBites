@@ -1,3 +1,5 @@
+# AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+# See the GenAI section of the README.
 """
 Replaces broken photo URLs in the Supabase 'locations' table with fresh ones from Google Places.
 

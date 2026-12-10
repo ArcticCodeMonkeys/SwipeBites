@@ -1,3 +1,6 @@
+-- AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+-- The requirements and plan are in ~Documentation/genai/friends/.
+
 -- Two-way friends with requests, and invites to a live session. Run once in the Supabase SQL
 -- editor, BEFORE shipping a client that uses these tables.
 --

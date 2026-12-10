@@ -1,3 +1,6 @@
+// AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+// The requirements and plan are in ~Documentation/genai/friends/.
+
 package com.example.cs346_project.ui
 
 import FriendProfile

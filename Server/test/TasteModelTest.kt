@@ -1,3 +1,6 @@
+// AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+// The requirements and plan are in ~Documentation/genai/rec-engine/.
+
 import CuisineCategory.CAFE
 import CuisineCategory.JAPANESE
 import CuisineCategory.PIZZA_ITALIAN

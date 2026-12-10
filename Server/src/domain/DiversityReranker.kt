@@ -1,3 +1,6 @@
+// AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+// The requirements and plan are in ~Documentation/genai/rec-engine/.
+
 /**
  * Stage 3: re-orders a scored deck so the same cuisine doesn't appear several cards in a row.
  *

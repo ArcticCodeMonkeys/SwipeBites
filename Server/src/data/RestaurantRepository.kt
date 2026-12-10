@@ -1,3 +1,7 @@
+// AI-generated sections: written with Claude Code (Anthropic) and reviewed by Savit:
+// CachedRestaurantRepository (catalog caching). The rest was written by the team. See the GenAI
+// section of the README.
+
 import kotlinx.serialization.Serializable
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from

@@ -1,3 +1,7 @@
+// AI-generated sections: written with Claude Code (Anthropic) and reviewed by Savit: the
+// appearance (light, dark, match system) setting. The rest was written by the team. See the GenAI
+// section of the README.
+
 package com.example.cs346_project.ui
 
 import androidx.compose.foundation.layout.*
