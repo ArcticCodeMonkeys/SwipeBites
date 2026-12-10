@@ -9,6 +9,7 @@ data class Restaurant(
     val dietaryFlags: List<String> = emptyList(),
     val photoUrl: String? = null,
     val photoUrls: List<String> = emptyList(),
+    val menuPhotoUrls: List<String> = emptyList(),
     val menuItems: List<String> = emptyList(),
     val menuUrl: String? = null,
     val address: String? = null,

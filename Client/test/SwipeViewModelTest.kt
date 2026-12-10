@@ -40,6 +40,7 @@ class SwipeViewModelTest {
                     dietaryFlags = listOf("halal", "vegan"),
                     photoUrl = "main.jpg",
                     photoUrls = listOf("alt.jpg"),
+                    menuPhotoUrls = listOf("menu.jpg"),
                     menuItems = listOf("Pad Thai ($15.99)"),
                     reason = "Because everyone likes Thai"
                 )
@@ -51,6 +52,7 @@ class SwipeViewModelTest {
         // Cuisine tags like "vegan" count as dietary flags, without duplicates
         assertEquals(listOf("halal", "vegan", "thai"), card.dietaryFlags)
         assertEquals(listOf("main.jpg", "alt.jpg"), card.photoCandidates)
+        assertEquals(listOf("menu.jpg", "alt.jpg"), card.featuredMenuPhotos)
         assertEquals(MenuItem("Pad Thai", price = "$15.99"), card.menuItems.single())
         assertEquals("Because everyone likes Thai", card.reason)
     }

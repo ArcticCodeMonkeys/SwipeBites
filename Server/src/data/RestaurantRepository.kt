@@ -51,6 +51,7 @@ private fun Location.toRestaurantOrNull(): Restaurant? {
         dietaryFlags = (dietary_flags.orEmpty() + cuisine_tags.orEmpty()).distinct(),
         photoUrl = photo_url,
         photoUrls = photo_urls.orEmpty(),
+        menuPhotoUrls = menu_photo_urls.orEmpty(),
         menuItems = menu_items.orEmpty(),
         menuUrl = menu_url,
         address = address,

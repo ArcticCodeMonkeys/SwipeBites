@@ -5,7 +5,11 @@ import model.toRestaurantCard
 
 class RestaurantCardTest {
 
-    private fun card(photoUrl: String? = null, photoUrls: List<String> = emptyList()) = RestaurantCard(
+    private fun card(
+        photoUrl: String? = null,
+        photoUrls: List<String> = emptyList(),
+        menuPhotoUrls: List<String> = emptyList()
+    ) = RestaurantCard(
         restaurantId = "a",
         name = "Restaurant",
         photoUrl = photoUrl,
@@ -13,7 +17,8 @@ class RestaurantCardTest {
         rating = 4f,
         distanceString = "",
         displayTags = emptyList(),
-        photoUrls = photoUrls
+        photoUrls = photoUrls,
+        menuPhotoUrls = menuPhotoUrls
     )
 
     @Test
@@ -33,11 +38,25 @@ class RestaurantCardTest {
     }
 
     @Test
-    fun `a card has a menu with dishes or a menu link`() {
+    fun `featured menu photos combine menu and gallery photos without the main photo or duplicates`() {
+        val result = card(
+            photoUrl = "main.jpg",
+            photoUrls = listOf("main.jpg", "dish1.jpg", "dish2.jpg", " "),
+            menuPhotoUrls = listOf("menu1.jpg", "dish1.jpg", "main.jpg")
+        ).featuredMenuPhotos
+
+        assertEquals(listOf("menu1.jpg", "dish1.jpg", "dish2.jpg"), result)
+    }
+
+    @Test
+    fun `a card has a menu with dishes, featured photos, or a menu link`() {
         assertFalse(card().hasMenu)
         assertFalse(card().copy(menuUrl = " ").hasMenu)
+        assertFalse(card("main.jpg", photoUrls = listOf("main.jpg")).hasMenu)
         assertTrue(card().copy(menuUrl = "https://example.com/menu").hasMenu)
         assertTrue(card().copy(menuItems = listOf(MenuItem("Pho"))).hasMenu)
+        assertTrue(card(menuPhotoUrls = listOf("menu1.jpg")).hasMenu)
+        assertTrue(card("main.jpg", photoUrls = listOf("main.jpg", "dish1.jpg")).hasMenu)
     }
 
     @Test
@@ -56,11 +75,13 @@ class RestaurantCardTest {
             id = "a",
             name = "Pho Dau Bo",
             photo_url = "photo.jpg",
+            photo_urls = listOf("photo.jpg", "dish.jpg"),
             price_level = "$",
             rating = 4.4f,
             cuisine_tags = listOf("vietnamese", "vegetarian"),
             dietary_flags = listOf("vegetarian", "halal"),
             menu_items = listOf("Pho ($14.00)"),
+            menu_photo_urls = listOf("menu.jpg"),
             latitude = 43.47,
             longitude = -80.54
         ).toRestaurantCard()
@@ -72,6 +93,9 @@ class RestaurantCardTest {
         // Same merge as the server's deck
         assertEquals(listOf("vegetarian", "halal", "vietnamese"), card.dietaryFlags)
         assertEquals(MenuItem("Pho", price = "$14.00"), card.menuItems.single())
+        assertEquals(listOf("photo.jpg", "dish.jpg"), card.photoUrls)
+        assertEquals(listOf("menu.jpg"), card.menuPhotoUrls)
+        assertEquals(listOf("menu.jpg", "dish.jpg"), card.featuredMenuPhotos)
         assertNotNull(googleMapsDirectionsUrl(card))
     }
 
@@ -82,5 +106,8 @@ class RestaurantCardTest {
         assertEquals("", card.priceTier)
         assertEquals(emptyList(), card.displayTags)
         assertEquals(emptyList(), card.menuItems)
+        assertEquals(emptyList(), card.photoUrls)
+        assertEquals(emptyList(), card.menuPhotoUrls)
+        assertEquals(emptyList(), card.featuredMenuPhotos)
     }
 }

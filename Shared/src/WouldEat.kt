@@ -18,19 +18,21 @@ data class LocationRow(
     val id: String,
     val name: String = "",
     val photo_url: String? = null,
+    val photo_urls: List<String>? = null,
     val price_level: String? = null,
     val rating: Float? = null,
     val cuisine_tags: List<String>? = null,
     val dietary_flags: List<String>? = null,
     val menu_items: List<String>? = null,
     val menu_url: String? = null,
+    val menu_photo_urls: List<String>? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
     val address: String? = null
 )
 
 private const val LOCATION_COLUMNS =
-    "id,name,photo_url,price_level,rating,cuisine_tags,dietary_flags,menu_items,menu_url,latitude,longitude,address"
+    "id,name,photo_url,photo_urls,price_level,rating,cuisine_tags,dietary_flags,menu_items,menu_url,menu_photo_urls,latitude,longitude,address"
 
 @Serializable
 private data class WouldEatRow(

@@ -23,12 +23,27 @@ data class RestaurantCard(
     /** Opening hours right now, e.g. "Open until 10 PM". */
     val hoursNote: String? = null,
     /** More photos of the restaurant, tried in order when [photoUrl] doesn't load. */
-    val photoUrls: List<String> = emptyList()
+    val photoUrls: List<String> = emptyList(),
+    /** Menu photos scraped for the restaurant, shown in the menu view. */
+    val menuPhotoUrls: List<String> = emptyList()
 ) {
-    val hasMenu: Boolean get() = menuItems.isNotEmpty() || !menuUrl.isNullOrBlank()
+    val hasMenu: Boolean
+        get() = menuItems.isNotEmpty() || featuredMenuPhotos.isNotEmpty() || !menuUrl.isNullOrBlank()
 
     /** Every photo to try, main photo first. */
     val photoCandidates: List<String> get() = (listOfNotNull(photoUrl) + photoUrls).distinct()
+
+    /** Menu and gallery photos shown as featured items in the menu view, excluding the main card photo. */
+    val featuredMenuPhotos: List<String>
+        get() {
+            val main = photoUrl?.trim()
+            return (menuPhotoUrls + photoUrls)
+                .asSequence()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && it != main }
+                .distinct()
+                .toList()
+        }
 }
 
 /**
@@ -55,5 +70,7 @@ fun LocationRow.toRestaurantCard(): RestaurantCard = RestaurantCard(
     menuUrl = menu_url,
     latitude = latitude,
     longitude = longitude,
-    menuItems = menu_items.orEmpty().map(::parseMenuItem)
+    menuItems = menu_items.orEmpty().map(::parseMenuItem),
+    photoUrls = photo_urls.orEmpty(),
+    menuPhotoUrls = menu_photo_urls.orEmpty()
 )
