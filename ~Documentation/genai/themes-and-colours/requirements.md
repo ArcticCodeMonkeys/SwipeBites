@@ -1,4 +1,4 @@
-2026-12-01
+2026-12 - refer to 94b4b802, 4bc413a3, f4c74a86, bb20b4c7
 
 Colours were initially too basic (lots of monochrome-based colours like white and gray) and hardcoded, which meant we needed a massive upgrade. Gemini was prompted to create a colour template to increase the amount of colours that could be used to transform the UI's designs, then a theme template so that each design utilized a distinct colour, based on several modifications and commands until satisfied (examples of commands were to provide ideas on colour contrast and providing an opinion on which design would fit best).
 
