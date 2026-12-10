@@ -173,7 +173,7 @@ Launch phase (December 2026). Sprints 1–3 are complete. Compared with the road
 - Other stretch goals (meetups, offline mode, global geolocation) weren't started.
 
 ## Grading Instructions
-Two possible grading options are provided below.
+Setup instructions are provided below.
 
 ### Quickest Setup (TODO)
 1. **macOS:** Download the latest `.dmg` installer from [`~Releases/`](~Releases) and launch **SwipeBites**.
