@@ -1,0 +1,40 @@
+# GenAI planning documents
+
+The course asks teams that used GenAI to plan and build tasks to keep the requirements, plans and task lists they gave it. This folder holds them, one subfolder per piece of work.
+
+## Harness and models
+
+- **Harness:** [Claude Code](https://claude.com/claude-code) (Anthropic's CLI agent), run in the repository. It is connected to IntelliJ IDEA through the IDE's MCP server (`.mcp.json`).
+- **Project context:** [`CLAUDE.md`](../../CLAUDE.md) at the repository root. Claude Code loads it at the start of every session. It covers the modules, build commands, conventions and the current state of the project, and it was kept up to date as the project changed.
+- **Models:** Claude Opus. *TODO (Savit): confirm the model versions used over the term.*
+- **Who:** Savit (algorithm and server). *TODO (team): Carter, Josh and Bright, add any GenAI tools you used. `GEMINI.md` is in `.gitignore`, so at least one person used Gemini.*
+
+## How we worked with it
+
+Each piece of work followed the same loop:
+
+1. **Requirements:** we described what we wanted and the constraints (the course, the deadline, who owns which part).
+2. **Plan:** Claude Code read the relevant code and proposed a plan. We changed it until we agreed with it.
+3. **Tasks:** the plan became an ordered checklist. Claude Code worked through it and ran the tests after each step. We reviewed every diff before committing.
+
+How much code it wrote varied. In the server refactor, Savit wrote the code and Claude Code explained each step and reviewed the diffs. Under deadline pressure (the recommendation engine rebuild before the 1.0.3 demo, and the friends system), Claude Code wrote most of the code from an agreed plan.
+
+## Contents
+
+Each folder has `requirements.md`, `plan.md` and `tasks.md`.
+
+| Folder | Work | Dates | Main commits |
+|---|---|---|---|
+| [`rec-engine/`](rec-engine/) | Rebuild of the recommendation engine, then learning from stored swipes | 2026-11-13 to 2026-11-20 | `ee3202d`, `c07704c`, `8f20cce` to `371194a`, `ada4db4` |
+| [`server-refactor/`](server-refactor/) | Five-step server refactor ending in verified sign-in tokens | 2026-11-05 to 2026-11-19 | `f3a858a`, `36768e2`, `7192042` |
+| [`friends/`](friends/) | Two-way friends, username search and session invites | 2026-11-27 | `574e5d5` |
+| [`friend-profiles/`](friend-profiles/) | Viewing a friend's profile and Would Eat list | 2026-12-10 | `c98b9fd`, `927b0ab` |
+
+Other work done with Claude Code from a short plan, without separate documents: open-now filtering (`ada4db4`), the photo fallback and `refresh_photos.py` (`103de83`), the client tests (`e4599a4`), and packaging the 1.0.4 release.
+
+## Original versus reconstructed
+
+Planning happened in Claude Code sessions, and most of it was never saved as files. To meet the requirement afterwards, most documents here were **reconstructed in December 2026** from the commits, the design documents and session notes. Each file says which it is at the top. Two documents were written at the time and are linked rather than copied:
+
+- [`~Documentation/recommendation-engine.md`](../recommendation-engine.md), section "Roadmap: learning from stored swipes": the plan for phase 2 of the engine, agreed 2026-11-19.
+- [`~Documentation/rec-engine-next-steps.md`](../rec-engine-next-steps.md): the task list for that plan, written by Claude Code on 2026-11-19 as a handoff between sessions and checked off as items were done.

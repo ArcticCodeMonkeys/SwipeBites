@@ -77,6 +77,7 @@ Uses **Amper** (JetBrains build system) — NOT Gradle. Config files are `module
 An offline simulation of the engine lives in `Server/test/sim/` (gitignored); see the comment at the top of `SimTest.kt`.
 
 ## Documentation
+- `~Documentation/genai/` — GenAI requirements, plans and task lists for the course, one folder per piece of work
 - `~Documentation/recommendation-engine.md` — how the engine works, with simulation results
 - `~Documentation/rec-engine-next-steps.md` — engine roadmap and status
 - `~Documentation/architecture/` — backend and WebSocket sequence diagrams
