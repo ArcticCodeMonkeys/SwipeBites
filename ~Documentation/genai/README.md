@@ -6,7 +6,7 @@ The course asks teams that used GenAI to plan and build tasks to keep the requir
 
 - **Harness:** [Claude Code](https://claude.com/claude-code) (Anthropic's CLI agent), run in the repository. It is connected to IntelliJ IDEA through the IDE's MCP server (`.mcp.json`).
 - **Project context:** [`CLAUDE.md`](../../CLAUDE.md) at the repository root. Claude Code loads it at the start of every session. It covers the modules, build commands, conventions and the current state of the project, and it was kept up to date as the project changed.
-- **Model:** Claude Opus 5.5 (Savit's work).
+- **Model:** Claude Opus 5.5 (Savit's work), Gemini Hydrogen 4.0 (Bright's work).
 - **Who:** Savit (algorithm and server). *TODO (team): Carter, Josh and Bright, add any GenAI tools you used. `GEMINI.md` is in `.gitignore`, so at least one person used Gemini.*
 
 ## How we worked with it
