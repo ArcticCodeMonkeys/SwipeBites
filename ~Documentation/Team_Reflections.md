@@ -8,16 +8,16 @@
 ## 1. Proposed vs. Final Features
 
 ### Vision vs. Final Product
-Our original vision was a collaborative app that eliminates group-chat indecision: friends join a shared lobby, filter automatically by combined dietary restrictions, swipe right ("Eat") or left ("Skip"), and hit an instant "Match Found!" screen once everyone agrees. Our final **v1.0.4** release delivers that core loop—and goes further than planned on both the recommendation engine (multi-stage real-time adaptation, learned tastes, collaborative filtering, open-now filtering) and restaurant data (pulling our **Menu Integration** stretch goal into the core product via Apify scraping so users can tap a card to see dishes and prices).
+Our original vision was a collaborative app that eliminates group-chat indecision: friends join a shared lobby, filter automatically by combined dietary restrictions, swipe right ("Eat") or left ("Skip"), and hit an instant "Match Found!" screen once everyone agrees. Our final **v1.0.5** release delivers that core loop—and goes further than planned on both the recommendation engine (multi-stage real-time adaptation, learned tastes, collaborative filtering, open-now filtering) and restaurant data (pulling our **Menu Integration** stretch goal into the core product via Apify scraping so users can tap a card to see dishes and prices).
 
 | Feature Area | Final Status | Summary |
 |---|---|---|
 | **Group Swiping & Live Match** | **Completed & Expanded** | Shareable lobby codes, friend invites, synced WebSocket decks, instant Match Found (accept/reject + Google Maps directions), rejoin preserving swipes, and deck-exhausted fallback (*Relax Filters* / *Our Best Pick*). |
 | **Recommendation Engine & Filters** | **Completed & Exceeded** | Strict union of lobby dietary filters, costed soft-filter relaxation, group-fair scoring (`mean − 0.5σ`), learned taste vectors, item-item CF, MMR diversity + exploration slot, one location per chain, and live re-ranking after every swipe. |
-| **KW Database & Menus** | **Completed & Expanded** | ~441 KW restaurants (Google Places API) with hours, tags, multi-photo fallback, plus scraped menus and prices. |
-| **Profiles, Friends & Would Eat** | **Completed (Core)** | Google Auth (server-verified JWTs), avatars, dietary/cuisine tags, two-way friend requests, username search, session invites, and a searchable `would_eat` list synced with right-swipes. |
+| **KW Database & Menus** | **Completed & Expanded** | ~441 KW restaurants (Google Places API) with hours, tags, multi-photo fallback, plus scraped menus, prices and featured menu photos. |
+| **Profiles, Friends & Would Eat** | **Completed (Core)** | Google or email/password sign-in (server-verified JWTs) with password change, avatars, dietary/cuisine tags, two-way friend requests, username search, session invites with in-app notifications, friend profiles showing each other's Would Eat lists, and a searchable `would_eat` list synced with right-swipes. |
 | **Mobile Targets (Android / iOS)** | **Dropped** | Shared `Client` module stays KMP-compatible, but we shipped Compose Desktop (macOS `.dmg` + JVM) with no mobile runners. |
-| **Apple / Facebook OAuth & GPS** | **Changed** | Kept Google OAuth only; replaced Android GPS with IP geolocation (`ip-api.com`, defaulting to UW outside KW). |
+| **Apple / Facebook OAuth & GPS** | **Changed** | Replaced Apple/Facebook with Google OAuth plus email/password sign-in; replaced Android GPS with IP geolocation (`ip-api.com`, defaulting to UW outside KW). |
 | **Discover Mode & Post-Meal Ratings** | **Dropped / Replaced** | Dropped public feeds and standalone meal suggestions; replaced manual post-meal ratings with implicit learning from logged swipes and match decisions. |
 | **Cron Refresh & Other Stretch Goals** | **Dropped** | Data updates run manually via `~Scripts/`; Meetups, Offline Mode, and Global Geolocation were not started. |
 
@@ -52,7 +52,7 @@ We used GenAI as a productivity and review tool to ramp up quickly on unfamiliar
 
 ### Tasks Applied To
 - **Human-written with AI review:** Server refactor steps 1–3 (dependency injection, `SessionSocket` extraction, real WebSocket test host)—Savit wrote the code to understand server internals while Claude Code reviewed diffs.
-- **Backend, algorithm & tests (Claude Code):** Recommendation engine rebuild (v1.0.3) and Phase 2 swipe learning (`TasteModel`, `CollaborativeFiltering`, `HistoryRules`, `OpeningHours`, `Exploration`), server-side JWT verification, two-way friends & session invites (`004_friends.sql`), appearance settings, photo fallback (`refresh_photos.py`), release packaging, most of our **138 unit/integration tests**, and an offline simulation over the KW catalog to tune scoring constants.
+- **Backend, algorithm & tests (Claude Code):** Recommendation engine rebuild (v1.0.3) and Phase 2 swipe learning (`TasteModel`, `CollaborativeFiltering`, `HistoryRules`, `OpeningHours`, `Exploration`), server-side JWT verification, two-way friends & session invites (`004_friends.sql`), friend profiles, the session rejoin race fix, appearance settings, photo fallback (`refresh_photos.py`), release packaging, most of our **234 unit/integration tests**, and an offline simulation over the KW catalog to tune scoring constants.
 - **Data & menu collection pipelines (Gemini CLI / Antigravity):** Python standard-library scripts for Google Places + OpenStreetMap Overpass ingestion, dietary/cuisine enrichment, photo CDN resolution, and idempotent Supabase seeding (`collect_data.py`, `enrich_restaurants.py`, `resolve_photos.py`, `seed_supabase.py`); plus multi-stage menu and photo scraping (`collect_menus.py`, `collect_apify_menus.py`, `enrich_missing_menus.py`, `collect_menu_photos.py` — including Apify Uber Eats matching, PDF-to-WebP rendering, and Supabase Storage upload).
 - **UI theming & color design (Gemini Hydrogen 4.0):** Designing the "Warm Citrus & Basil" Light/Dark Material 3 palette (`Color.kt`, `Theme.kt`) and migrating screens off hardcoded monochrome colors to semantic theme tokens.
 - **Screen Upgrades and Bug Fixes (Gemini Hydrogen 4.0)** Fixed several errors within multiple screens and its functions such as editing the profile screen and fixing the logout execution in settings screen.
@@ -67,8 +67,8 @@ We used GenAI as a productivity and review tool to ramp up quickly on unfamiliar
 
 ### Best Practices Adopted & Effectiveness
 - **Clear domain ownership** (Josh: DB/Data, Savit: Algorithm/Server, Carter: Sessions/Auth/Geolocation, Bright: UI/UX): *Effective* for parallel velocity early on, though shared integration points (`App.kt`, `Message.kt`, DB tables) still needed tight coordination.
-- **Shared typed contracts & numbered migrations:** Centralizing WebSocket messages in `Shared/src/Message.kt`, documenting DB contracts, and versioning schema changes (`~Scripts/migrations/001`–`005`) was *highly effective* at eliminating silent cross-module mismatches.
-- **Feature branches & releases:** Topic branches kept `main` releasable (`v0.2`, `v1.0.3`, `v1.0.4`), though *less effective* when long-lived or web-editor patch branches (`b63wang-main-patch-*`) diverged from `main` before merging.
+- **Shared typed contracts & numbered migrations:** Centralizing WebSocket messages in `Shared/src/Message.kt`, documenting DB contracts, and versioning schema changes (`~Scripts/migrations/001`–`006`) was *highly effective* at eliminating silent cross-module mismatches.
+- **Feature branches & releases:** Topic branches kept `main` releasable (`v0.2`, `v1.0.3`, `v1.0.4`, `v1.0.5`), though *less effective* when long-lived or web-editor patch branches (`b63wang-main-patch-*`) diverged from `main` before merging.
 - **Fake-backed unit tests & living docs (`CLAUDE.md`, handoff notes):** *Very effective*—fast JVM tests caught regressions during late merges, and shared docs reduced onboarding friction.
 
 ### How We Adapted
