@@ -29,6 +29,9 @@ Main Page is found by clicking the Main Page heading.
 * **Friend Profiles:** Click **View** next to a friend to see their photo, location, preferences, dietary restrictions and Would Eat list, and open any restaurant on it. Only accepted friends can see your Would Eat list.
 * **Light & Dark Appearance:** Choose Light, Dark or Match system in Settings.
 
+### Product Demo
+Check out a [demo](https://youtu.be/SPUKw-rl83Y) of our project on Youtube!
+
 ### Installation
 
 #### Prebuilt desktop app
