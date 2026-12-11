@@ -84,6 +84,7 @@ import com.example.cs346_project.ui.LogoutScreen
 import com.example.cs346_project.ui.SettingsScreen
 import com.example.cs346_project.ui.WouldEatModal
 import viewModel.FriendsViewModel
+import viewModel.PasswordViewModel
 import viewModel.SwipeViewModel
 import viewModel.WouldEatViewModel
 import model.FilterCriteria
@@ -209,6 +210,8 @@ fun App() {
     val friendsState by friendsViewModel.uiState.collectAsState()
     val wouldEatViewModel = remember { WouldEatViewModel() }
     val wouldEatState by wouldEatViewModel.uiState.collectAsState()
+    val passwordViewModel = remember { PasswordViewModel() }
+    val passwordState by passwordViewModel.uiState.collectAsState()
     val currentProfile = profile
 
     // Keyed on the account, so editing the profile doesn't restart it but signing out stops it
@@ -233,6 +236,11 @@ fun App() {
         }
         wouldEatViewModel.signIn(accountId)
         wouldEatViewModel.refresh()
+    }
+
+    LaunchedEffect(currentProfile?.id) {
+        passwordViewModel.signOut()
+        if (currentProfile?.id != null) passwordViewModel.refresh()
     }
 
     /** The server rejected this device's sign-in even after a refresh, so send the user back to sign in. */
@@ -550,7 +558,12 @@ fun App() {
                             saveThemeModeName(mode.name)
                         },
                         onBackClick = { screenState = ScreenState.Profile },
-                        onNavigateToLogout = { screenState = ScreenState.Logout }
+                        onNavigateToLogout = { screenState = ScreenState.Logout },
+                        passwordState = passwordState,
+                        onOpenPasswordForm = { passwordViewModel.resetForm() },
+                        onChangePassword = { current, new, confirmation ->
+                            scope.launch { passwordViewModel.change(current, new, confirmation) }
+                        }
                     )
 
                     ScreenState.Logout -> LogoutScreen(

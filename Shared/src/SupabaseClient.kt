@@ -98,6 +98,47 @@ suspend fun signOut() {
     supabase.auth.signOut()
 }
 
+/** The current password given to [changePassword] was wrong. */
+class IncorrectPasswordException(
+    message: String = "Your current password is incorrect."
+) : IllegalStateException(message)
+
+/**
+ * True when the signed-in account can sign in with an email and password. Accounts created with
+ * Google sign-in have only a "google" identity and no password. Supabase Auth keeps passwords
+ * (hashed) in its own `auth.users` table, which the app never reads, so this goes by identities.
+ */
+suspend fun currentAccountHasPassword(): Boolean {
+    val user = supabase.auth.currentUserOrNull() ?: return false
+    // The user in a restored session may come without identities; the Auth server has them
+    val identities = user.identities
+        ?: supabase.auth.retrieveUserForCurrentSession(updateSession = true).identities
+        ?: emptyList()
+    return identities.any { it.provider == "email" }
+}
+
+/**
+ * Changes the signed-in user's password. The current password is checked first by signing in with
+ * it, so someone at an unlocked device can't change it, and is sent along too, for projects that
+ * require it on password updates.
+ */
+suspend fun changePassword(currentPassword: String, newPassword: String) {
+    val email = supabase.auth.currentUserOrNull()?.email ?: error("You're not signed in.")
+    try {
+        signInWithEmail(email, currentPassword)
+    } catch (e: Exception) {
+        val message = e.message.orEmpty().lowercase()
+        if ("invalid login credentials" in message || "invalid_credentials" in message) {
+            throw IncorrectPasswordException()
+        }
+        throw e
+    }
+    supabase.auth.updateUser {
+        password = newPassword
+        this.currentPassword = currentPassword
+    }
+}
+
 /**
  * The signed-in user's access token for the SwipeBites server, or null when signed out.
  * With [refresh], the session is refreshed first, for when the server rejected the current token.

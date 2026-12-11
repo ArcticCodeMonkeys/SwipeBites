@@ -14,14 +14,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.cs346_project.ui.theme.ThemeMode
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import ui.ChangePasswordDialog
+import viewModel.PasswordUiState
 
 @Composable
 fun SettingsScreen(
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     onBackClick: () -> Unit,
-    onNavigateToLogout: () -> Unit
+    onNavigateToLogout: () -> Unit,
+    passwordState: PasswordUiState = PasswordUiState(),
+    onOpenPasswordForm: () -> Unit = {},
+    onChangePassword: (currentPassword: String, newPassword: String, confirmation: String) -> Unit = { _, _, _ -> }
 ) {
+    var isChangingPassword by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -88,6 +99,33 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        when (passwordState.hasPassword) {
+            true -> {
+                OutlinedButton(
+                    onClick = {
+                        onOpenPasswordForm()
+                        isChangingPassword = true
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Text("Change Password", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+            false -> {
+                Text(
+                    text = "You sign in with Google, so there's no SwipeBites password to change. " +
+                        "Your password is managed in your Google account.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+            null -> Unit // Still checking, or the check failed
+        }
+
         OutlinedButton(
             onClick = onNavigateToLogout,
             modifier = Modifier
@@ -100,5 +138,12 @@ fun SettingsScreen(
             Text("Log Out", fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
-}
 
+    if (isChangingPassword) {
+        ChangePasswordDialog(
+            state = passwordState,
+            onSubmit = onChangePassword,
+            onDismiss = { isChangingPassword = false }
+        )
+    }
+}
