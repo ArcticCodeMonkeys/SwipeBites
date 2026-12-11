@@ -138,7 +138,9 @@ class MessageSerializationTest {
             rating = 3.2f,
             distanceKm = "12.5",
             cuisineTags = listOf("italian", "pizza"),
-            photoUrl = "https://example.com/photo.jpg"
+            photoUrl = "https://example.com/photo.jpg",
+            photoUrls = listOf("https://example.com/photo.jpg", "https://example.com/dish.jpg"),
+            menuPhotoUrls = listOf("https://example.com/menu1.webp")
         )
         val message = Message.DeckDelivery(restaurants = listOf(restaurant))
         val decoded = roundTrip(message) as Message.DeckDelivery
@@ -151,5 +153,7 @@ class MessageSerializationTest {
         assertEquals("12.5", decodedRestaurant.distanceKm)
         assertEquals(listOf("italian", "pizza"), decodedRestaurant.cuisineTags)
         assertEquals("https://example.com/photo.jpg", decodedRestaurant.photoUrl)
+        assertEquals(listOf("https://example.com/photo.jpg", "https://example.com/dish.jpg"), decodedRestaurant.photoUrls)
+        assertEquals(listOf("https://example.com/menu1.webp"), decodedRestaurant.menuPhotoUrls)
     }
 }

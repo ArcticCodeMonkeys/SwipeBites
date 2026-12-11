@@ -18,19 +18,21 @@ data class LocationRow(
     val id: String,
     val name: String = "",
     val photo_url: String? = null,
+    val photo_urls: List<String>? = null,
     val price_level: String? = null,
     val rating: Float? = null,
     val cuisine_tags: List<String>? = null,
     val dietary_flags: List<String>? = null,
     val menu_items: List<String>? = null,
     val menu_url: String? = null,
+    val menu_photo_urls: List<String>? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
     val address: String? = null
 )
 
 private const val LOCATION_COLUMNS =
-    "id,name,photo_url,price_level,rating,cuisine_tags,dietary_flags,menu_items,menu_url,latitude,longitude,address"
+    "id,name,photo_url,photo_urls,price_level,rating,cuisine_tags,dietary_flags,menu_items,menu_url,menu_photo_urls,latitude,longitude,address"
 
 @Serializable
 private data class WouldEatRow(
@@ -44,10 +46,13 @@ private data class WouldEatWithLocation(
     val locations: LocationRow? = null
 )
 
-/** The user's Would Eat list, most recently added first. */
-suspend fun loadWouldEat(myId: String): List<LocationRow> =
+/**
+ * A Would Eat list, most recently added first: the user's own, or a friend's
+ * (RLS: ~Scripts/migrations/006_friend_would_eat.sql). Anyone else's reads as empty.
+ */
+suspend fun loadWouldEat(accountId: String): List<LocationRow> =
     supabase.from("would_eat").select(Columns.raw("created_at,locations($LOCATION_COLUMNS)")) {
-        filter { eq("account_id", myId) }
+        filter { eq("account_id", accountId) }
         order("created_at", Order.DESCENDING)
     }.decodeList<WouldEatWithLocation>().mapNotNull { it.locations }
 

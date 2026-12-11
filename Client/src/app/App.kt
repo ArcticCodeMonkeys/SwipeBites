@@ -79,7 +79,9 @@ import ui.RestaurantCardOverlay
 import ui.LobbyScreen
 import ui.SwipeDeckScreen
 import com.example.cs346_project.ui.FriendInboxModal
+import com.example.cs346_project.ui.FriendProfileModal
 import com.example.cs346_project.ui.FriendsModal
+import com.example.cs346_project.ui.initialsOf
 import com.example.cs346_project.ui.InviteFriendsModal
 import com.example.cs346_project.ui.SessionUsersModal
 import com.example.cs346_project.ui.JoinScreen
@@ -746,7 +748,23 @@ fun App() {
                             onAdd = { scope.launch { friendsViewModel.sendRequest(it) } },
                             onAccept = { scope.launch { friendsViewModel.accept(it) } },
                             onRemove = { scope.launch { friendsViewModel.remove(it) } },
+                            onView = { scope.launch { friendsViewModel.openProfile(it) } },
                             onClose = { isShowingFriends = false }
+                        )
+                    }
+                }
+                friendsState.viewing?.let { view ->
+                    Dialog(
+                        onDismissRequest = friendsViewModel::closeProfile,
+                        properties = DialogProperties(
+                            dismissOnBackPress = true,
+                            dismissOnClickOutside = true
+                        )
+                    ) {
+                        FriendProfileModal(
+                            view = view,
+                            onRestaurantClick = { previewCard = it },
+                            onClose = friendsViewModel::closeProfile
                         )
                     }
                 }
@@ -770,7 +788,7 @@ fun App() {
                         )
                     }
                 }
-                // After the editor, so a card opened from it shows on top
+                // After the editor and friend profiles, so a card opened from either shows on top
                 previewCard?.let { card ->
                     RestaurantCardOverlay(
                         card,
@@ -1067,15 +1085,9 @@ private fun authErrorMessage(error: Exception, isSignUpMode: Boolean): String {
 
 private fun Profile.toUserProfile(): UserProfile {
     val displayName = username ?: id
-    val initials = displayName
-        .split(" ")
-        .mapNotNull { it.firstOrNull()?.uppercase() }
-        .joinToString("")
-        .take(2)
-
     return UserProfile(
         name = displayName,
-        initials = initials.ifEmpty { "?" },
+        initials = initialsOf(displayName),
         location = location ?: "Location not set",
         preferences = preferences.orEmpty(),
         avatarUrl = avatar_url,
@@ -1290,6 +1302,7 @@ private fun startMessageReceiver(
                                 name = restaurant.name,
                                 photoUrl = restaurant.photoUrl,
                                 photoUrls = restaurant.photoUrls,
+                                menuPhotoUrls = restaurant.menuPhotoUrls,
                                 priceTier = restaurant.priceLevel,
                                 rating = restaurant.rating,
                                 distanceString = "${restaurant.distanceKm} km away",
