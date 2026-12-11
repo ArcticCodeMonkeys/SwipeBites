@@ -96,7 +96,7 @@ class WouldEatViewModelTest {
     }
 
     @Test
-    fun `add puts the restaurant first, once`() = runTest {
+    fun `add puts the restaurant first only once`() = runTest {
         backend.saved += row("a")
         viewModel.refresh()
         viewModel.add(card("b"))

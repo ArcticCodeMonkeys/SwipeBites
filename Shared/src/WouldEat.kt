@@ -44,10 +44,13 @@ private data class WouldEatWithLocation(
     val locations: LocationRow? = null
 )
 
-/** The user's Would Eat list, most recently added first. */
-suspend fun loadWouldEat(myId: String): List<LocationRow> =
+/**
+ * A Would Eat list, most recently added first: the user's own, or a friend's
+ * (RLS: ~Scripts/migrations/006_friend_would_eat.sql). Anyone else's reads as empty.
+ */
+suspend fun loadWouldEat(accountId: String): List<LocationRow> =
     supabase.from("would_eat").select(Columns.raw("created_at,locations($LOCATION_COLUMNS)")) {
-        filter { eq("account_id", myId) }
+        filter { eq("account_id", accountId) }
         order("created_at", Order.DESCENDING)
     }.decodeList<WouldEatWithLocation>().mapNotNull { it.locations }
 

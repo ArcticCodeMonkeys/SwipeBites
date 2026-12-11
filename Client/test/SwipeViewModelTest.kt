@@ -88,7 +88,7 @@ class SwipeViewModelTest {
     }
 
     @Test
-    fun `reorder keeps cards the server didn't list, at the end`() {
+    fun `reorder keeps cards the server didn't list at the end`() {
         val viewModel = deckOf("a", "b", "c", "d")
         viewModel.reorderDeck(listOf("d"))
         assertEquals(listOf("a", "d", "b", "c"), viewModel.ids())

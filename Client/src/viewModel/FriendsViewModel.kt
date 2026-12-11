@@ -3,19 +3,28 @@
 
 package viewModel
 
+import FriendDetails
 import FriendProfile
 import FriendRequestOutcome
 import FriendsSnapshot
+import LocationRow
 import MIN_FRIEND_SEARCH_LENGTH
 import SessionInvite
 import acceptFriendRequest
 import deleteSessionInvite
 import inviteToSession
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import loadFriendDetails
 import loadFriendsSnapshot
+// Aliased: inside SupabaseFriendsBackend the bare name would call its own loadWouldEat
+import loadWouldEat as loadWouldEatRows
+import model.RestaurantCard
+import model.toRestaurantCard
 import removeFriendship
 import searchProfiles
 import sendFriendRequest
@@ -28,6 +37,16 @@ data class FriendSearchResult(
     val state: FriendState
 )
 
+/** The friend profile that's open. Their name and avatar show while the rest loads. */
+data class FriendProfileView(
+    val friend: FriendProfile,
+    val details: FriendDetails? = null,
+    /** Their Would Eat list, most recently added first. */
+    val wouldEat: List<RestaurantCard> = emptyList(),
+    val isLoading: Boolean = true,
+    val error: String? = null
+)
+
 data class FriendsUiState(
     val snapshot: FriendsSnapshot = FriendsSnapshot(),
     val searchResults: List<FriendSearchResult> = emptyList(),
@@ -35,7 +54,8 @@ data class FriendsUiState(
     val searchedQuery: String = "",
     /** People with a request, accept or removal in flight, so their buttons can't be pressed twice. */
     val busyIds: Set<String> = emptySet(),
-    val status: String = ""
+    val status: String = "",
+    val viewing: FriendProfileView? = null
 ) {
     /** Friend requests and session invites waiting for an answer, for the badge on the profile. */
     val inboxCount: Int get() = snapshot.incoming.size + snapshot.invites.size
@@ -50,6 +70,8 @@ interface FriendsBackend {
     suspend fun remove(myId: String, otherId: String)
     suspend fun invite(myId: String, sessionId: String, friendIds: List<String>)
     suspend fun deleteInvite(inviteId: Long)
+    suspend fun loadDetails(friendId: String): FriendDetails?
+    suspend fun loadWouldEat(friendId: String): List<LocationRow>
 }
 
 object SupabaseFriendsBackend : FriendsBackend {
@@ -61,6 +83,8 @@ object SupabaseFriendsBackend : FriendsBackend {
     override suspend fun invite(myId: String, sessionId: String, friendIds: List<String>) =
         inviteToSession(myId, sessionId, friendIds)
     override suspend fun deleteInvite(inviteId: Long) = deleteSessionInvite(inviteId)
+    override suspend fun loadDetails(friendId: String) = loadFriendDetails(friendId)
+    override suspend fun loadWouldEat(friendId: String) = loadWouldEatRows(friendId)
 }
 
 class FriendsViewModel(private val backend: FriendsBackend = SupabaseFriendsBackend) {
@@ -71,17 +95,21 @@ class FriendsViewModel(private val backend: FriendsBackend = SupabaseFriendsBack
     private var myId: String? = null
     // Raw search matches; their states are recomputed whenever the snapshot changes
     private var searchMatches: List<FriendProfile> = emptyList()
+    // Bumped whenever a profile opens or closes, so a slow load can't fill in a different one
+    private var viewGeneration = 0
 
     fun signIn(accountId: String) {
         if (myId == accountId) return
         myId = accountId
         searchMatches = emptyList()
+        viewGeneration++
         _uiState.value = FriendsUiState()
     }
 
     fun signOut() {
         myId = null
         searchMatches = emptyList()
+        viewGeneration++
         _uiState.value = FriendsUiState()
     }
 
@@ -157,6 +185,31 @@ class FriendsViewModel(private val backend: FriendsBackend = SupabaseFriendsBack
                 it.copy(snapshot = it.snapshot.copy(invites = it.snapshot.invites - invite))
             }
         }
+    }
+
+    /** Opens [friend]'s profile and loads their details and Would Eat list together. */
+    suspend fun openProfile(friend: FriendProfile) {
+        if (myId == null) return
+        val generation = ++viewGeneration
+        _uiState.update { it.copy(viewing = FriendProfileView(friend)) }
+        val loaded = try {
+            coroutineScope {
+                val details = async { backend.loadDetails(friend.id) }
+                val wouldEat = async { backend.loadWouldEat(friend.id).map { it.toRestaurantCard() } }
+                FriendProfileView(friend, details.await(), wouldEat.await(), isLoading = false)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            println("Unable to load ${friend.username}'s profile: ${e.message}")
+            FriendProfileView(friend, isLoading = false, error = "Unable to load ${friend.username}'s profile")
+        }
+        if (generation == viewGeneration) _uiState.update { it.copy(viewing = loaded) }
+    }
+
+    fun closeProfile() {
+        viewGeneration++
+        _uiState.update { it.copy(viewing = null) }
     }
 
     private fun setSnapshot(snapshot: FriendsSnapshot) {
