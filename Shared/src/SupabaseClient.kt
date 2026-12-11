@@ -42,13 +42,15 @@ class EmailAlreadyRegisteredException(
     message: String = "An account with this email already exists."
 ) : IllegalStateException(message)
 
-val supabase = createSupabaseClient(
-    supabaseUrl = Secrets.supabaseUrl,
-    supabaseKey = Secrets.supabasePublishableKey
-) {
-    install(Auth)
-    install(Postgrest)
-    install(Storage)
+val supabase by lazy {
+    createSupabaseClient(
+        supabaseUrl = Secrets.supabaseUrl,
+        supabaseKey = Secrets.supabasePublishableKey
+    ) {
+        install(Auth)
+        install(Postgrest)
+        install(Storage)
+    }
 }
 
 suspend fun signInWithGoogle() {

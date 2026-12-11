@@ -623,6 +623,7 @@ class SessionSocket(
                 dietaryFlags = r.dietaryFlags,
                 photoUrl = r.photoUrl,
                 photoUrls = r.photoUrls,
+                menuPhotoUrls = r.menuPhotoUrls,
                 menuItems = r.menuItems,
                 menuUrl = r.menuUrl,
                 latitude = r.latitude,
