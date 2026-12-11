@@ -13,7 +13,7 @@ This release lets friends see each other's profiles, and gives the group a way f
 - Signing in to a second copy of the app no longer risks ending a session you were alone in. The older copy is closed only after the new one has joined.
 - TODO (Bright): notifications.
 - TODO (Carter): filter adjustment, and password change if it ships.
-- TODO (Josh): featured items on cards.
+- Featured items: a restaurant's menu view opens with a scrollable row of its menu and gallery photos, above the popular dishes. Photos that don't load are skipped.
 
 ## Issues addressed
 
@@ -27,7 +27,7 @@ This release lets friends see each other's profiles, and gives the group a way f
 
 ## Installers
 
-- TODO `SwipeBitesClient-1.0.5.dmg`: macOS desktop client (Apple silicon). It connects to the hosted server, so nothing else needs to run. Sign in with Google to start.
+- TODO `SwipeBitesClient-1.0.5.dmg`: macOS desktop client (Apple silicon). It connects to the hosted server, so nothing else needs to run. Sign in with Google or an email and password to start.
 - TODO `SwipeBitesServer-1.0.5.dmg`: macOS server, for running a local server. Not needed for normal use, since the server is hosted on Render.
 
 ## Attribution
@@ -53,5 +53,6 @@ This release lets friends see each other's profiles, and gives the group a way f
 
 **GenAI**: [Claude Code](https://claude.com/claude-code) (Anthropic) with Claude Opus 5.5. See [`~Documentation/genai/`](../genai/README.md) for the requirements, plans and task lists.
 - **Friend profiles and collapsible sections** (`c98b9fd`, `927b0ab`, `d9dcaef`): Claude Code wrote them from an agreed plan. See `~Documentation/genai/friend-profiles/`.
-- **Rejoin race fix** (`savit/rejoin-race`): Claude Code made the change after Savit worked out the fix (close the old connection only after the new one has joined).
+- **Rejoin race fix** (`3aabd05`): Claude Code made the change after Savit worked out the fix (close the old connection only after the new one has joined).
+- TODO (Josh): GenAI used for featured items (`4618bb0`), if any.
 - TODO (team): GenAI used for the other features in this release, or a statement that none was used.

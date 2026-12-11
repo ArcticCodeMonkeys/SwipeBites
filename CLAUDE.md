@@ -25,7 +25,7 @@ Uses **Amper** (JetBrains build system) — NOT Gradle. Config files are `module
 - **Ktor 3.5.2** — HTTP/WebSocket server (CIO) and client
 - **Compose Multiplatform** — UI
 - **kotlinx.serialization** — JSON for `Message` and Supabase rows
-- **supabase-kt 3.8.0** — Postgrest, Auth (Google OAuth), Storage
+- **supabase-kt 3.8.0** — Postgrest, Auth (Google OAuth and email/password), Storage
 
 ### Data (Supabase)
 - `locations` — the restaurant catalog (~441 in Kitchener-Waterloo), seeded by `~Scripts/`.
@@ -42,7 +42,7 @@ Uses **Amper** (JetBrains build system) — NOT Gradle. Config files are `module
 - **Bright** — UI/UX (Compose)
 
 ## Current State (November 2026)
-- Google sign-in through Supabase. The server verifies each client's access token on join and on `POST /session`; there are no guests.
+- Sign-in through Supabase, with Google or an email and password. The server verifies each client's access token on join and on `POST /session`; there are no guests.
 - Lobby with per-member filters, swipe deck, match accept/reject, profiles with friends and avatars.
 - Recommendation engine (`Server/src/domain/`): candidate generation with costed relaxations, scoring (quality, distance, price, learned taste, collaborative filtering, dietary), diversity re-rank with an exploration slot, and in-session adaptation after every swipe. See `~Documentation/recommendation-engine.md`.
 - Every swipe and match decision is saved; each member's taste is loaded on join and updated when they leave.
@@ -71,7 +71,7 @@ Uses **Amper** (JetBrains build system) — NOT Gradle. Config files are `module
 
 # Terminal 2: start a desktop client pointed at it
 ./kotlin run -m AppLocal
-# Sign in with Google, then create a session or join one by ID
+# Sign in (Google or email), then create a session or join one by ID
 ```
 
 An offline simulation of the engine lives in `Server/test/sim/` (gitignored); see the comment at the top of `SimTest.kt`.
