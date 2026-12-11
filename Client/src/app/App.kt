@@ -89,6 +89,7 @@ import com.example.cs346_project.ui.LoginScreen
 import com.example.cs346_project.ui.LogoutScreen
 import com.example.cs346_project.ui.SettingsScreen
 import com.example.cs346_project.ui.WouldEatModal
+import com.example.cs346_project.ui.InAppNotificationBanner
 import viewModel.FriendsViewModel
 import viewModel.SwipeViewModel
 import viewModel.WouldEatViewModel
@@ -239,6 +240,12 @@ fun App() {
         }
         wouldEatViewModel.signIn(accountId)
         wouldEatViewModel.refresh()
+    }
+
+    // Enable notifications
+    LaunchedEffect(notificationsEnabled, isShowingInbox, currentProfile?.id) {
+        friendsViewModel.notificationsEnabled =
+            notificationsEnabled && !isShowingInbox && currentProfile != null
     }
 
     /** The server rejected this device's sign-in even after a refresh, so send the user back to sign in. */
@@ -916,6 +923,17 @@ fun App() {
                         }
                     )
                 }
+
+                InAppNotificationBanner(
+                    notification = activeBanner,
+                    onBannerClick = {
+                        friendsViewModel.dismissBanner()
+                        friendsViewModel.clearStatus()
+                        isShowingInbox = true
+                    },
+                    onDismiss = { friendsViewModel.dismissBanner() },
+                    modifier = Modifier.align(Alignment.TopEnd)
+                )
             }
 
             if (isEditingProfile) {
