@@ -18,6 +18,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import loadFriendDetails
 import loadFriendsSnapshot
@@ -61,6 +62,13 @@ data class FriendsUiState(
     val inboxCount: Int get() = snapshot.incoming.size + snapshot.invites.size
 }
 
+data class AppNotification(
+    val id: Long,
+    val title: String,
+    val message: String,
+    val invite: SessionInvite
+)
+
 /** The Supabase calls [FriendsViewModel] makes, so tests can pass a fake. */
 interface FriendsBackend {
     suspend fun loadSnapshot(myId: String): FriendsSnapshot
@@ -92,11 +100,20 @@ class FriendsViewModel(private val backend: FriendsBackend = SupabaseFriendsBack
     private val _uiState = MutableStateFlow(FriendsUiState())
     val uiState = _uiState.asStateFlow()
 
+    private val _activeBanner = MutableStateFlow<AppNotification?>(null)
+    val activeBanner: StateFlow<AppNotification?> = _activeBanner.asStateFlow()
+
     private var myId: String? = null
     // Raw search matches; their states are recomputed whenever the snapshot changes
     private var searchMatches: List<FriendProfile> = emptyList()
     // Bumped whenever a profile opens or closes, so a slow load can't fill in a different one
     private var viewGeneration = 0
+
+    var notificationsEnabled: Boolean = true
+
+    fun dismissBanner() {
+        _activeBanner.value = null
+    }
 
     fun signIn(accountId: String) {
         if (myId == accountId) return
@@ -213,6 +230,18 @@ class FriendsViewModel(private val backend: FriendsBackend = SupabaseFriendsBack
     }
 
     private fun setSnapshot(snapshot: FriendsSnapshot) {
+        val previousInviteIds = _uiState.value.snapshot.invites.mapTo(mutableSetOf()) { it.id }
+        val newestInvite = snapshot.invites.firstOrNull { it.id !in previousInviteIds }
+
+        if (newestInvite != null && notificationsEnabled) {
+            _activeBanner.value = BannerNotification(
+                id = newestInvite.id,
+                title = "Session Invite",
+                message = "You were invited to join a SwipeBites session. Tap to view.",
+                invite = newestInvite
+            )
+        }
+        
         _uiState.update { it.copy(snapshot = snapshot, searchResults = resultsFor(snapshot)) }
     }
 
