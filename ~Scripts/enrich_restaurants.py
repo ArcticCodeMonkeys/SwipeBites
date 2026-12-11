@@ -1,3 +1,5 @@
+# AI-generated: written with Gemini (Gemini CLI / Antigravity) and reviewed by Josh.
+# The requirements and plan are in ~Documentation/genai/data-collection/.
 """
 Enriches and normalizes the restaurant dataset in '~Scripts/kw_restaurants.json'
 and syncs the updated tags, dietary flags, and price levels to Supabase 'locations'.

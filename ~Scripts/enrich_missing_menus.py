@@ -1,3 +1,5 @@
+# AI-generated: written with Gemini (Gemini CLI / Antigravity) and reviewed by Josh.
+# The requirements and plan are in ~Documentation/genai/menu-collection/.
 """
 Free ($0) menu & menu-photo enrichment pass for KW restaurants still missing `menu_items`.
 

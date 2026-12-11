@@ -48,9 +48,11 @@ See the [GitLab issues list](https://git.uwaterloo.ca/cereid/SwipeBites/-/issues
 - [Google Maps](https://www.google.com/maps): directions links from the match screen
 - [Render](https://render.com/): server hosting
 
-**GenAI**: [Claude Code](https://claude.com/claude-code) (Anthropic) with Claude Opus 5.5. See [`~Documentation/genai/`](../genai/README.md) for the requirements, plans and task lists.
+**GenAI**: [Claude Code](https://claude.com/claude-code) (Anthropic) with Claude Opus 5.5 (Savit), and Gemini via Gemini CLI / Antigravity in IntelliJ (Josh). See [`~Documentation/genai/`](../genai/README.md) for the requirements, plans and task lists.
 - **Learning from stored swipes** (`8f20cce`, `fe456a4`, `8f0beb9`, `c2a654b`, `371194a`): swipe logging, learned taste, collaborative filtering, history rules and the exploration slot. Savit set the design and constraints; Claude Code wrote the code, including the taste rule at Savit's request. See `~Documentation/genai/rec-engine/`.
 - **Verified sign-in tokens** (`7192042`): step 5 of the server refactor. See `~Documentation/genai/server-refactor/`.
 - **Two-way friends and session invites** (`574e5d5`). See `~Documentation/genai/friends/`.
 - **Open-now filtering and hours on cards** (`ada4db4`), **one location per chain** (`9e26c04`), the **appearance setting** (`4c4a452`, `64c3a58`), the **photo fallback** and `refresh_photos.py` (`103de83`), the **Would Eat bonus** sizing (`772d5af`), **client tests** (`e4599a4`) and **release packaging** (`47b8b99`).
+- **Required opening hours in data collection and seeding** (`7ea313a`): Gemini updated `collect_data.py` and `seed_supabase.py` to filter out restaurants without valid opening hours. See `~Documentation/genai/data-collection/`.
+- **Apify Uber Eats menus, gap-filling menu enrichment and menu photos** (`7ea313a`, `cc3a43e`, `001ea18`): Gemini wrote `collect_apify_menus.py`, `enrich_missing_menus.py` and `collect_menu_photos.py` to scrape Uber Eats, ordering portals, PDF menus, review-mentioned dishes and visual menu pages. See `~Documentation/genai/menu-collection/`.
 - *TODO (team): add any other GenAI use in this release.*
