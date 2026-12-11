@@ -35,7 +35,7 @@ Each folder has `requirements.md`, `plan.md` and `tasks.md`.
 | [`profile-and-edit-flow/`](profile-and-edit-flow/) | Profile screen and the edit profile dialog | 2026-11-10 | `f74a104`, `98c1f4b` |
 | [`settings-and-login-logout/`](settings-and-login-logout/) | Login, settings, change password and log out screens | 2026-11-19 | `410cc79`, `416130f`, `96cf644` |
 | [`themes-and-colours/`](themes-and-colours/) | Light and dark colour themes in place of hardcoded colours | 2026-12-01 to 2026-12-03 | `94b4b80`, `bb20b4c`, `4bc413a`, `f4c74a8` |
-| [`in-app-notification/`](in-app-notification/) | Pop-up banner for new session invites | 2026-12-09 | Not merged yet (!33, !34, !36) |
+| [`in-app-notification/`](in-app-notification/) | Pop-up banner for new session invites | 2026-12-09 to 2026-12-11 | `10e6b67`, `22f10bc`, `9014d27` |
 | [`would-eat/`](would-eat/) | Editable Would Eat list that feeds the engine | 2026-12-01 | `f347db1` |
 | [`exhausted-search/`](exhausted-search/) | Adjusting filters or picking the best match when the deck runs out | 2026-12-07 | `b3ad2b7` |
 | [`change-password/`](change-password/) | Changing your password from settings | 2026-12-07 to 2026-12-11 | `5ed5ff5` |
