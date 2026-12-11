@@ -96,6 +96,7 @@ TODO
 - [Version 1.0.2 Release](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Version-1.0.2-Release)
 - [Version 1.0.3 Release](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Version-1.0.3-Release)
 - [Version 1.0.4 Release](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Version-1.0.4-Release)
+- [Version 1.0.5 Release](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Version-1.0.5-Release)
 
 ## Roadmap
 ### Sprint 1

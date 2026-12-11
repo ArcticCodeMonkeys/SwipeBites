@@ -8,7 +8,7 @@ settings:
   compose:
     enabled: true
   publishing:
-    version: 1.0.4
+    version: 1.0.5
 
   jvm:
     mainClass: MainKt
