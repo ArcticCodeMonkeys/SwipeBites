@@ -79,19 +79,6 @@ class SessionSocket(
 
         username = message.username
         accountId = verifiedAccountId
-        sessionManager.replaceActiveAccountConnection(verifiedAccountId, connection)?.let { previous ->
-            try {
-                previous.sendMessage(Message.AccountSessionReplaced)
-                previous.close(
-                    CloseReason(
-                        CloseReason.Codes.NORMAL,
-                        "Signed in from another app instance"
-                    )
-                )
-            } catch (e: Exception) {
-                println("Unable to close previous connection for account $verifiedAccountId: ${e.message}")
-            }
-        }
 
         val join = synchronized(session) {
             when {
@@ -146,6 +133,22 @@ class SessionSocket(
         }
         userId = joined.memberId
         connection.sendMessage(Message.JoinAccepted)
+        // Only now close this account's other connection. Its onDisconnect runs concurrently: had it
+        // run before the takeover above, it would have removed the member (ending a session they were
+        // alone in), and before JoinAccepted, its lobby broadcast would have reached us first.
+        sessionManager.replaceActiveAccountConnection(verifiedAccountId, connection)?.let { previous ->
+            try {
+                previous.sendMessage(Message.AccountSessionReplaced)
+                previous.close(
+                    CloseReason(
+                        CloseReason.Codes.NORMAL,
+                        "Signed in from another app instance"
+                    )
+                )
+            } catch (e: Exception) {
+                println("Unable to close previous connection for account $verifiedAccountId: ${e.message}")
+            }
+        }
         println(
             "User ${joined.memberId} (${message.username}) ${if (joined.rejoined) "rejoined" else "joined"} " +
                 "session ${session.id}. Users: ${sessionManager.listUsers(session)}"
