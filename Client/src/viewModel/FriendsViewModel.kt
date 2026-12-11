@@ -234,7 +234,7 @@ class FriendsViewModel(private val backend: FriendsBackend = SupabaseFriendsBack
         val newestInvite = snapshot.invites.firstOrNull { it.id !in previousInviteIds }
 
         if (newestInvite != null && notificationsEnabled) {
-            _activeBanner.value = BannerNotification(
+            _activeBanner.value = AppNotification(
                 id = newestInvite.id,
                 title = "Session Invite",
                 message = "You were invited to join a SwipeBites session. Tap to view.",
