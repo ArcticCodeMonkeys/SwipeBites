@@ -72,8 +72,7 @@ Design Documents are below by clicking either of the three headings below.
 
 #### [ER Diagram](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/ER-Diagram)
 
-#### Class Diagram
-TODO
+#### [Class Diagram](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Class-Diagram)
 
 
 ## [Visuals/Screenshots](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Final-Visuals)
