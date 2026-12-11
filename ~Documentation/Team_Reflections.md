@@ -42,7 +42,7 @@ We kept the **most critical—and hardest—features**, not the easiest ones. Cu
 ## 2. Use of GenAI
 
 ### Why We Used It
-We used GenAI as a productivity and review tool to ramp up quickly on unfamiliar parts of our stack—JetBrains **Amper**, Compose Multiplatform, Ktor WebSockets, Supabase RLS, and recommendation math—while still shipping well-tested code under tight sprint deadlines. All AI-assisted work was tracked via `~Documentation/genai/`, `AI-generated:` file headers, and release attributions.
+We used GenAI as a productivity and review tool to ramp up quickly on unfamiliar parts of our stack, JetBrains **Amper**, Compose Multiplatform, Ktor WebSockets, Supabase RLS, and recommendation math—while still shipping well-tested code under tight sprint deadlines. All AI-assisted work was tracked via `~Documentation/genai/`, `AI-generated:` file headers, and release attributions.
 
 ### Harness, Models, and Team Setup
 - **Savit (Server, Algorithm, Friends, Tests):** **Claude Code** (Anthropic CLI agent) connected to **IntelliJ IDEA** via MCP (`.mcp.json`), using **Claude Opus 5.5**. Persistent project context lived in `CLAUDE.md` (modules, Amper commands, DB schema, patterns) and loaded every session. Work followed a **Requirements → Plan → Task List** loop, running `./kotlin test -p jvm` after each step with human diff review before every commit.
@@ -78,8 +78,7 @@ We used GenAI as a productivity and review tool to ramp up quickly on unfamiliar
 ### What We Would Do Differently Next Time
 1. **Short-lived PRs + GitLab CI:** Run `./kotlin build` and `./kotlin test -p jvm` automatically on every merge request to catch merge breaks immediately.
 2. **Freeze shared schemas and navigation shells before each sprint:** Start with proper relational tables instead of temporary array columns, and wire new screens into `App.kt` continuously to avoid duplicate or orphaned UI.
-3. **Log decisions and GenAI plans in real time:** Writing short requirement/plan notes upfront avoids end-of-term reconstruction.
-4. **Standardize local vs. remote dev targets in Sprint 1:** Setting up `AppLocal`/`AppRemote` and `.env` conventions early saves hours of environment debugging.
+3. **Standardize local vs. remote dev targets in Sprint 1:** Setting up `AppLocal`/`AppRemote` and `.env` conventions early saves hours of environment debugging.
 
 ---
 
