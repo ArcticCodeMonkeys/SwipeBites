@@ -47,7 +47,7 @@ We used GenAI as a productivity and review tool to ramp up quickly on unfamiliar
 ### Harness, Models, and Team Setup
 - **Savit (Server, Algorithm, Friends, Tests):** **Claude Code** (Anthropic CLI agent) connected to **IntelliJ IDEA** via MCP (`.mcp.json`), using **Claude Opus 5.5**. Persistent project context lived in `CLAUDE.md` (modules, Amper commands, DB schema, patterns) and loaded every session. Work followed a **Requirements → Plan → Task List** loop, running `./kotlin test -p jvm` after each step with human diff review before every commit.
 - **Josh (Database & Data Collection):** **Gemini** (**Gemini CLI / Antigravity** in IntelliJ IDEA), with `GEMINI.md` pointing sessions to `CLAUDE.md` for shared context. Josh selected APIs, designed the `locations` schema and KW dietary/cuisine heuristics, and verified scripts against live services while Gemini generated and iterated on the Python pipeline scripts.
-- **Bright (UI/UX):** **Gemini Hydrogen 4.0**, prompted iteratively for UI color contrast, palette design, and Material 3 theming templates.
+- **Bright (UI/UX):** **Gemini Hydrogen 4.0**, prompted iteratively for UI color contrast, palette design, and Material 3 theming templates. Primarily used Gemini to debug all screens, and suggest useful features to add to upgrade SwipeBites.
 - **Carter (Sessions, Profiles, Auth, Geolocation):** `[TEAM INPUT — confirm any GenAI tools/models used (e.g., GitHub Copilot appears on merge commit 8f010a6) and tasks applied to, or state not used.]`
 
 ### Tasks Applied To
