@@ -13,22 +13,26 @@ Main Page is found by clicking the Main Page heading.
 ## User Documentation
 
 ### Supported Platforms
-* **Prebuilt App:** macOS (Apple Silicon & Intel via `.dmg` installers in `~Releases/`).
+* **Prebuilt App:** macOS on Apple silicon, via `.dmg` installers in `~Releases/`.
 * **From Source (JVM):** macOS, Windows, and Linux via `./kotlin run -m AppRemote`. *(Mobile targets are not included in the final release.)*
 
 ### Main Features & How They Work
-* **Google Authentication:** Sign in using your Google account via Supabase Auth. No separate registration or password setup is required.
+* **Sign-in:** Sign in with your Google account, or sign up with an email and password, through Supabase Auth.
 * **Group Sessions & Lobby Sync:** Create a new session to generate a shareable lobby code, or join an existing lobby with a code or friend invite. Every member sets their dietary restrictions and preferences in the lobby before starting.
 * **Smart Restaurant Swiping:** Swipe right (**Eat**) or left (**Skip**) on Kitchener-Waterloo restaurants (~441 cached spots). Closed restaurants and places closing within 30 minutes are automatically filtered out, and each card displays live closing hours, distance, price tier, and dietary tags.
-* **Menu Preview:** Click a restaurant card to view popular dishes and menu prices before deciding.
+* **Menu Preview & Featured Items:** Click a restaurant card to see a scrollable row of its menu and gallery photos, then its popular dishes and prices, before deciding.
 * **Live Recommendation Engine:** The deck dynamically re-ranks after every swipe based on the group's combined dietary restrictions, quality/distance scoring, and learned taste preferences.
 * **Instant Match Screen:** As soon as all active lobby members swipe right on the same restaurant, a real-time WebSocket event triggers the **Match Found** screen with options to accept, reject, or get directions.
+* **When the Deck Runs Out:** If nothing gets everyone's yes, the admin sees the group's filters and can adjust them and keep searching, or let the app pick the best match (the restaurant with the most likes) as **Our Best Pick**.
 * **Profiles & Friends:** Customize your avatar, saved dietary restrictions, and cuisine preferences, search for friends by username, and invite them directly to lobbies.
+* **Would Eat List:** Every restaurant you swipe right on is saved to your Would Eat list, which you can edit from your profile. The recommendation engine moves these restaurants up in future decks.
+* **Friend Profiles:** Click **View** next to a friend to see their photo, location, preferences, dietary restrictions and Would Eat list, and open any restaurant on it. Only accepted friends can see your Would Eat list.
+* **Light & Dark Appearance:** Choose Light, Dark or Match system in Settings.
 
 ### Installation
 
 #### Prebuilt desktop app
-macOS installers for each release are in [`~Releases/`](~Releases). They connect to the deployed server, so nothing else needs to run locally. Sign in with Google to start.
+macOS installers for each release are in [`~Releases/`](~Releases). They connect to the deployed server, so nothing else needs to run locally. Sign in with Google or an email and password to start.
 
 #### From source
 The project builds with [Amper](https://github.com/JetBrains/amper) through the `./kotlin` wrapper (no Gradle). The wrapper downloads Amper and the JDK on first run.
@@ -175,9 +179,10 @@ TODO
 Launch phase (December 2026). Sprints 1–3 are complete. Compared with the roadmap above:
 
 **Built**
-- Google sign-in through Supabase. The server verifies every client's token, and there are no guests.
+- Sign-in through Supabase, with Google or an email and password. The server verifies every client's token, and there are no guests.
 - Group sessions: create one or join by code, per-member filters in the lobby, a synced swipe deck, an instant Match Found screen with accept/reject, and directions to the match.
-- Profiles with preferences, dietary restrictions and avatars. Two-way friends with requests, username search and session invites.
+- Profiles with preferences, dietary restrictions and avatars. Two-way friends with requests, username search and session invites, and friend profiles that show each other's Would Eat lists.
+- A Would Eat list per user, filled by right swipes and editable from the profile. The engine lifts these restaurants in that user's decks.
 - ~441 Kitchener-Waterloo restaurants with photos, hours, cuisine and dietary tags, and menus (the "Menu Integration" stretch goal): tap a card to see popular dishes and prices.
 - Recommendation engine: combined dietary filtering, costed relaxation of soft filters (distance, rating, price, opening hours, recent matches, repeated rejections), scoring on quality, distance, price, learned cuisine taste and collaborative filtering, diversity re-ranking with an exploration slot, and re-ranking after every swipe. See [`~Documentation/recommendation-engine.md`](~Documentation/recommendation-engine.md).
 - Open-now filtering: closed places and places closing within 30 minutes are left out, and each card shows its hours ("Open until 10 PM").
@@ -185,7 +190,7 @@ Launch phase (December 2026). Sprints 1–3 are complete. Compared with the road
 
 **Changed or not built**
 - Desktop (Compose) only. The shared client library also targets Android and iOS, but there are no mobile app modules.
-- Google is the only login method (no Apple or Facebook).
+- Login is Google or email and password (no Apple or Facebook).
 - Location is approximated from the IP address rather than from device GPS. Decks centre on UW when a member is outside Kitchener-Waterloo.
 - Post-meal ratings aren't built. The engine learns from swipes and match decisions instead.
 - Discover mode, manually adding to a wishlist, and scheduled data refresh (cron) aren't built. The restaurant data is refreshed by running the scripts in `~Scripts/` by hand.
@@ -194,14 +199,14 @@ Launch phase (December 2026). Sprints 1–3 are complete. Compared with the road
 ## Grading Instructions
 Setup instructions are provided below.
 
-### Quickest Setup (TODO)
+### Quickest Setup
 1. **macOS:** Download the latest `.dmg` installer from [`~Releases/`](~Releases) and launch **SwipeBites**.
 2. **Windows / Linux:** Clone the repository and run `./kotlin run -m AppRemote`.
-3. Sign in with any Google account. If no Google account exists, create an account by clicking Sign Up and entering your email and a generated password *(Note: Because Render's free tier spins down after inactivity, the first login or session creation may take ~30–50 seconds while the server wakes up.)*
+3. Sign in with any Google account, or create an account by clicking Sign Up and entering an email and a password *(Note: Because Render's free tier spins down after inactivity, the first login or session creation may take ~30–50 seconds while the server wakes up.)*
 
 ### Testing Group Matching Alone
 To test multi-user group matching on one computer:
 1. Open **two (or more) instances** of the app (e.g., run `./kotlin run -m AppRemote` in two separate terminals, or open the installed app alongside a source run).
-2. Log in with **two (or more) different Google accounts**.
+2. Log in with **two (or more) different accounts** (Google or email).
 3. Create a lobby in Window 1, copy the lobby code, and join from Window 2. For extra windows, do the same action as Window 2.
 4. Swipe right on the same restaurant in both windows to trigger the **Match Found** screen.
