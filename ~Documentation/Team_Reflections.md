@@ -1,7 +1,6 @@
 # Team Reflections
 
-> **Project:** SwipeBites (CS 346 — Fall 2026) | **Team:** Bright Wang, Carter Reid, Joshua Wu, Savit Agarwal  
-> *Note: Confirm `[TEAM INPUT]` for Carter's GenAI usage before publishing to the Wiki.*
+> **Project:** SwipeBites (CS 346 — Fall 2026) | **Team:** Bright Wang, Carter Reid, Joshua Wu, Savit Agarwal
 
 ---
 
@@ -48,14 +47,15 @@ We used GenAI as a productivity and review tool to ramp up quickly on unfamiliar
 - **Savit (Server, Algorithm, Friends, Tests):** **Claude Code** (Anthropic CLI agent) connected to **IntelliJ IDEA** via MCP (`.mcp.json`), using **Claude Opus 5.5**. Persistent project context lived in `CLAUDE.md` (modules, Amper commands, DB schema, patterns) and loaded every session. Work followed a **Requirements → Plan → Task List** loop, running `./kotlin test -p jvm` after each step with human diff review before every commit.
 - **Josh (Database & Data Collection):** **Gemini** (**Gemini CLI / Antigravity** in IntelliJ IDEA), with `GEMINI.md` pointing sessions to `CLAUDE.md` for shared context. Josh selected APIs, designed the `locations` schema and KW dietary/cuisine heuristics, and verified scripts against live services while Gemini generated and iterated on the Python pipeline scripts.
 - **Bright (UI/UX):** **Gemini Hydrogen 4.0**, prompted iteratively for UI color contrast, palette design, and Material 3 theming templates. Primarily used Gemini to debug and improve all screens, and suggest additional features to add to upgrade SwipeBites.
-- **Carter (Sessions, Profiles, Auth, Geolocation):** `[TEAM INPUT — confirm any GenAI tools/models used (e.g., GitHub Copilot appears on merge commit 8f010a6) and tasks applied to, or state not used.]`
+- **Carter (Sessions, Profiles, Auth, Geolocation):** **Claude Code** with **Claude Opus 5.5**, and **GitHub Copilot** with **ChatGPT Luna 6**, in IntelliJ IDEA. Carter used them as co-authors and reviewed what they produced: bug fixes and merging code, small UI additions (progress indicators, spacing), parts of the server framework files, and client features such as the Would Eat modal, the deck-exhausted panel and the change-password flow, plus comments and documentation.
 
 ### Tasks Applied To
 - **Human-written with AI review:** Server refactor steps 1–3 (dependency injection, `SessionSocket` extraction, real WebSocket test host)—Savit wrote the code to understand server internals while Claude Code reviewed diffs.
 - **Backend, algorithm & tests (Claude Code):** Recommendation engine rebuild (v1.0.3) and Phase 2 swipe learning (`TasteModel`, `CollaborativeFiltering`, `HistoryRules`, `OpeningHours`, `Exploration`), server-side JWT verification, two-way friends & session invites (`004_friends.sql`), friend profiles, the session rejoin race fix, appearance settings, photo fallback (`refresh_photos.py`), release packaging, most of our **234 unit/integration tests**, and an offline simulation over the KW catalog to tune scoring constants.
 - **Data & menu collection pipelines (Gemini CLI / Antigravity):** Python standard-library scripts for Google Places + OpenStreetMap Overpass ingestion, dietary/cuisine enrichment, photo CDN resolution, and idempotent Supabase seeding (`collect_data.py`, `enrich_restaurants.py`, `resolve_photos.py`, `seed_supabase.py`); plus multi-stage menu and photo scraping (`collect_menus.py`, `collect_apify_menus.py`, `enrich_missing_menus.py`, `collect_menu_photos.py` — including Apify Uber Eats matching, PDF-to-WebP rendering, and Supabase Storage upload).
 - **UI theming & color design (Gemini Hydrogen 4.0):** Designing the "Warm Citrus & Basil" Light/Dark Material 3 palette (`Color.kt`, `Theme.kt`) and migrating screens off hardcoded monochrome colors to semantic theme tokens.
-- **Screen Upgrades and Bug Fixes (Gemini Hydrogen 4.0)** Fixed several errors within multiple screens and its functions such as editing the profile screen and fixing the logout execution in settings screen.
+- **Client features, merges & fixes (Claude Code, GitHub Copilot):** The deck-exhausted panel and *Our Best Pick* (`SearchExhaustedPanel`), changing the password from Settings (`PasswordViewModel`, `ChangePasswordDialog`), the Would Eat modal, merge-conflict resolution, bug fixes and code comments. Planning documents are in `~Documentation/genai/exhausted-search/`, `change-password/` and `would-eat/`.
+- **Screen Upgrades and Bug Fixes (Gemini Hydrogen 4.0):** Fixed several errors within multiple screens and its functions such as editing the profile screen and fixing the logout execution in settings screen.
 
 ### Most Valuable vs. Least Valuable
 - **Most valuable:** Executing well-specified, multi-file implementations and complex scraping/enrichment scripts once contracts were clear; generating comprehensive fake-backed test suites and offline simulations (which caught issues like over-weighting the `Would Eat` bonus, leading us to drop it from `0.2` to `0.08`); iterating rapidly on UI color palettes/contrast; and acting as an on-demand diff reviewer. Resolving bugs and explaining errors thoroughly, simplifying the complexity of bugs, fixing them quickly, and ensuring that bugs are less likely to occur again.

@@ -82,8 +82,8 @@ Design Documents are below by clicking either of the three headings below.
 
 ## Team Contract
 
-### Team Reflections
-TODO
+### [Team Reflections](https://git.uwaterloo.ca/cereid/SwipeBites/-/wikis/Team-Reflections)
+Our reflections on proposed versus final features, our use of GenAI, teamwork, and technical challenges.
 
 - Josh (j696wu@uwaterloo.ca): Database, Data Collection
 - Savit (s87agarw@uwaterloo.ca): Algorithm, Server
