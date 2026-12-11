@@ -1,3 +1,8 @@
+// AI-generated sections: co-authored with GitHub Copilot (ChatGPT Luna 6) and reviewed by Carter:
+// uploading the profile image (uploadProfileAvatar), and comments. Co-authored with Claude Code
+// (Anthropic, Claude Opus 5.5) and reviewed by Carter: changing the password (changePassword and
+// currentAccountHasPassword). See the GenAI section of the README.
+
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Google

@@ -1,3 +1,6 @@
+// AI-generated: co-authored with Claude Code (Anthropic, Claude Opus 5.5) and reviewed by Carter,
+// including addFromSwipe, whileBusy and runReporting. See the GenAI section of the README.
+
 package viewModel
 
 import LocationRow

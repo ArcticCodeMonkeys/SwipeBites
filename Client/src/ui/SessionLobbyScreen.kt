@@ -1,3 +1,6 @@
+// AI-generated sections: co-authored with GitHub Copilot (ChatGPT Luna 6) and reviewed by Carter:
+// UI refinements. See the GenAI section of the README.
+
 package com.example.cs346_project.ui
 
 import androidx.compose.foundation.layout.*

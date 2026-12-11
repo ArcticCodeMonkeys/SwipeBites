@@ -1,7 +1,7 @@
-// AI-generated sections: written with Claude Code (Anthropic) and reviewed by Savit: token
-// verification on join, saving swipes and match decisions, loading and committing taste, history
-// rules, exploration and the recommendation pipeline calls. The rest was written by the team. See
-// the GenAI section of the README.
+// AI-generated sections: written with Claude Code (Anthropic) and GitHub Copilot (ChatGPT Luna 6),
+// and reviewed by Savit and Carter: token verification on join, saving swipes and match decisions,
+// loading and committing taste, history rules, exploration and the recommendation pipeline calls.
+// The rest was written by the team. See the GenAI section of the README.
 
 import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.websocket.*

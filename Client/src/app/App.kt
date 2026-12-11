@@ -1,6 +1,7 @@
-// AI-generated sections: written with Claude Code (Anthropic) and reviewed by Savit: the friends,
-// inbox and invite wiring, refreshing the access token, and the appearance setting. The rest was
-// written by the team. See the GenAI section of the README.
+// AI-generated sections: written with Claude Code (Anthropic) and GitHub Copilot (ChatGPT Luna 6),
+// and reviewed by Savit and Carter: the friends, inbox and invite wiring, refreshing the access
+// token, the appearance setting, bug fixes, and integrating and editing UI components. The rest
+// was written by the team. See the GenAI section of the README.
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

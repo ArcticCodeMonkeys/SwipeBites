@@ -1,6 +1,7 @@
-// AI-generated sections: written with Claude Code (Anthropic) and reviewed by Savit: initialsOf,
-// ProfileHeader, ChipSection, RestaurantChips and CollapsibleSection, moved out of ProfileScreen
-// for the friend profile view. The rest was written by the team. See ~Documentation/genai/friend-profiles/.
+// AI-generated sections: written with Claude Code (Anthropic) and reviewed by Savit and Carter:
+// initialsOf, ProfileHeader, ChipSection, RestaurantChips and CollapsibleSection, moved out of
+// ProfileScreen for the friend profile view. The rest was written by the team. See
+// ~Documentation/genai/friend-profiles/.
 
 package com.example.cs346_project.ui
 

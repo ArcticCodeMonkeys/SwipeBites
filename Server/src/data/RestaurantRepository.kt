@@ -1,6 +1,6 @@
-// AI-generated sections: written with Claude Code (Anthropic) and reviewed by Savit:
-// CachedRestaurantRepository (catalog caching). The rest was written by the team. See the GenAI
-// section of the README.
+// AI-generated sections: written with Claude Code (Anthropic) and GitHub Copilot (ChatGPT Luna 6),
+// and reviewed by Savit and Carter: CachedRestaurantRepository (catalog caching). The rest was
+// written by the team. See the GenAI section of the README.
 
 import kotlinx.serialization.Serializable
 import io.github.jan.supabase.SupabaseClient

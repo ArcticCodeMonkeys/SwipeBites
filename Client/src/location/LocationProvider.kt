@@ -1,3 +1,7 @@
+// AI-generated sections: co-authored with Claude Code (Anthropic, Claude Opus 5.5) and reviewed by
+// Carter: switching to the ip-api.com location API, which Claude suggested. See the GenAI section
+// of the README.
+
 package location
 
 import io.ktor.client.HttpClient

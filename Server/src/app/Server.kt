@@ -1,6 +1,7 @@
-// AI-generated sections: written with Claude Code (Anthropic) and reviewed by Savit: verifying
-// access tokens on POST /session, saving swipes and match decisions, and starting the similarity
-// job. The rest was written by the team. See the GenAI section of the README.
+// AI-generated sections: written with Claude Code (Anthropic) and GitHub Copilot (ChatGPT Luna 6),
+// and reviewed by Savit and Carter: verifying access tokens on POST /session, saving swipes and
+// match decisions, and starting the similarity job. The rest was written by the team. See the
+// GenAI section of the README.
 
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders

@@ -1,6 +1,6 @@
-// AI-generated sections: written with Claude Code (Anthropic) and reviewed by Savit: the deck
-// state for the recommendation pipeline and the taste and swipe histories. The rest was written by
-// the team. See the GenAI section of the README.
+// AI-generated sections: written with Claude Code (Anthropic) and GitHub Copilot (ChatGPT Luna 6),
+// and reviewed by Savit and Carter: the deck state for the recommendation pipeline and the taste
+// and swipe histories. The rest was written by the team. See the GenAI section of the README.
 
 import io.ktor.server.websocket.*
 import model.FilterCriteria

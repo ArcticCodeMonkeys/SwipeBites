@@ -1,4 +1,5 @@
-// AI-generated: written with Claude Code (Anthropic) and reviewed by Savit.
+// AI-generated: written with Claude Code (Anthropic) and GitHub Copilot (ChatGPT Luna 6), and
+// reviewed by Savit and Carter.
 // The requirements and plan are in ~Documentation/genai/rec-engine/.
 
 /** What a member's past sessions say about specific restaurants, for candidate generation and CF. */

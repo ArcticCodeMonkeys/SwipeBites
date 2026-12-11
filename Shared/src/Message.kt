@@ -1,6 +1,8 @@
 // AI-generated sections: written with Claude Code (Anthropic) and reviewed by Savit:
-// DeckReordered, the reason and hours fields on DeckRestaurant, and the access token on Join. The
-// rest was written by the team. See the GenAI section of the README.
+// DeckReordered, the reason and hours fields on DeckRestaurant, and the access token on Join.
+// Comments were also written with GitHub Copilot (ChatGPT Luna 6) and Claude Code (Anthropic,
+// Claude Opus 5.5) and reviewed by Carter. The rest was written by the team. See the GenAI section
+// of the README.
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

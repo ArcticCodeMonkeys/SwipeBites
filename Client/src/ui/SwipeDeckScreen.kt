@@ -1,3 +1,7 @@
+// AI-generated sections: co-authored with GitHub Copilot (ChatGPT Luna 6) and Claude Code
+// (Anthropic, Claude Opus 5.5) and reviewed by Carter: UI refinements. See the GenAI section of
+// the README.
+
 package ui
 
 import androidx.compose.foundation.layout.Box

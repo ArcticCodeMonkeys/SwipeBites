@@ -1,3 +1,6 @@
+// AI-generated sections: co-authored with Claude Code (Anthropic, Claude Opus 5.5) and reviewed by
+// Carter: the Google Maps directions link. See the GenAI section of the README.
+
 package model
 
 import LocationRow

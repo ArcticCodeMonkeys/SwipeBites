@@ -1,6 +1,6 @@
-// AI-generated sections: written with Claude Code (Anthropic) and reviewed by Savit: sending the
-// access token on join, and refreshing and retrying once when it is rejected. The rest was written
-// by the team. See the GenAI section of the README.
+// AI-generated sections: written with Claude Code (Anthropic) and GitHub Copilot (ChatGPT Luna 6),
+// and reviewed by Savit and Carter: sending the access token on join, and refreshing and retrying
+// once when it is rejected. The rest was written by the team. See the GenAI section of the README.
 
 import io.ktor.client.*
 import io.ktor.client.engine.cio.*

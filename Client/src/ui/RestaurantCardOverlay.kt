@@ -1,3 +1,6 @@
+// AI-generated: co-authored with Claude Code (Anthropic, Claude Opus 5.5) and reviewed by Carter,
+// including the fix for the card still being swipeable. See the GenAI section of the README.
+
 package ui
 
 import androidx.compose.foundation.layout.Arrangement

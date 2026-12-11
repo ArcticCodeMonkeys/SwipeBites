@@ -1,3 +1,6 @@
+// AI-generated sections: co-authored with GitHub Copilot (ChatGPT Luna 6) and reviewed by Carter:
+// the comments only. See the GenAI section of the README.
+
 const val IDLEN = 8
 
 class User(

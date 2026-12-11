@@ -4,10 +4,10 @@ The course asks teams that used GenAI to plan and build tasks to keep the requir
 
 ## Harness and models
 
-- **Harness:** [Claude Code](https://claude.com/claude-code) (Anthropic's CLI agent), run in the repository and connected to IntelliJ IDEA through the IDE's MCP server (`.mcp.json`); Gemini (Gemini CLI / Antigravity in IntelliJ IDEA, Josh's work).
+- **Harness:** [Claude Code](https://claude.com/claude-code) (Anthropic's CLI agent), run in the repository and connected to IntelliJ IDEA through the IDE's MCP server (`.mcp.json`); Gemini (Gemini CLI / Antigravity in IntelliJ IDEA, Josh's work); GitHub Copilot (Carter's work).
 - **Project context:** [`CLAUDE.md`](../../CLAUDE.md) at the repository root. Claude Code loads it at the start of every session, and `GEMINI.md` (gitignored) points Gemini sessions to it. It covers the modules, build commands, conventions and the current state of the project, and it was kept up to date as the project changed.
-- **Model:** Claude Opus 5.5 (Savit's work), Gemini Hydrogen 4.0 (Bright's work), Gemini (Josh's work).
-- **Who:** Savit (algorithm and server), Josh (database and data collection), Bright (UI/UX). *TODO (team): Carter, add any GenAI tools you used, or state that you didn't.*
+- **Model:** Claude Opus 5.5 (Savit and Carter's work), ChatGPT Luna 6 (Carter's work), Gemini Hydrogen 4.0 (Bright's work), Gemini (Josh's work).
+- **Who:** Savit (algorithm and server), Josh (database and data collection), Bright (UI/UX), Carter (client features and bug fixes).
 
 ## How we worked with it
 
@@ -36,6 +36,9 @@ Each folder has `requirements.md`, `plan.md` and `tasks.md`.
 | [`settings-and-login-logout/`](settings-and-login-logout/) | Login, settings, change password and log out screens | 2026-11-19 | `410cc79`, `416130f`, `96cf644` |
 | [`themes-and-colours/`](themes-and-colours/) | Light and dark colour themes in place of hardcoded colours | 2026-12-01 to 2026-12-03 | `94b4b80`, `bb20b4c`, `4bc413a`, `f4c74a8` |
 | [`in-app-notification/`](in-app-notification/) | Pop-up banner for new session invites | 2026-12-09 | Not merged yet (!33, !34, !36) |
+| [`would-eat/`](would-eat/) | Editable Would Eat list that feeds the engine | 2026-12-01 | `f347db1` |
+| [`exhausted-search/`](exhausted-search/) | Adjusting filters or picking the best match when the deck runs out | 2026-12-07 | `b3ad2b7` |
+| [`change-password/`](change-password/) | Changing your password from settings | 2026-12-07 to 2026-12-11 | `5ed5ff5` |
 
 Other work done with Claude Code from a short plan, without separate documents: open-now filtering (`ada4db4`), the photo fallback and `refresh_photos.py` (`103de83`), the client tests (`e4599a4`), and packaging the 1.0.4 release.
 

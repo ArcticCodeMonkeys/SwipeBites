@@ -1,3 +1,6 @@
+// AI-generated: co-authored with Claude Code (Anthropic, Claude Opus 5.5) and reviewed by Carter.
+// See the GenAI section of the README.
+
 package com.example.cs346_project.ui.theme
 
 import androidx.compose.ui.graphics.Color
