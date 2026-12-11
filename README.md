@@ -171,9 +171,6 @@ Josh, Savit, Carter and Bright (CS 346, Fall 2026). Restaurant data from the Goo
 - **AI-generated code is marked in the files.** Files that are mostly generated start with an `AI-generated:` comment. Files with generated sections start with an `AI-generated sections:` comment listing them.
 - *TODO (Carter, Josh, Bright): add any GenAI you used, or state that you didn't.*
 
-## License
-TODO
-
 ## Project status
 Launch phase (December 2026). Sprints 1–3 are complete. Compared with the roadmap above:
 
