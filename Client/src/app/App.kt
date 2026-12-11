@@ -438,7 +438,12 @@ fun App() {
                                     status = ""
                                     screenState = ScreenState.JoinSession
                                 } catch (e: Exception) {
-                                    println("Auth failed (isSignUpMode=$isSignUpMode): ${e.stackTraceToString()}")
+                                    // A wrong password is expected, so it doesn't need a stack trace
+                                    if ("invalid_credentials" in e.message.orEmpty()) {
+                                        println("Sign-in rejected: incorrect email or password")
+                                    } else {
+                                        println("Auth failed (isSignUpMode=$isSignUpMode): ${e.stackTraceToString()}")
+                                    }
                                     status = if (isSignUpMode) {
                                         authErrorMessage(e, isSignUpMode = true)
                                     } else {

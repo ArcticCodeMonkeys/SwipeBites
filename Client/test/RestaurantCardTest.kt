@@ -52,7 +52,7 @@ class RestaurantCardTest {
     }
 
     @Test
-    fun `a card has a menu with dishes, featured photos, or a menu link`() {
+    fun `a card has a menu with dishes or featured photos or a menu link`() {
         assertFalse(card().hasMenu)
         assertFalse(card().copy(menuUrl = " ").hasMenu)
         assertFalse(card("main.jpg", photoUrls = listOf("main.jpg")).hasMenu)
