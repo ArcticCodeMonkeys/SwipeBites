@@ -31,6 +31,11 @@ Each folder has `requirements.md`, `plan.md` and `tasks.md`.
 | [`server-refactor/`](server-refactor/) | Five-step server refactor ending in verified sign-in tokens | 2026-11-05 to 2026-11-19 | `f3a858a`, `36768e2`, `7192042` |
 | [`friends/`](friends/) | Two-way friends, username search and session invites | 2026-11-27 | `574e5d5` |
 | [`friend-profiles/`](friend-profiles/) | Viewing a friend's profile and Would Eat list | 2026-12-10 | `c98b9fd`, `927b0ab` |
+| [`lobby-and-match-screens/`](lobby-and-match-screens/) | Join, lobby and match found screens | 2026-10-22 to 2026-10-30 | `c102160`, `a86f43e` |
+| [`profile-and-edit-flow/`](profile-and-edit-flow/) | Profile screen and the edit profile dialog | 2026-11-10 | `f74a104`, `98c1f4b` |
+| [`settings-and-login-logout/`](settings-and-login-logout/) | Login, settings, change password and log out screens | 2026-11-19 | `410cc79`, `416130f`, `96cf644` |
+| [`themes-and-colours/`](themes-and-colours/) | Light and dark colour themes in place of hardcoded colours | 2026-12-01 to 2026-12-03 | `94b4b80`, `bb20b4c`, `4bc413a`, `f4c74a8` |
+| [`in-app-notification/`](in-app-notification/) | Pop-up banner for new session invites | 2026-12-09 | Not merged yet (!33, !34, !36) |
 
 Other work done with Claude Code from a short plan, without separate documents: open-now filtering (`ada4db4`), the photo fallback and `refresh_photos.py` (`103de83`), the client tests (`e4599a4`), and packaging the 1.0.4 release.
 
