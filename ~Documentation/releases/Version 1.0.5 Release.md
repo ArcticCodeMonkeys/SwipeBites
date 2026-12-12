@@ -13,7 +13,7 @@ This is the final release. It lets friends see each other's profiles, gives the 
 - Featured items: a restaurant's menu view opens with a scrollable row of its menu and gallery photos, above the popular dishes. Photos that don't load are skipped.
 - Signing in to a second copy of the app no longer risks ending a session you were alone in. The older copy is closed only after the new one has joined.
 - A wrong email or password at sign-in no longer prints a stack trace.
-- 234 unit and integration tests across the server, recommendation engine, shared protocol and client view models.
+- 230 unit and integration tests across the server, recommendation engine, shared protocol and client view models.
 
 ## Issues addressed
 
