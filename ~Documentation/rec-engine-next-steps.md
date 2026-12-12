@@ -18,7 +18,7 @@
 1. **Store every swipe raw.** It's the source of truth. Taste vectors are a **derived cache** (`user_taste`) with a `formula_version`, so they can always be rebuilt.
 2. **Storage isn't a concern at our scale.** The free tier holds about 3–4 million swipes; class-scale use is about 18 MB a year. If it ever is, keep only the last ~6 months or 500 swipes per user.
 3. **Served versus pending vectors:** the vector loaded at join stays frozen for that session's deck. In-session learning happens in stage 4, and the result is committed once when the member leaves or the session ends. Only global data (the CF table, popularity) is rebuilt on a timer.
-4. **CF is a scoring feature, not a candidate source**, while the catalog is about 441 restaurants.
+4. **CF is a scoring feature, not a candidate source**, while the catalog is 450 restaurants.
 5. **One update rule at two speeds:** fast in the session (stage 4), slow when committed to `user_taste`.
 
 ## Changes to make, in order

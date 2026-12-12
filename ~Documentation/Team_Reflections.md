@@ -13,7 +13,7 @@ Our original vision was a collaborative app that eliminates group-chat indecisio
 |---|---|---|
 | **Group Swiping & Live Match** | **Completed & Expanded** | Shareable lobby codes, friend invites, synced WebSocket decks, instant Match Found (accept/reject + Google Maps directions), rejoin preserving swipes, and deck-exhausted fallback (*Relax Filters* / *Our Best Pick*). |
 | **Recommendation Engine & Filters** | **Completed & Exceeded** | Strict union of lobby dietary filters, costed soft-filter relaxation, group-fair scoring (`mean − 0.5σ`), learned taste vectors, item-item CF, MMR diversity + exploration slot, one location per chain, and live re-ranking after every swipe. |
-| **KW Database & Menus** | **Completed & Expanded** | ~441 KW restaurants (Google Places API) with hours, tags, multi-photo fallback, plus scraped menus, prices and featured menu photos. |
+| **KW Database & Menus** | **Completed & Expanded** | 450 KW restaurants (Google Places API) with hours, tags, multi-photo fallback, plus scraped menus, prices and featured menu photos. |
 | **Profiles, Friends & Would Eat** | **Completed (Core)** | Google or email/password sign-in (server-verified JWTs) with password change, avatars, dietary/cuisine tags, two-way friend requests, username search, session invites with in-app notifications, friend profiles showing each other's Would Eat lists, and a searchable `would_eat` list synced with right-swipes. |
 | **Mobile Targets (Android / iOS)** | **Dropped** | Shared `Client` module stays KMP-compatible, but we shipped Compose Desktop (macOS `.dmg` + JVM) with no mobile runners. |
 | **Apple / Facebook OAuth & GPS** | **Changed** | Replaced Apple/Facebook with Google OAuth plus email/password sign-in; replaced Android GPS with IP geolocation (`ip-api.com`, defaulting to UW outside KW). |
@@ -29,7 +29,7 @@ We prioritized **Scenario 1 (Group Dinner)** over **Scenario 2 (Discover Mode)**
 Meanwhile, we promoted **Menu Integration** from a stretch goal because testing showed users couldn't confidently swipe without seeing real dishes and prices.
 
 ### Critical vs. Easiest Features
-We kept the **most critical—and hardest—features**, not the easiest ones. Cutting extra OAuth buttons or static Discover views avoided straightforward UI work, whereas the features we shipped required heavy engineering: a pure multi-stage adapting recommendation engine with offline simulation, concurrent WebSocket session state with verified auth and rejoin recovery, RLS-guarded relational tables, and a cleaned 441-restaurant + menu dataset.
+We kept the **most critical—and hardest—features**, not the easiest ones. Cutting extra OAuth buttons or static Discover views avoided straightforward UI work, whereas the features we shipped required heavy engineering: a pure multi-stage adapting recommendation engine with offline simulation, concurrent WebSocket session state with verified auth and rejoin recovery, RLS-guarded relational tables, and a cleaned 450-restaurant + menu dataset.
 
 ### Improvements for Future Projects
 - **Lock target platforms in Sprint 1** after verifying team hardware and toolchains (e.g., Xcode availability and Amper packaging).
@@ -92,7 +92,7 @@ We are proudest of our **Pure, Multi-Stage Recommendation Pipeline backed by a R
 - **Costed combinatorial relaxation:** Rather than returning empty decks or dropping filters in a rigid order, Stage 1 evaluates combinations of soft-filter relaxations (distance, rating, price, opening hours, history rules—up to 384 combos) to pick the cheapest relaxation reaching 20 restaurants, relaxing dietary constraints only as a heavily penalized, clearly badged last resort (`⚠ Not marked vegan`).
 - **Group fairness & two-timescale learning:** Group score uses `mean − 0.5σ` so consensus spots beat polarizing ones. One centered, time-decayed taste rule (`TasteModel`) runs fast in-session and slowly on commit, naturally discounting users who swipe right on almost everything.
 - **Raw log as source of truth:** Appending every swipe asynchronously to `swipes` while caching derived vectors in `user_taste` (`FORMULA_VERSION`) lets us rebuild vectors whenever the formula improves and powers our 6-hour item-item CF job (`SimilarityJob`).
-- **Validated by simulation:** Against our 441-restaurant KW catalog, offline multi-seed testing showed match rates rising from **80% → 97%** and median swipes-to-match dropping from **6.7 → 3.7** (75% matching within 10 swipes).
+- **Validated by simulation:** Against our 450-restaurant KW catalog, offline multi-seed testing showed match rates rising from **80% → 97%** and median swipes-to-match dropping from **6.7 → 3.7** (75% matching within 10 swipes).
 
 ### Most Difficult Technical Challenge & How We Overcame It
 Our toughest challenge was **keeping real-time multi-user session state consistent, secure, and responsive across Ktor WebSockets, Supabase Auth, and live deck adaptation** (alongside real-world external API limits).

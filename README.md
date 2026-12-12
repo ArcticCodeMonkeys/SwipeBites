@@ -19,7 +19,7 @@ Main Page is found by clicking the Main Page heading.
 ### Main Features & How They Work
 * **Sign-in:** Sign in with your Google account, or sign up with an email and password, through Supabase Auth.
 * **Group Sessions & Lobby Sync:** Create a new session to generate a shareable lobby code, or join an existing lobby with a code or friend invite. Every member sets their dietary restrictions and preferences in the lobby before starting.
-* **Smart Restaurant Swiping:** Swipe right (**Eat**) or left (**Skip**) on Kitchener-Waterloo restaurants (~441 cached spots). Closed restaurants and places closing within 30 minutes are automatically filtered out, and each card displays live closing hours, distance, price tier, and dietary tags.
+* **Smart Restaurant Swiping:** Swipe right (**Eat**) or left (**Skip**) on Kitchener-Waterloo restaurants (450 cached spots). Closed restaurants and places closing within 30 minutes are automatically filtered out, and each card displays live closing hours, distance, price tier, and dietary tags.
 * **Menu Preview & Featured Items:** Click a restaurant card to see a scrollable row of its menu and gallery photos, then its popular dishes and prices, before deciding.
 * **Live Recommendation Engine:** The deck dynamically re-ranks after every swipe based on the group's combined dietary restrictions, quality/distance scoring, and learned taste preferences.
 * **Instant Match Screen:** As soon as all active lobby members swipe right on the same restaurant, a real-time WebSocket event triggers the **Match Found** screen with options to accept, reject, or get directions.
@@ -185,7 +185,7 @@ Launch phase (December 2026). Sprints 1–3 are complete. Compared with the road
 - Group sessions: create one or join by code, per-member filters in the lobby, a synced swipe deck, an instant Match Found screen with accept/reject, and directions to the match.
 - Profiles with preferences, dietary restrictions and avatars. Two-way friends with requests, username search and session invites, and friend profiles that show each other's Would Eat lists.
 - A Would Eat list per user, filled by right swipes and editable from the profile. The engine lifts these restaurants in that user's decks.
-- ~441 Kitchener-Waterloo restaurants with photos, hours, cuisine and dietary tags, and menus (the "Menu Integration" stretch goal): tap a card to see popular dishes and prices.
+- 450 Kitchener-Waterloo restaurants with photos, hours, cuisine and dietary tags, and menus (the "Menu Integration" stretch goal): tap a card to see popular dishes and prices.
 - Recommendation engine: combined dietary filtering, costed relaxation of soft filters (distance, rating, price, opening hours, recent matches, repeated rejections), scoring on quality, distance, price, learned cuisine taste and collaborative filtering, diversity re-ranking with an exploration slot, and re-ranking after every swipe. See [`~Documentation/recommendation-engine.md`](~Documentation/recommendation-engine.md).
 - Open-now filtering: closed places and places closing within 30 minutes are left out, and each card shows its hours ("Open until 10 PM").
 - Every swipe and match decision is stored, and each member's taste is learned from them.

@@ -151,11 +151,11 @@ v_c = ( P_c · K  +  2 · (likes_c − p · n_c) ) / (n_c + K),   clamped to [�
 - **Prediction:** the similarity-weighted average of the member's centered swipes on the restaurant's neighbours, doubled (as in taste) and clamped to [−1, 1]. Null if they haven't swiped any neighbours.
 - **Threshold:** a member's per-restaurant history is only loaded once their `user_taste.swipe_count` reaches 30 (`ItemSimilarity.MIN_MEMBER_SWIPES`). Below that, `cf` is dropped and the other weights renormalized, so profile picks (through `taste`) dominate for new users.
 
-CF is a scoring feature, not a second candidate source: with about 441 restaurants, every eligible one is already scored. It isn't in the offline simulation, whose users only have cuisine-level tastes, so CF couldn't find anything that `taste` doesn't already. Its value depends on real users agreeing on specific restaurants.
+CF is a scoring feature, not a second candidate source: with 450 restaurants, every eligible one is already scored. It isn't in the offline simulation, whose users only have cuisine-level tastes, so CF couldn't find anything that `taste` doesn't already. Its value depends on real users agreeing on specific restaurants.
 
 ## Offline evaluation
 
-There is a simulation against the 441-restaurant KW catalog:
+There is a simulation against the 450-restaurant KW catalog:
 - Groups of 2–4. Each user secretly likes 2 of the common cuisine categories.
 - Like probability is 0.75 for a matching cuisine and 0.12 otherwise, nudged up for 4.5★+ and down for places more than 6 km away.
 - Profiles are realistic: 30% of users have none, and the rest list only one of their two cuisines.
@@ -228,7 +228,7 @@ We store **every swipe** as its own row, and derive per-user taste vectors from 
 
 ### 3. Changes per stage
 
-**Stage 1, candidate generation.** It stays an eligibility gate. With ~441 restaurants we score every eligible one, so collaborative filtering comes in as a scoring feature, not a second candidate source. Splitting retrieval into several sources only pays off at tens of thousands of restaurants. New soft rules that come from history, each with a relaxation cost:
+**Stage 1, candidate generation.** It stays an eligibility gate. With 450 restaurants we score every eligible one, so collaborative filtering comes in as a scoring feature, not a second candidate source. Splitting retrieval into several sources only pays off at tens of thousands of restaurants. New soft rules that come from history, each with a relaxation cost:
 - A restaurant the group matched on recently sinks or is excluded for a while.
 - A restaurant a member rejected in several separate sessions sinks.
 
@@ -244,7 +244,7 @@ We store **every swipe** as its own row, and derive per-user taste vectors from 
 
 ### 4. Batch job
 
-It runs on the server at startup and then every few hours on a timer. It's small enough not to need a separate service, since 441² is about 195k pairs. It builds:
+It runs on the server at startup and then every few hours on a timer. It's small enough not to need a separate service, since 450² is about 203k pairs. It builds:
 - An **item-item similarity table**: the top ~20 neighbours per restaurant, from how many people liked both, with users who like everything weighted down.
 - Popularity, and rating averages adjusted for review count (needs `userRatingCount`).
 
